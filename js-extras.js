@@ -139,13 +139,26 @@ function reviewData() {
 }
 function reviewView() {
   const R = reviewData(), g = settings.goals, cache = settings.review && settings.review.at === todayKey() ? settings.review.text : '';
-  const row = (lab, v, goalTxt, tag, col) => `<div class="li"><span><b>${lab}</b><br><small>${goalTxt}</small></span><span style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap"><span class="n" style="font-size:1.25rem;color:var(--ink);white-space:nowrap">${v}</span> ${otag(tag, col === 'var(--ok)')}</span></div>`;
+  const row = (lab, v, goalTxt, tag, col) => `<div class="li"><span><b>${lab}</b><br><small>${goalTxt}</small></span><span style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap"><span class="n" style="font-size:1.25rem;color:var(--ink);white-space:nowrap">${v}</span> ${col === 'var(--ok)' ? `<span class="otg fill">${tag}</span>` : otag(tag, false)}</span></div>`;
   const vs = (v, goal, unit, f) => { if (v == null) return ['NO DATA', '']; if (!(goal > 0)) return ['NO GOAL', '']; if (metV(v, goal)) return ['MET', 'var(--ok)']; const d = f ? f(goal - v) : Math.round(goal - v).toLocaleString() + (unit ? ' ' + unit : ''); return [d + ' TO GO', '']; };
   const band = (v, goal) => { if (v == null) return ['NO DATA', '']; if (!(goal > 0)) return ['NO GOAL', '']; if (v >= goal * 0.9 && v <= goal * 1.1) return ['MET', 'var(--ok)']; return [Math.round(Math.abs(v - goal)).toLocaleString() + ' KCAL ' + (v < goal ? 'LOW' : 'HIGH'), '']; };
   const [a1, c1] = vs(R.pro, g.protein, 'G'), [a2, c2] = vs(R.st, g.steps, ''), [a3, c3] = vs(R.sl, g.sleep, '', d => Math.round(d * 60) + ' MIN'), kt = band(R.kc, g.calories);
   const wTag = R.slope == null ? 'NO TREND YET' : Math.abs(R.slope) < 0.05 ? 'FLAT' : (R.slope > 0 ? 'UP ' : 'DOWN ') + r1(Math.abs(dw(R.slope))) + ' ' + UW() + ' A WEEK';
   const tr = ['TRAINING', R.tr + ' of ' + R.tot, 'This week' + (R.sun ? '' : ', so far'), R.tr >= Math.round(R.tot * TOL()) ? (R.tr >= R.tot ? 'ALL DONE' : 'MET') : (R.tot - R.tr) + ' TO GO'];
-  return `<div class="card" style="padding:6px 16px"><div class="m" style="padding:10px 0 2px">LAST 7 DAYS</div>
+  const tk0 = todayKey(), mon0 = mondayOf(tk0), sun0 = kAdd(mon0, 6), fdm = k => kDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
+  const find = [R.tr + ' of ' + R.tot + ' sessions' + (R.sun ? '' : ' so far'), R.pro == null ? '' : 'protein ' + (a1 === 'MET' ? 'met' : 'short') + ' on average', R.slope == null ? '' : Math.abs(R.slope) < 0.05 ? 'weight flat' : 'weight ' + (R.slope > 0 ? 'up ' : 'down ') + r1(Math.abs(dw(R.slope))) + ' ' + UW() + ' a week'].filter(Boolean).join(', ');
+  const lifts = (() => {
+    const cnt = {}; sessions.forEach(s => s.exercises.forEach(e => { if (e.sets && e.sets.some(t => t.done)) cnt[e.name] = (cnt[e.name] || 0) + 1; }));
+    const top = Object.keys(cnt).filter(n => cnt[n] >= 3 && !isNW(n)).sort((a, b) => cnt[b] - cnt[a]).slice(0, 4);
+    const e1 = (s, n) => { const e = s.exercises.find(y => y.name === n); return e ? Math.max(0, ...e.sets.filter(t => t.done).map(t => score(t.w, t.r))) : 0; };
+    const ord = sessions.slice().sort((a, b) => a.finishedAt - b.finishedAt);
+    return top.map(n => { const ss = ord.filter(s => e1(s, n) > 0), a = e1(ss[0], n), b = e1(ss[ss.length - 1], n), pc = a ? Math.round((b - a) / a * 100) : 0;
+      return `<div class="li"><span>${pc > 0 ? '<span class="rvm2" aria-label="Up"></span>' : ''}${esc(n)}</span><span style="white-space:nowrap"><b>${r1(dw(b))}</b> <span class="dim">${pc > 0 ? '+' : ''}${pc}%</span></span></div>`; }).join('');
+  })();
+  return `<div class="wsheet"><span>SHEET W${String(nextWorkout().week).padStart(2, '0')}</span><span>${fdm(mon0)} TO ${fdm(sun0)}</span></div>
+  <p style="margin:0 0 14px;font-size:1.1875rem;font-weight:700;line-height:1.3;color:var(--ink)">${esc(find.charAt(0).toUpperCase() + find.slice(1))}.</p>
+  ${lifts ? `<div class="dl"><b></b><span class="m">STRENGTH, EST. 1RM VS FIRST SESSION</span><b></b></div><div class="card" style="padding:4px 16px">${lifts}</div>` : ''}
+  <div class="card" style="padding:6px 16px"><div class="m" style="padding:10px 0 2px">SCORECARD</div>
   ${row(tr[0], tr[1], tr[2], tr[3], R.tr >= R.tot ? 'var(--ok)' : 'var(--rest)')}
   ${row('PROTEIN', R.pro == null ? '-' : Math.round(R.pro) + ' g', 'Daily average, goal ' + (g.protein > 0 ? g.protein + ' g' : 'not set'), a1, c1)}
   <div class="kc">${row('CALORIES', R.kc == null ? '-' : Math.round(R.kc).toLocaleString(), 'Daily average, goal ' + (g.calories > 0 ? g.calories.toLocaleString() : 'not set'), kt[0], kt[1])}</div>

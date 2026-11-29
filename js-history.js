@@ -30,7 +30,7 @@ function prCount(s) { return s.exercises.filter(x => isPR(x, s)).length; }
 const LOGM = ['cal', 'week', 'list', 'notes'];
 const histTabs = () => {
   const tabOn = LOGM.includes(hist.mode) ? 'log' : hist.mode === 'muscles' ? 'trends' : hist.mode;
-  const top = [['review', 'Week', 'review'], ['trends', 'Lifts', 'trends'], ['body', 'Body', 'body'], [hist.logm || 'cal', 'Log', 'log']];
+  const top = [['review', 'Week', 'review'], ['trends', 'Strength', 'trends'], ['body', 'Body', 'body'], [hist.logm || 'cal', 'Calendar', 'log']];
   let h = `<div class="seg" role="tablist" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${top.map(([m, l, key]) => `<button class="mini${tabOn === key ? ' on' : ''}" role="tab" data-act="hist-mode" data-m="${m}" aria-selected="${tabOn === key}">${l}</button>`).join('')}</div>`;
   if (tabOn === 'log') h += `<div class="seg" style="margin-top:8px">${[['cal', 'Calendar'], ['week', 'Week'], ['list', 'Workouts'], ['notes', 'Notes']].map(([m, l]) => `<button class="mini${hist.mode === m ? ' on' : ''}" data-act="hist-mode" data-m="${m}" aria-pressed="${hist.mode === m}">${l}</button>`).join('')}</div>`;
   return h;
@@ -42,8 +42,7 @@ function weekOverview() {
   const g = settings.goals, mon = mondayOf(todayKey()), wk = sessions.filter(s => inWeek(s, mon)), ds = lastDays(7);
   const doneN = DAYS.filter(x => wk.some(s => s.dayKey === x.key)).length;
   const blocks = DAYS.map(x => { const d = wk.some(s => s.dayKey === x.key); return `<div style="flex:1;min-width:0;border-radius:12px;padding:10px 3px;text-align:center;${d ? 'background:var(--accf);color:var(--onacc);border:1.5px solid var(--acc)' : 'border:1.5px dashed var(--line2);color:var(--dim)'}"><b style="font-size:max(12px,0.75rem);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</b><span class="mono" style="font-size:max(12px,0.5625rem);font-weight:600">${d ? 'DONE' : 'TO DO'}</span></div>`; }).join('');
-  let out = `<div style="font-size:1.125rem;font-weight:700;line-height:1.3;margin:16px 0 0">${doneN} of ${DAYS.length} sessions done this week.</div><div class="m" style="margin-top:4px">WEEK OF ${esc(kDate(mon).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }).toUpperCase())}</div>
-  <div class="card" style="margin-top:12px"><div class="m" style="margin-bottom:8px">PROGRAM DAYS</div><div style="display:flex;gap:6px">${blocks}</div></div>`;
+  let out = `<div class="dl"><b></b><span class="m">THIS WEEK IN DETAIL</span><b></b></div><div class="card" style="margin-top:12px"><div class="m" style="margin-bottom:8px">PROGRAM DAYS</div><div style="display:flex;gap:6px">${blocks}</div></div>`;
   if (g.protein > 0) {
     const v = ds.map(k => dayFood(k).length ? foodTot(k).p : null), have = v.filter(x => x != null).length, hit = v.filter(x => x != null && metV(x, g.protein)).length;
     out += have ? weekCard('Protein met on ' + hit + ' of ' + have + ' logged days.', 'Last 7 days, goal ' + g.protein + ' g. Filled = met, outline = short. Dot = nothing logged', v, g.protein, 'var(--prot)', ds, 'Protein, last 7 days') : '';
@@ -56,7 +55,7 @@ function weekOverview() {
     const v = ds.map(k => (daily[k] || {}).steps == null ? null : daily[k].steps), hv = v.filter(x => x != null);
     if (hv.length) { const av = Math.round(hv.reduce((a, b) => a + b, 0) / hv.length); out += weekCard('Steps averaged ' + av.toLocaleString() + ', goal ' + g.steps.toLocaleString() + '.', 'Last 7 days. Filled = met, outline = short. Dot = nothing logged', v, g.steps, 'var(--move)', ds, 'Steps, last 7 days'); }
   }
-  return out + '<div class="dl"><b></b><span class="m">WEEKLY REVIEW</span><b></b></div>' + reviewView();
+  return reviewView() + out;
 }
 function calView() {
   const first = new Date(hist.y, hist.m, 1), lead = (first.getDay() + 6) % 7, dim = new Date(hist.y, hist.m + 1, 0).getDate(), today = todayKey();
@@ -155,7 +154,7 @@ function trendsView() {
   const bodyCard = card('BW', 'var(--body)', 'BODY WEIGHT', wa == null ? '-' : r1(dw(wa)), UW() + ' avg', tagOf(wa, wpa, v => r1(dw(v)) + ' ' + UW()), spark(wv, 'var(--body)', 330, 90, 'Body weight'), wh.length ? `Lowest ${wt(Math.min(...wh))}, highest ${wt(Math.max(...wh))}, ${wh.length} weigh-ins.${g.weight > 0 ? ' Target ' + wt(g.weight) + ', latest ' + wt(wh[wh.length - 1]) + '.' : ''}` : 'No weigh-ins in this period.');
   return `<div class="seg">${[[4, '4 weeks'], [8, '8 weeks'], [0, 'All time']].map(([r, l]) => `<button class="mini${R === r ? ' on' : ''}" data-act="range" data-r="${r}">${l}</button>`).join('')}</div>${volCard}${exCard}${bodyStrip()}${stepCard}${sleepCard}${fuelCard}`;
 }
-views.trends = () => `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 04 INSIGHTS</span><span>${esc(APPV())}</span></div><h2 style="margin:0 0 14px">Insights</h2>${histTabs()}` + (hist.mode === 'trends' || hist.mode === 'muscles' ? trendsView() + '<div class="dl"><b></b><span class="m">MUSCLES, HARD SETS PER WEEK</span><b></b></div>' + muscleView() : hist.mode === 'body' ? bodyView() : hist.mode === 'review' ? weekOverview() : hist.mode === 'notes' ? notesView() : hist.mode === 'cal' ? calView() : hist.mode === 'week' ? weekView() : (() => {
+views.trends = () => `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 04 PROGRESS</span><span>${esc(APPV())}</span></div><h2 style="margin:0 0 14px">Progress</h2>${histTabs()}` + (hist.mode === 'trends' || hist.mode === 'muscles' ? trendsView() + '<div class="dl"><b></b><span class="m">MUSCLES, HARD SETS PER WEEK</span><b></b></div>' + muscleView() : hist.mode === 'body' ? bodyView() : hist.mode === 'review' ? weekOverview() : hist.mode === 'notes' ? notesView() : hist.mode === 'cal' ? calView() : hist.mode === 'week' ? weekView() : (() => {
   const l = sortedDesc();
   return !l.length ? '<div class="card"><p>Finished workouts show up here.</p></div>' : l.map(s => `<div class="card"><button class="item" data-act="open-session" data-id="${s.id}"><div><b>${esc(s.name)}</b><small>Week ${s.week} &middot; ${fd(s.finishedAt)}</small></div><div class="r"><b>${doneCount(s)} sets</b><small>${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</small></div></button></div>`).join('');
 })());
