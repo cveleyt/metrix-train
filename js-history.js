@@ -26,16 +26,7 @@ function dayInfo(k) {
 }
 const scoreTxt = i => (i.logged && i.of ? i.hit + '/' + i.of : '');
 const mondayOf = k => { const d = kDate(k), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return dkey(d); };
-function prCount(s) {
-  const prior = sessions.filter(o => o.finishedAt < s.finishedAt);
-  let n = 0;
-  s.exercises.forEach(x => {
-    const best = a => a.reduce((m, o) => o.exercises.filter(y => y.name === x.name).reduce((m2, y) => y.sets.reduce((m3, t) => t.done ? Math.max(m3, score(t.w, t.r)) : m3, m2), m), 0);
-    const mine = x.sets.reduce((m, t) => t.done ? Math.max(m, score(t.w, t.r)) : m, 0);
-    if (mine > 0 && prior.length && mine > best(prior)) n++;
-  });
-  return n;
-}
+function prCount(s) { return s.exercises.filter(x => isPR(x, s)).length; }
 const LOGM = ['cal', 'week', 'list', 'notes'];
 const histTabs = () => {
   const tabOn = LOGM.includes(hist.mode) ? 'log' : hist.mode === 'muscles' ? 'trends' : hist.mode;
@@ -139,9 +130,9 @@ function trendsView() {
   let mt = hist.metric; if (nwt && mt === 'e1') mt = 'top';
   const rows = [];
   sortedDesc().reverse().forEach(s => {
-    const sets = s.exercises.filter(x => x.name === sel).flatMap(x => x.sets.filter(t => t.done));
+    const xs = s.exercises.filter(x => x.name === sel), sets = xs.flatMap(x => x.sets.filter(t => t.done));
     if (!sets.length) return;
-    const v = mt === 'vol' ? sets.reduce((a, t) => a + (nwt ? t.r : t.w * t.r), 0) : mt === 'e1' ? Math.max(...sets.map(t => score(t.w, t.r))) : Math.max(...sets.map(t => (nwt ? t.r : t.w)));
+    const v = mt === 'vol' ? xs.reduce((a, x) => a + x.sets.filter(t => t.done).reduce((b, t) => b + (nwt ? t.r : loadOf(x, t) * t.r), 0), 0) : mt === 'e1' ? Math.max(...sets.map(t => score(t.w, t.r))) : Math.max(...sets.map(t => (nwt ? t.r : t.w)));
     rows.push({ s, sets, v: rnd(nwt ? v : dw(v)) });
   });
   const segs = [['top', nwt ? 'Top reps' : 'Top weight']].concat(nwt ? [] : [['e1', 'Est. 1RM']]).concat([['vol', nwt ? 'Total reps' : 'Volume']]);

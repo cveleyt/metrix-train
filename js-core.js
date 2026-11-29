@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.24.0';
+const VERSION = '3.25.0';
 const CHANGELOG = [
+  { v: '3.25.0', items: ['Today: the big food suggestion is now a small Your usual row. After 10 am it offers the food you log most at that meal, one tap to add', 'Barcode not found: take a photo of the nutrition table and AI fills in the numbers. The barcode is saved, so the next scan finds it instantly', 'One rule for personal records on every screen, including bodyweight exercises', 'Lifts volume and the CSV export count both sides for per-side exercises', 'Food you delete stays deleted when two phones sync', 'If your login expires, the app keeps working and asks you to sign in again instead of locking you out']  },
   { v: '3.24.0', items: ['Edit the last 7 days: open a day in Insights to change its steps, sleep and weight, or tap Edit food for this day to add, fix or remove food on that day']  },
   { v: '3.23.0', items: ['Size rebalanced: Medium is now 90%, between the old and new size', 'Page titles, the Today day name, card padding and Today rings are smaller. Set numbers and buttons keep their size']  },
   { v: '3.22.0', items: ['One back button style everywhere: a full size Back button at the top left']  },
@@ -74,6 +75,10 @@ function fdur(ms) {
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
 }
 function LSget(k, d) { try { const v = localStorage.getItem(K(k)); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function markFoodDel(id) {
+  if (!id) return; const t = LSget('mx.fooddel', {}), cut = Date.now() - 30 * 864e5;
+  Object.keys(t).forEach(x => { if (t[x] < cut) delete t[x]; }); t[id] = Date.now(); LSset('mx.fooddel', t);
+}
 function LSset(k, v) {
   try { localStorage.setItem(K(k), JSON.stringify(v)); return true; }
   catch (e) { toast('Could not save. Storage may be full or blocked.'); return false; }

@@ -55,7 +55,7 @@ function r1Sets(ex, x, i, sg, prev) {
   const doneRows = sets.map((t, j) => !t.done ? '' : `<button class="sdone${fresh(j) ? ' sfresh' : ''}" data-act="done" data-i="${i}" data-j="${j}" aria-label="Set ${j + 1} logged, ${ex.noWeight ? '' : r1(dw(t.w)) + ' ' + UW() + ', '}${t.r} reps. Tap to undo"><span class="mono dim">${j + 1}</span><span><b>${ex.noWeight ? '' : r1(dw(t.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${t.r}</b> <small class="dim">${esc(dtxt(t, j))}</small></span><span class="mono" style="color:var(--ok);font-weight:700">${eff(t)}</span></button>`).join('');
   const lt = lastDone >= 0 ? sets[lastDone] : null;
   const resultPanel = !lt || edit_() ? '' : (() => {
-    const bs = bestSet(x.name, cur().id), nb = !!bs && !ex.noWeight && (lt.w > bs.w || (lt.w === bs.w && lt.r > bs.r));
+    const bs = bestSet(x.name, cur().id), nb = beats(lt, bs, !!ex.noWeight);
     const rest = '';
     return `<div class="resp"><div class="row" style="align-items:center"><b style="font-size:17px">Set ${lastDone + 1} logged</b>${nb ? `<span class="nbt${fresh(lastDone) ? ' pop' : ''}">NEW BEST</span>` : ''}</div>${nb ? `<div style="font-size:14px;margin-top:6px;color:var(--ink2)">${lt.w > bs.w ? '+' + r1(dw(lt.w - bs.w)) + ' ' + UW() : '+' + (lt.r - bs.r) + (lt.r - bs.r === 1 ? ' rep' : ' reps')} on your best (${r1(dw(bs.w))} x ${bs.r})</div>` : ''}<div style="font-size:15px;margin-top:6px"><b>${ex.noWeight ? '' : r1(dw(lt.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${lt.r}</b> <span class="dim">${esc(dtxt(lt, lastDone))}</span></div>${rpeOn() ? rpeRow(i, lastDone, lt).replace('HOW HARD', 'HOW HARD WAS IT? OPTIONAL') : ''}${rest}</div>`;
   })();
@@ -72,11 +72,15 @@ function r1Sets(ex, x, i, sg, prev) {
   return resultPanel + `<div class="r1c"><div class="row" style="align-items:center"><span class="m">SET ${cj + 1} OF ${sets.length}</span>${otag(beat, true)}</div><div class="fgrid">${wfield}${rfield}</div>${chips}
     <button class="r1go" id="r1go-${i}" data-act="done" data-i="${i}" data-j="${cj}"><span id="r1go-t-${i}">Log ${ex.noWeight ? '' : cur_ + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${t.r || 0}</span><span aria-hidden="true">&#10003;</span></button></div>`;
 }
-function bestSet(name, excludeId) {
-  let b = null;
-  sessions.forEach(se => { if (se.id === excludeId) return; (se.exercises || []).forEach(e => { if (e.name !== name || e.skipped) return; (e.sets || []).forEach(t => { if (t.done && (!b || t.w > b.w || (t.w === b.w && t.r > b.r))) b = t; }); }); });
+/* One rule for a personal record, used on every screen: more weight, or same weight and more reps.
+   Bodyweight exercises compare reps only. Only sessions finished before `before` count. */
+function beats(t, b, nw) { return !!t && !!b && (nw ? t.r > b.r : (t.w > b.w || (t.w === b.w && t.r > b.r))); }
+function bestSet(name, excludeId, before) {
+  let b = null; const nw = isNW(name);
+  sessions.forEach(se => { if (se.id === excludeId || (before && (se.finishedAt || 0) >= before)) return; (se.exercises || []).forEach(e => { if (e.name !== name || e.skipped) return; (e.sets || []).forEach(t => { if (t.done && (!b || beats(t, b, nw))) b = t; }); }); });
   return b;
 }
+function isPR(x, s) { if (!x || x.skipped) return false; const ts = topSet(x); return beats(ts, bestSet(x.name, s.id, s.finishedAt), isNW(x.name)); }
 function topSet(x) { return x.sets.filter(t => t.done).reduce((b, t) => (!b || t.w > b.w || (t.w === b.w && t.r > b.r)) ? t : b, null); }
 const CK_S = '<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function setStrip(x, big, i) {
@@ -116,7 +120,7 @@ function exCard(c, x, i, edit) {
   }
   const n = x.sets.length, cj = x.sets.findIndex(t => !t.done), ts = all ? topSet(x) : null;
   let nb = false;
-  if (all && ts) { const bs = bestSet(x.name, c.id); nb = !!bs && (ex.noWeight ? ts.r > bs.r : (ts.w > bs.w || (ts.w === bs.w && ts.r > bs.r))); }
+  if (all && ts) { nb = beats(ts, bestSet(x.name, c.id, c.finishedAt), !!ex.noWeight); }
   const spec = (x.orig || x.extra || !ex.lo) ? n + (n === 1 ? ' set' : ' sets') : n + ' &times; ' + ex.lo + '-' + ex.hi + (ex.side ? ' per side' : '');
   const lab = x.skipped ? 'Skipped' : all ? 'Done' : dn > 0 || isOpen ? 'Set ' + (cj + 1) + ' of ' + n : n + (n === 1 ? ' set' : ' sets');
   const sub = all && ts ? n + ' sets, top set ' + (ex.noWeight ? '' : r1(dw(ts.w)) + ' ' + UW() + ' x ') + ts.r : (x.orig || x.extra ? n + (n === 1 ? ' set' : ' sets') : ex.sets + ' x ' + ex.lo + '-' + ex.hi) + (ex.side ? ' per side' : '') + ' &middot; rest ' + restTxt(ex.rest);
@@ -188,7 +192,7 @@ views.summary = p => {
   const rowsT = s.exercises.map(x => {
     const ts = topSet(x), sk = x.skipped || !ts;
     if (sk) return `<div class="fsx"><div class="row sumr"><b>${esc(x.name)}</b><span class="dim">Skipped</span></div></div>`;
-    const bs = bestSet(x.name, s.id), nb = !!bs && (isNW(x.name) ? ts.r > bs.r : (ts.w > bs.w || (ts.w === bs.w && ts.r > bs.r)));
+    const bs = bestSet(x.name, s.id, s.finishedAt), nb = beats(ts, bs, isNW(x.name));
     if (nb) nbN++;
     const lt = lastOf(x.name), sc = t => isNW(x.name) ? t.r : score(t.w, t.r), a = lt ? sc(lt) : 0, b = sc(ts), mx = Math.max(a, b) * 1.08 || 1;
     return `<div class="fsx"><div class="row sumr" style="flex-wrap:nowrap"><span>${nb ? '<span class="rvm" aria-label="New best"></span>' : ''}<button class="exlink" data-act="ex-open" data-n="${esc(x.name)}"><b>${esc(x.name)}</b></button></span><span class="sv">${fmt(x.name, ts)}</span></div>

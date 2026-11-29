@@ -66,3 +66,4 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.22.0 | Unified back control (.back, 44 px) across Me sub pages, program editor, usage, exercise sheet | Design review medium item |
 | 3.23.0 | Default zoom 0.9 (Small 0.82, Large 1.0, migrated), h2 28 px, Today day name 32 px, card padding 14, rings 66 px | User found 1.0 too big; middle ground plus targeted tightening |
 | 3.24.0 | Past-day editing (7 days): dayEditCard in day view (daily-in with data-k), Fuel works for any day via view.params.k (fuelK), entries on past days timed to that day | Audit item and user request |
+| 3.25.0 | Phase 1 close: usual-meal row (approved option A), barcode label read with Gemini plus bc link on myfoods, beats()/bestSet(before)/isPR single PR rule, loadOf in Lifts vol and CSV per_side/total_load, food tombstones (fooddel kv) in sync merge, expired refresh keeps local data with Sign in again | Audit leftovers and approved designs |

@@ -108,14 +108,22 @@ function greetBlock() {
   try { const n = nextWorkout(), d = dayOf(n.dayKey); sub = doneToday() ? 'Workout done. Nice work.' : 'Week ' + n.week + '. ' + (d ? d.name : 'Rest') + ' is next.'; } catch (e) {}
   return `<h2 style="margin:0;font-size:32px;line-height:1.1">${esc(gr + (nm ? ', ' + nm : ''))}</h2><div class="dim" style="font-size:14px;margin-top:4px">${esc(sub)}</div>`;
 }
+function usualFor(slot) {
+  const since = kAdd(todayKey(), -60), cnt = {};
+  Object.keys(food).filter(k => k >= since && k < todayKey()).forEach(k => dayFood(k).forEach(e => {
+    if (mealOf(e) !== slot || !e.name) return; const n = e.name.trim().toLowerCase();
+    const c = cnt[n] || (cnt[n] = { n: 0, e: null }); c.n++; if (!c.e || e.t > c.e.t) c.e = e;
+  }));
+  const best = Object.values(cnt).filter(c => c.n >= 2).sort((a, b) => b.n - a.n || b.e.t - a.e.t)[0];
+  return best ? best.e : null;
+}
 function nextUpCard() {
-  const g = settings.goals, k = todayKey(); if (settings.nu === k || !(g.protein > 0)) return '';
-  const t = foodTot(k), h = new Date().getHours(); if (metV(t.p, g.protein) || h >= 21) return '';
-  const ents = dayFood(k), slot = { b: 'b', s1: 'l', l: 'l', s2: 'd', d: 'd' }[mealByTime(Date.now())]; if (!slot || ents.some(e => e.m === slot)) return '';
-  const nm = (MEALS.find(m => m[0] === slot) || [0, 'This meal'])[1], gap = Math.round(g.protein - t.p);
-  const cand = myfoods.filter(f => f.p > 0).sort((a, b) => a.p - b.p), pick = cand.find(f => f.p >= gap) || cand[cand.length - 1];
-  const body = pick ? `Your saved ${esc(pick.name)} has ${Math.round(pick.p)} g. ${pick.p >= gap ? 'That closes the gap.' : 'It gets you closer.'}` : 'Add something with protein to close the gap.';
-  return `<div class="card" style="margin-top:14px;border-color:var(--prot)"><div class="row"><span class="m">NEXT UP</span>${otag('SUGGESTION', false)}</div><div style="font-size:19px;font-weight:700;line-height:1.3;margin-top:8px">${esc(nm)} is empty and protein is ${gap} g short.</div><div class="dim" style="font-size:13.5px;margin-top:6px;line-height:1.45">${body}</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn2" style="flex:1" data-act="nu-no">Not now</button>${pick ? `<button class="btn" style="flex:1.4" data-act="nu-add" data-id="${pick.id}" data-m="${slot}">Add to ${esc(nm.toLowerCase())}</button>` : `<button class="btn" style="flex:1.4" data-go="fuel">Open Fuel</button>`}</div></div>`;
+  const k = todayKey(); if (settings.nu === k) return '';
+  const h = new Date().getHours(), slot = h < 10 ? null : h < 12 ? 'b' : h < 16 ? 'l' : h < 21 ? 'd' : null;
+  if (!slot || dayFood(k).some(e => mealOf(e) === slot)) return '';
+  const e = usualFor(slot); if (!e) return '';
+  const nm = ((MEALS.find(m => m[0] === slot) || [0, 'meal'])[1]).toUpperCase();
+  return `<div class="card usual" style="margin-top:14px;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px"><div style="flex:1;min-width:0"><div class="m" style="margin:0">YOUR USUAL ${esc(nm)}</div><div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</div><div class="dim" style="font-size:12.5px">${Math.round(e.p || 0)} g protein, ${Math.round(e.kcal || 0)} kcal</div></div><button class="btn" style="width:auto;min-height:44px;padding:0 16px;margin:0;flex:none" data-act="nu-usual" data-id="${esc(e.id)}" data-m="${slot}">Add</button><button class="mini" style="min-width:40px;min-height:44px;flex:none;background:none;border:0;font-size:20px" data-act="nu-no" aria-label="Hide for today">&times;</button></div>`;
 }
 function weekStrip() {
   const tk = todayKey(), idx = (kDate(tk).getDay() + 6) % 7, keys = [...Array(7).keys()].map(i => kAdd(tk, i - idx)), tot = DAYS.length || 5;
@@ -170,7 +178,7 @@ function ghostRow(e) {
 const SVG_CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function doneToday() { const k = todayKey(); return sortedDesc().find(s => dkey(s.finishedAt) === k) || null; }
 function doneCard(s) {
-  const nb = []; s.exercises.forEach(x => { if (x.skipped) return; const ts = topSet(x), b = bestSet(x.name, s.id); if (ts && b && (ts.w > b.w || (ts.w === b.w && ts.r > b.r))) nb.push(x.name); });
+  const nb = []; s.exercises.forEach(x => { if (x.skipped) return; const ts = topSet(x); if (isPR(x, s)) nb.push(x.name); });
   const mins = s.startedAt && s.finishedAt > s.startedAt ? Math.round((s.finishedAt - s.startedAt) / 60000) : 0;
   return `<div class="sess dnc"><div class="row" style="justify-content:space-between"><span class="m dtag">${SVG_CK} DONE TODAY</span><span class="m">${esc(fd(s.finishedAt).toUpperCase())}${mins ? ' &middot; ' + mins + ' MIN' : ''}</span></div>
   <div class="n" style="font-size:34px;margin:8px 0 4px">${esc(s.name)}</div><div style="font-weight:600">${doneCount(s)} sets &middot; ${Math.round(dw(volume(s))).toLocaleString()} ${UW()} volume</div>
@@ -220,7 +228,7 @@ views.home = () => {
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div>${greetBlock()}</div><div class="row" style="gap:8px;flex-wrap:nowrap">
   <button class="ibtn" data-act="theme-flip" aria-label="${light ? 'Switch to dark theme' : 'Switch to light theme'}">${light ? SVG_MOON : SVG_SUN}</button>
   <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:17px">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div></div>
-  ${backupBanner()}${tapeBlock()}${deloadCard()}
+  ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:14px;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${tapeBlock()}${deloadCard()}
   <div class="dl"><b></b><span class="m">TODAY SO FAR</span><b></b></div><div id="tg">${todayGauges()}</div>
   ${nextUpCard()}${weekStrip()}${bodyStrip()}${coachNoteCard()}${dailyCard()}`;
 };
@@ -246,7 +254,7 @@ function homeAct(a, el) {
       Object.assign(e, { name: nm, kcal: Math.round(num('kcal')), p: num('p'), c: num('c'), f: num('f'), fi: num('fi'), m: efMeal || mealOf(e), u: Date.now() });
       saveFood(); closeModal(); toast('Entry updated'); render(); return true;
     }
-    case 'food-rm': { const k = fuelK(); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id); if (!food[k].length) delete food[k]; saveFood(); closeModal(); toast('Entry removed'); render(); return true; }
+    case 'food-rm': { const k = fuelK(); markFoodDel(el.dataset.id); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id); if (!food[k].length) delete food[k]; saveFood(); closeModal(); toast('Entry removed'); render(); return true; }
     case 'fd-nums': case 'fd-mealtog': { const box = $(a === 'fd-nums' ? '#fd-numbers' : '#fd-mealbox'); if (box) { box.hidden = !box.hidden; el.setAttribute('aria-expanded', !box.hidden); el.innerHTML = el.innerHTML.replace(/[\u25BE\u25B4]|&#9662;|&#9652;/, box.hidden ? '\u25BE' : '\u25B4'); } return true; }
     case 'sess-toggle': sessOpen = !sessOpen; render(); return true;
     case 'start-day': if (active && !confirm('You have a workout in progress. Replace it?')) return true; startSession({ week: nextWorkout().week, dayKey: el.dataset.k }); tapeSel = null; return true;

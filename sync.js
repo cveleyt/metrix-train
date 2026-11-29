@@ -54,9 +54,10 @@
   function logout() { LS.removeItem('mx.cloud'); S.state = 'idle'; }
   async function token() {
     const t = tok(); if (!t) throw new Error('Not signed in');
+    if (t.dead) { S.state = 'login'; const e = new Error('Sign in again to sync'); throw e; }
     if (now() < t.exp) return t;
     try { const n = await authCall('refresh_token', { refresh_token: t.refresh }); n.user = t.user; LS.setItem('mx.cloud', JSON.stringify(n)); return n; }
-    catch (e) { if (e.status >= 400 && e.status < 500) { LS.removeItem('mx.cloud'); S.state = 'login'; emit(); } throw e; }
+    catch (e) { if (e.status >= 400 && e.status < 500) { t.dead = true; LS.setItem('mx.cloud', JSON.stringify(t)); S.state = 'login'; emit(); } throw e; }
   }
   async function rest(method, path, body, extra) {
     const t = await token();
@@ -73,7 +74,8 @@
   }
 
   /* local records */
-  const KV = ['settings', 'myfoods', 'meas', 'notes', 'notelog', 'feedback'];
+  const KV = ['settings', 'myfoods', 'meas', 'notes', 'notelog', 'feedback', 'fooddel'];
+  let TOMB = {};   // food entry ids deleted on any phone, so a merge never brings them back
   function stripSettings(o) { const c = JSON.parse(JSON.stringify(o)); if (c.ai) delete c.ai.key; return c; }
   function local(P) {
     const g = (k, d) => { const v = rdj(P + k); return v == null ? d : v; };
@@ -91,13 +93,13 @@
   /* merge when both sides changed since the last sync */
   function merge(k, L, R, B) {
     if (k[0] === 'd') {
-      const f = new Map(); [...(R.food || []), ...(L.food || [])].forEach(e => f.set(e.id || JSON.stringify(e), e));
+      const f = new Map(); [...(R.food || []), ...(L.food || [])].forEach(e => { if (!(e.id && TOMB[e.id])) f.set(e.id || JSON.stringify(e), e); });
       const food = [...f.values()].sort((a, b) => (a.t || 0) - (b.t || 0)), daily = Object.assign({}, R.daily || {}, L.daily || {});
       return { daily: Object.keys(daily).length ? daily : null, food: food.length ? food : null };
     }
     if (k === 'k:feedback') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + (n.sid || ''), n)); return [...m.values()].sort((a, b) => a.t - b.t); }
     if (k === 'k:notelog') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + n.name, n)); return [...m.values()].sort((a, b) => a.t - b.t); }
-    if (k === 'k:notes' || k === 'k:meas') return Object.assign({}, R, L);
+    if (k === 'k:notes' || k === 'k:meas' || k === 'k:fooddel') return Object.assign({}, R, L);
     if (k === 'k:myfoods') { const m = new Map(); [...R, ...L].forEach(x => m.set(JSON.stringify(x), x)); return [...m.values()]; }
     return B === undefined ? R : L;   // sessions, settings: remote wins on a first sync, otherwise this phone wins
   }
@@ -111,6 +113,7 @@
     rs.forEach(r => { if (!r.deleted) RM['s:' + r.id] = r.data; });
     rd.forEach(r => { RM['d:' + r.day] = { daily: r.daily, food: r.food }; });
     rk.forEach(r => { RM['k:' + r.key] = r.value; });
+    TOMB = Object.assign({}, RM['k:fooddel'] || {}, rdj(P + 'fooddel') || {});
     const base = rdj(P + 'sync') || {}, L = local(P), nb = {}, up = {}, del = [], app = {};
     const hasActive = !!LS.getItem(P + 'active');
     for (const k of new Set([...Object.keys(L), ...Object.keys(RM), ...Object.keys(base)])) {

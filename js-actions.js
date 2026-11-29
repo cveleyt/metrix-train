@@ -142,7 +142,8 @@ async function act(a, el) {
     case 'deload-yes': settings.deload = { week: mondayOf(todayKey()) }; saveSettings(); render(); break;
     case 'deload-no': settings.deloadNo = mondayOf(todayKey()); saveSettings(); render(); break;
     case 'deload-off': settings.deload = null; saveSettings(); render(); break;
-    case 'scan-open': openScan(); break;
+    case 'scan-open': scanBC = null; openScan(); break;
+    case 'label-read': { const f = $('#lbl-file'); if (!f) break; f.onchange = () => { if (f.files && f.files[0]) readLabel(f.files[0]); }; f.click(); break; }
     case 'scan-go': lookupCode(($('#sc-num') || {}).value); break;
     case 'w+': case 'w-': {
       const c = cur(), x = c.exercises[i], d = incD(exOf(x));
@@ -411,12 +412,13 @@ async function act(a, el) {
         const m = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase());
         if (m) { m.kcal = e.kcal; m.p = e.p; m.c = e.c; m.f = e.f; m.fi = e.fi; m.n++; m.last = Date.now(); }
         else { myfoods.push({ id: uid(), name: e.name, kcal: e.kcal, p: e.p, c: e.c, f: e.f, fi: e.fi, n: 1, last: Date.now() }); if (myfoods.length > 300) myfoods.sort((a, b) => b.last - a.last).length = 300; }
+        if (scanBC) { const s = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase()); if (s) s.bc = scanBC; scanBC = null; }
         saveMy();
       }
       toast('Added to ' + (MEALS.find(x => x[0] === mk) || [0, 'today'])[1].toLowerCase()); mealSel = 'auto'; render(); break;
     }
     case 'food-del': {
-      const k = fuelK(); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id);
+      const k = fuelK(); markFoodDel(el.dataset.id); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id);
       if (!food[k].length) delete food[k];
       saveFood(); render(); break;
     }
@@ -452,6 +454,12 @@ async function act(a, el) {
     case 'scale-set': settings.scale = parseFloat(el.dataset.v); saveSettings(); applyTheme(); render(); break;
     case 'ring-info': toast(el.dataset.t); break;
     case 'nu-no': settings.nu = todayKey(); saveSettings(); render(); break;
+    case 'nu-usual': {
+      let src = null; Object.keys(food).some(k => (src = dayFood(k).find(e => e.id === el.dataset.id)));
+      if (!src) break; const k = todayKey(); food[k] = food[k] || [];
+      food[k].push({ id: uid(), t: Date.now(), m: el.dataset.m, name: src.name, kcal: src.kcal || 0, p: src.p || 0, c: src.c || 0, f: src.f || 0, fi: src.fi || 0 });
+      saveFood(); toast('Added ' + src.name); render(); break;
+    }
     case 'nu-add': {
       const f = myfoods.find(x => x.id === el.dataset.id); if (!f) break;
       const k = fuelK(); food[k] = food[k] || []; food[k].push({ id: uid(), t: tOnDay(k), m: el.dataset.m, name: f.name, kcal: Math.round(f.kcal || 0), p: f.p || 0, c: f.c || 0, f: f.f || 0, fi: f.fi || 0 });
@@ -502,6 +510,12 @@ async function act(a, el) {
     }
     case 'rec-use': { if (settings.rec) { settings.goals[el.dataset.k] = settings.rec.vals[el.dataset.k]; saveSettings(); toast('Target updated'); $('#rec-box').innerHTML = recBlock(); } break; }
     case 'rec-all': { if (settings.rec) { Object.assign(settings.goals, settings.rec.vals); saveSettings(); toast('All targets updated'); $('#rec-box').innerHTML = recBlock(); } break; }
+    case 'relogin': showModal(`<div class="m" style="color:var(--acct)">SIGN IN AGAIN</div><p style="margin:8px 0 12px">Your data on this phone is safe. Enter your password to start syncing again.</p><input id="rl-pass" type="password" autocomplete="current-password" placeholder="Password" class="big"><div class="row" style="gap:8px;margin-top:12px;flex-wrap:nowrap"><button class="btn ghost" style="flex:1" data-act="mdl-close">Cancel</button><button class="btn" style="flex:1.4" data-act="relogin-go">Sign in</button></div>`); setTimeout(() => { const i = $('#rl-pass'); if (i) i.focus(); }, 50); break;
+    case 'relogin-go': {
+      const pw = ($('#rl-pass') || {}).value || ''; if (!pw) { toast('Enter your password'); break; }
+      el.disabled = true; window.MXSYNC.login(window.MXSYNC.user() || localStorage.getItem('mx.user') || '', pw).then(() => { closeModal(); toast('Signed in. Syncing.'); window.MXSYNC.now(); render(); }).catch(e => { el.disabled = false; toast(e.net ? 'No connection. Try again when online.' : 'Wrong password'); });
+      break;
+    }
     case 'sync-now': if (window.MXSYNC) { toast('Syncing...'); window.MXSYNC.now(); } break;
     case 'logout': try { if (window.MXSYNC) window.MXSYNC.logout(); ['mx.auth', 'mx.user', 'mx.pfx'].forEach(k => localStorage.removeItem(k)); } catch (x) {} location.replace(location.pathname); break;
     case 'update': showModal(`<div class="m" style="color:var(--acct)">UPDATE APP</div><div class="n" style="font-size:38px;margin:8px 0;text-transform:uppercase">Are you sure?</div><p>The app reloads and gets the newest version. Your workouts, food and settings stay on this phone.</p><div class="mrow"><button class="btn ghost" data-act="mdl-close">Cancel</button><button class="btn" data-act="update-yes">Yes, update</button></div>`); break;

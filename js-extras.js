@@ -218,9 +218,44 @@ async function openScan() {
     scanTimer = setInterval(async () => { try { const r = await det.detect(v); if (r.length) { stopScan(); buzz(40); lookupCode(r[0].rawValue); } } catch (e) {} }, 350);
   } catch (e) { scMsg(esc(e && e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow the camera for this site in Chrome, or type the number.' : 'Could not start the camera. Type the number instead.')); }
 }
+let scanBC = null;
+function fillFood(name, v) {
+  const n = $('#fd-name'); if (n) n.value = name || '';
+  const box = $('#fd-numbers'); if (box) box.hidden = false;
+  [['fd-kcal', Math.round(v.kcal || 0)], ['fd-p', v.p], ['fd-c', v.c], ['fd-f', v.f], ['fd-fi', v.fi]].forEach(([id, val]) => { const i = $('#' + id); if (i) i.value = val == null ? '' : Math.round(val * 10) / 10; });
+  const b = $('[data-act=food-add]'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+async function readLabel(file) {
+  scMsg('Reading the label...');
+  let b64;
+  try {
+    const bmp = await createImageBitmap(file), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1]; file = { type: 'image/jpeg' };
+  } catch (e) { b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: 'Read this food package nutrition table. Return the values for ONE WHOLE PACK as printed (use the per pack or per serving column that matches the full package; if only per 100 g is printed, scale by the net weight). Also give a short product name with brand. If a value is not printed, use 0.' }, { inline_data: { mime_type: file.type || 'image/jpeg', data: b64 } }] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { name: { type: 'STRING' }, grams: { type: 'NUMBER' }, kcal: { type: 'NUMBER' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' }, fiber_g: { type: 'NUMBER' } }, required: ['name', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'] } }
+  });
+  for (const m of [...new Set([settings.ai.model, 'gemini-2.5-flash', 'gemini-flash-latest'])]) {
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.ai.key }, body });
+      clearTimeout(to); if (!r.ok) continue;
+      const j = await r.json(), t = j.candidates && j.candidates[0] && j.candidates[0].content.parts[0].text, d = JSON.parse(t || '{}');
+      if (!(d.kcal > 0)) continue;
+      closeModal();
+      fillFood((d.name || 'Scanned product') + (d.grams ? ' (' + Math.round(d.grams) + ' g)' : ''), { kcal: d.kcal, p: d.protein_g, c: d.carbs_g, f: d.fat_g, fi: d.fiber_g });
+      toast('Check the numbers, then add. The barcode is saved with it.'); return;
+    } catch (e) { /* next model */ }
+  }
+  scMsg('Could not read the label. Try a sharper photo of the table, flat and well lit, or type the numbers in Fuel.');
+}
 async function lookupCode(code) {
   code = String(code || '').replace(/\D/g, '');
   if (code.length < 6) { scMsg('Type the full number printed under the barcode.'); return; }
+  const mine = myfoods.find(f => f.bc === code);
+  if (mine) { closeModal(); fillFood(mine.name, mine); toast('Found in your saved foods'); return; }
   scMsg('Looking up ' + esc(code) + '...');
   try {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
@@ -228,7 +263,7 @@ async function lookupCode(code) {
     clearTimeout(to);
     const j = await r.json(), p = j && j.product;
     if (j && j.status === 1 && p && p.product_name && p.nutriments && p.nutriments['energy-kcal_100g'] != null) { closeModal(); pickProduct(p); }
-    else scMsg('Not in the database yet. Close this and use Search database, or the AI estimate. Products from some countries are missing.');
+    else { scanBC = code; scMsg('Not in the food database. Take a photo of the nutrition table and AI will read it.' + (settings.ai.key ? '<button class="btn" style="margin-top:10px" data-act="label-read">Read the label</button><input id="lbl-file" type="file" accept="image/*" capture="environment" hidden>' : ' Add an AI key in Me to use this, or type the numbers in Fuel.')); }
   } catch (e) { scMsg(esc(e.name === 'AbortError' ? 'The database is slow right now. Try again.' : 'No connection.')); }
 }
 function pickProduct(p) {
@@ -243,10 +278,10 @@ const csvEsc = v => { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) 
 function csvRows(kind) {
   const rows = [];
   if (kind === 'workouts') {
-    rows.push(['date', 'week', 'day', 'exercise', 'set', 'weight_kg', 'reps', 'how_hard', 'warm_up']);
+    rows.push(['date', 'week', 'day', 'exercise', 'set', 'weight_kg', 'reps', 'how_hard', 'warm_up', 'per_side', 'total_load_kg']);
     sortedDesc().slice().reverse().forEach(s => s.exercises.forEach(x => {
-      (x.warm || []).forEach((t, j) => rows.push([dkey(s.finishedAt), s.week, s.name, x.name, j + 1, t.w, t.r, '', 'yes']));
-      x.sets.forEach((t, j) => rows.push([dkey(s.finishedAt), s.week, s.name, x.name, j + 1, t.w, t.r, t.rpe || '', 'no']));
+      (x.warm || []).forEach((t, j) => rows.push([dkey(s.finishedAt), s.week, s.name, x.name, j + 1, t.w, t.r, '', 'yes', x.ps ? 'yes' : 'no', loadOf(x, t)]));
+      x.sets.forEach((t, j) => rows.push([dkey(s.finishedAt), s.week, s.name, x.name, j + 1, t.w, t.r, t.rpe || '', 'no', x.ps ? 'yes' : 'no', loadOf(x, t)]));
     }));
   } else if (kind === 'food') {
     rows.push(['date', 'time', 'meal', 'food', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g']);
