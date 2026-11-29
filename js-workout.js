@@ -57,7 +57,7 @@ function r1Sets(ex, x, i, sg, prev) {
   const resultPanel = !lt || edit_() ? '' : (() => {
     const bs = bestSet(x.name, cur().id), nb = beats(lt, bs, !!ex.noWeight);
     const rest = '';
-    return `<div class="resp"><div class="row" style="align-items:center"><b style="font-size:1.0625rem">Set ${lastDone + 1} logged</b>${nb ? `<span class="nbt${fresh(lastDone) ? ' pop' : ''}">NEW BEST</span>` : ''}</div>${nb ? `<div style="font-size:0.875rem;margin-top:6px;color:var(--ink2)">${lt.w > bs.w ? '+' + r1(dw(lt.w - bs.w)) + ' ' + UW() : '+' + (lt.r - bs.r) + (lt.r - bs.r === 1 ? ' rep' : ' reps')} on your best (${r1(dw(bs.w))} x ${bs.r})</div>` : ''}<div style="font-size:0.9375rem;margin-top:6px"><b>${ex.noWeight ? '' : r1(dw(lt.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${lt.r}</b> <span class="dim">${esc(dtxt(lt, lastDone))}</span></div>${rpeOn() ? rpeRow(i, lastDone, lt).replace('HOW HARD', 'HOW HARD WAS IT? OPTIONAL') : ''}${rest}</div>`;
+    return `<div class="resl"><div>Set ${lastDone + 1} &middot; ${esc(dtxt(lt, lastDone) || 'logged')}.${nb ? ` <span class="nbt${fresh(lastDone) ? ' pop' : ''}">NEW BEST</span>` : ''}</div>${nb ? `<div class="dim" style="font-size:0.875rem;margin-top:4px">${lt.w > bs.w ? '+' + r1(dw(lt.w - bs.w)) + ' ' + UW() : '+' + (lt.r - bs.r) + (lt.r - bs.r === 1 ? ' rep' : ' reps')} on your best (${r1(dw(bs.w))} x ${bs.r})</div>` : ''}${rpeOn() ? rpeRow(i, lastDone, lt).replace('HOW HARD', 'HOW HARD?') : ''}</div>`;
   })();
   if (cj < 0) return resultPanel + `<div class="sug" style="margin-top:8px"><span class="tag">ALL SETS LOGGED</span> Add a set below, or move to the next exercise.</div>`;
   const t = sets[cj], pv = prev ? (prev.sets[cj] || prev.sets[prev.sets.length - 1]) : null, st = incD(ex);
@@ -69,8 +69,7 @@ function r1Sets(ex, x, i, sg, prev) {
   const rfield = `<div class="ffield"><div class="m">${ex.side ? 'REPS PER SIDE' : 'REPS'}</div><label class="fnum"><input data-act="r-in" data-i="${i}" data-j="${cj}" type="number" inputmode="numeric" min="0" value="${t.r || ''}" placeholder="0" aria-label="Reps of set ${cj + 1}"></label><div class="dim fsub">${pv ? 'last time ' + pv.r : 'target ' + lo + ' to ' + hi}</div>${stepBtns('rstep', 'data-i="' + i + '" data-j="' + cj + '"')}</div>`;
   const chips = ex.noWeight ? '' : `<div class="rchips" style="margin-top:10px">${prevW ? chip('SET ' + cj + ' ' + r1(dw(prevW)), prevW, 0, t.w === prevW) : ''}${lastW && lastW !== prevW ? chip('LAST ' + r1(dw(lastW)), lastW, 0, t.w === lastW) : ''}${tryW && tryW !== lastW ? chip('TRY ' + r1(dw(tryW)), tryW, 0, t.w === tryW) : ''}</div>`;
   const beat = pv ? 'BEAT ' + (ex.noWeight ? '' : r1(dw(pv.w)) + ' x ') + pv.r : 'FIRST TIME';
-  return resultPanel + `<div class="r1c"><div class="row" style="align-items:center"><span class="m">SET ${cj + 1} OF ${sets.length}</span>${otag(beat, true)}</div><div class="fgrid">${wfield}${rfield}</div>${chips}
-    <button class="r1go" id="r1go-${i}" data-act="done" data-i="${i}" data-j="${cj}"><span id="r1go-t-${i}">Log ${ex.noWeight ? '' : cur_ + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${t.r || 0}</span><span aria-hidden="true">&#10003;</span></button></div>`;
+  return resultPanel + `<div class="r1c"><div class="dim" style="font-size:0.875rem;margin:0 0 8px">${esc(beat.charAt(0) + beat.slice(1).toLowerCase())}</div><div class="fgrid">${wfield}${rfield}</div>${chips}</div>`;
 }
 /* One rule for a personal record, used on every screen: more weight, or same weight and more reps.
    Bodyweight exercises compare reps only. Only sessions finished before `before` count. */
@@ -97,9 +96,17 @@ function logLine(ex, x, i) {
     panel = `<div class="fixp"><div class="m">FIXING SET ${j + 1}</div><div class="fgrid">${ex.noWeight ? '' : `<div class="ffield"><div class="m">${po.ps ? UW().toUpperCase() + ' EACH SIDE' : esc(ex.wlabel || 'WEIGHT')}</div><label class="fnum"><input id="fx-w" type="number" inputmode="decimal" step="any" min="0" value="${t.w ? r1(dw(t.w)) : ''}" aria-label="Weight of set ${j + 1}"><span class="dim">${UW()}</span></label></div>`}<div class="ffield"><div class="m">${ex.side ? 'REPS PER SIDE' : 'REPS'}</div><label class="fnum"><input id="fx-r" type="number" inputmode="numeric" min="0" value="${t.r || ''}" aria-label="Reps of set ${j + 1}"></label></div></div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="r1go fxs" style="margin:0;height:50px;flex:1" data-act="fix-save" data-i="${i}" data-j="${j}"><span>Save set ${j + 1}</span></button><button class="mini" data-act="fix-cancel">Cancel</button><button class="mini" data-act="fix-undo" data-i="${i}" data-j="${j}">Remove log</button></div></div>`;
   }
-  return `<div class="lgl">${chips}</div>${panel}`;
+  return panel;
 }
 let fixSet = null, zeroOk = null;
+function setRail(ex, x, i) {
+  const cj = x.sets.findIndex(t => !t.done), po = exOpt(x.name);
+  const val = t => ex.noWeight ? t.r + ' reps' : r1(dw(t.w)) + ' &times; ' + t.r;
+  const cells = x.sets.map((t, j) => t.done
+    ? `<button class="rc f${fixSet && fixSet.i === i && fixSet.j === j ? ' on' : ''}${flashSet && flashSet.i === i && flashSet.j === j && Date.now() - flashSet.t < 1700 ? ' sfresh' : ''}" data-act="fix-open" data-i="${i}" data-j="${j}" aria-label="Set ${j + 1} logged, ${ex.noWeight ? '' : r1(dw(t.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ', '}${t.r} reps. Tap to fix"><span class="rck" aria-hidden="true">${CK_S}</span>${val(t)}</button>`
+    : `<span class="rc ${j === cj ? 'n' : 'u'}" aria-label="Set ${j + 1}, ${j === cj ? 'now' : 'to do'}">${j === cj ? 'Set ' + (j + 1) : j + 1}</span>`);
+  return `<div class="rail" role="list" aria-label="Sets">${cells.join('<span class="rj" aria-hidden="true"></span>')}</div>`;
+}
 let flashSet = null, moreOpen = -1;
 function exCard(c, x, i, edit) {
   const ex = exOf(x);
@@ -115,7 +122,7 @@ function exCard(c, x, i, edit) {
     <div class="row"><button class="mini" data-act="ex-open" data-n="${esc(x.name)}">History</button><button class="mini" data-act="addset" data-i="${i}">+ Set</button><button class="mini" data-act="rmset" data-i="${i}">- Set</button>${edit ? '' : `<button class="mini" data-act="warm-add" data-i="${i}">+ Warm-up</button>${(x.warm || []).length ? `<button class="mini" data-act="warm-rm" data-i="${i}">- Warm-up</button>` : ''}`}
     ${ex.noWeight ? '' : `<button class="mini" data-act="inc" data-i="${i}">Step: ${incD(ex)} ${UW()}</button>`}${edit ? '' : `<button class="mini" data-act="skip-open" data-i="${i}">Skip exercise</button>`}</div>`;
     const mo = edit || moreOpen === i;
-    body = `<div class="bd">${edit ? '' : (x.warm || []).map((t, j) => warmRow(ex, t, i, j)).join('')}${edit ? old_rows(ex, x, i, sg) : logLine(ex, x, i) + r1Sets(ex, x, i, sg, prev)}
+    body = `<div class="bd">${edit ? '' : setRail(ex, x, i)}${edit ? '' : (x.warm || []).map((t, j) => warmRow(ex, t, i, j)).join('')}${edit ? old_rows(ex, x, i, sg) : logLine(ex, x, i) + r1Sets(ex, x, i, sg, prev)}
     ${edit ? '' : `<button class="morerow" data-act="more" data-i="${i}" aria-expanded="${mo}"><span>More</span><small>${mo ? 'hide' : 'notes, replace, add set, step'}</small><span aria-hidden="true">${mo ? '&#9652;' : '&#9662;'}</span></button>`}${mo ? `<div class="morebox">${more}</div>` : ''}</div>`;
   }
   const n = x.sets.length, cj = x.sets.findIndex(t => !t.done), ts = all ? topSet(x) : null;
@@ -126,7 +133,7 @@ function exCard(c, x, i, edit) {
   const sub = all && ts ? n + ' sets, top set ' + (ex.noWeight ? '' : r1(dw(ts.w)) + ' ' + UW() + ' x ') + ts.r : (x.orig || x.extra ? n + (n === 1 ? ' set' : ' sets') : ex.sets + ' x ' + ex.lo + '-' + ex.hi) + (ex.side ? ' per side' : '') + ' &middot; rest ' + restTxt(ex.rest);
   return `<section class="ex ${isOpen ? 'open' : ''} ${all ? 'complete' : ''} ${edit ? 'editing' : ''} ${x.skipped ? 'skipped' : ''}">
   <div class="exw"><button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${isOpen}"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <span class="spec">&middot; ${spec}</span>
-  ${all && ts ? `<div class="sub">${sub}</div>` : ''}${x.skipped ? '' : isOpen && !edit ? `<div class="sgrow">${setStrip(x, true, i)}<span class="sgr"><b>${all ? 'All ' + n + ' sets done' : 'Set ' + (cj + 1) + ' of ' + n}</b><small>${dn} logged</small></span></div>` : `<div class="sgrow">${setStrip(x)}<span class="sgl">${all ? '&#10003; DONE' : lab}</span></div>`}${nb ? '<div class="nbest"><span class="nbt">NEW BEST</span></div>' : ''}</div>
+  ${all && ts ? `<div class="sub">${sub}</div>` : ''}${x.skipped ? '' : isOpen && !edit ? '' : `<div class="sgrow">${setStrip(x)}<span class="sgl">${all ? '&#10003; DONE' : lab}</span></div>`}${nb ? '<div class="nbest"><span class="nbt">NEW BEST</span></div>' : ''}</div>
   ${x.skipped ? '<span class="cnt">SKIPPED</span>' : ''}</button>${edit ? '' : `<button class="ndot${notes[x.name] ? ' has' : ''}" data-act="note-open" data-i="${i}" aria-label="${notes[x.name] ? 'Edit note' : 'Add note'} for ${esc(x.name)}">${notes[x.name] ? 'NOTE' : '+'}</button>`}</div>${body}</section>`;
 }
 const TK = 90;
@@ -155,6 +162,19 @@ function popupHTML() {
   <div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="t-30" style="font-size:1.125rem;padding:11px">- 30 s</button><button class="btn ghost" data-act="t+30" style="font-size:1.125rem;padding:11px">+ 30 s</button></div>
   ${main}<p style="margin:10px 0 0"><small>${hint}</small></p></div>`;
 }
+function dockHTML(c) {
+  const oi = open != null && c.exercises[open] && !c.exercises[open].skipped ? open : -1;
+  let btn = '';
+  if (oi >= 0) {
+    const x = c.exercises[oi], ex = exOf(x), po = exOpt(x.name), cj = x.sets.findIndex(t => !t.done);
+    if (cj >= 0) { const t = x.sets[cj]; btn = `<button class="r1go dk" id="r1go-${oi}" data-act="done" data-i="${oi}" data-j="${cj}"><span id="r1go-t-${oi}">Log ${ex.noWeight ? '' : r1(dw(t.w || 0)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${t.r || 0}</span><span aria-hidden="true">&#10003;</span></button>`; }
+  }
+  if (!btn) {
+    const ni = c.exercises.findIndex((x, k) => k !== oi && !x.skipped && x.sets.some(t => !t.done));
+    btn = ni >= 0 ? `<button class="r1go dk" data-act="toggle" data-i="${ni}"><span>Next: ${esc(c.exercises[ni].name)}</span><span aria-hidden="true">&#8594;</span></button>` : `<button class="r1go dk" data-act="finish"><span>Finish workout</span><span aria-hidden="true">&#10003;</span></button>`;
+  }
+  return `<div class="dock">${timer ? timerBar() : ''}<div class="dkb">${btn}</div></div>`;
+}
 function timerBar() {
   if (timer) {
     const st = timer.state || 'run';
@@ -178,7 +198,7 @@ views.workout = p => {
   <div class="pad">${c.exercises.map((x, i) => exCard(c, x, i, edit)).join('')}
   ${edit ? '' : '<button class="btn ghost" data-act="add-open" style="margin-top:6px">+ Add exercise</button>'}
   <button class="btn" data-act="${edit ? 'save-edit' : 'finish'}" style="margin-top:6px">${edit ? 'Save changes' : 'Finish workout'}</button>
-  ${edit ? '' : '<button class="btn danger" data-act="cancel-workout" style="margin-top:10px">Cancel workout</button>'}</div>${edit ? '' : timerBar() + popupHTML()}`;
+  ${edit ? '' : '<button class="btn danger" data-act="cancel-workout" style="margin-top:10px">Cancel workout</button>'}</div>${edit ? '' : dockHTML(c) + popupHTML()}`;
 };
 
 views.summary = p => {
