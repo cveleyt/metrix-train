@@ -277,16 +277,48 @@ function recentList() {
   const l = sortedDesc().slice(0, 3); if (!l.length) return '<p>No workouts logged yet. Your first one sets the baseline.</p>';
   return l.map(s => `<button class="card rcw" data-act="view-sum" data-id="${esc(s.id)}"><div><b>${esc(s.name)}</b><br><small class="dim">${esc(fd(s.finishedAt))} &middot; ${doneCount(s)} sets, ${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</small></div><span class="dim">&rsaquo;</span></button>`).join('');
 }
+let trainSeg = 'plan', trainSel = null;
+function lastTry(e) {
+  const pv = prevFor(e); if (!pv || e.noWeight) return pv ? (pv.sets.reduce((b, t) => t.r > b.r ? t : b, pv.sets[0]).r + ' reps') : 'first time';
+  const top = pv.sets.reduce((b, t) => (t.w > b.w || (t.w === b.w && t.r > b.r)) ? t : b, pv.sets[0]), sg = suggest(e, pv), tw = sg.apply || top.w;
+  return tw !== top.w ? r1(dw(top.w)) + ' &rarr; ' + r1(dw(tw)) : r1(dw(top.w)) + ' &times; ' + top.r;
+}
 views.train = p => {
-  const n = nextWorkout(), wk = sessions.filter(s => s.week === n.week), l = sortedDesc()[0];
-  const chips = tapeBlocks(n.dayKey, false), dtd = doneToday();
+  const n = nextWorkout(), dtd = doneToday();
   const picker = p.picker ? `<div class="card"><h3>Change what is next</h3><label>Week<input id="pk-week" type="number" min="1" inputmode="numeric" value="${n.week}"></label>
     <label>Workout<select id="pk-day">${DAYS.map(x => `<option value="${x.key}" ${x.key === n.dayKey ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
     <div class="row"><button class="btn" data-act="pick-apply">Use this</button><button class="btn ghost" data-act="pick-cancel">Cancel</button></div></div>` : '';
-  return `<div class="m">WEEK ${n.week} OF ${P.weeks}</div><h2 style="margin:4px 0 14px;font-size:3.25rem">Train</h2>${resumeCard()}${active ? '' : dtd ? doneCard(dtd) + nextRow() : nextHero(true)}${picker}
-  <div class="dl"><b></b><span class="m">THIS WEEK</span><b></b></div><div class="tape" role="group" aria-label="Program days">${chips}</div>
-  <div class="dl"><b></b><span class="m">RECENT WORKOUTS</span><b></b></div>${recentList()}
-  <button class="card" data-go="info" style="display:block;width:100%"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><b>Program guide</b><br><small>Exercises, tempo, rest and progression rules</small></div><span class="dim">&rsaquo;</span></div></button>`;
+  const W = P.weeks || 8, cw = Math.min(n.week, W);
+  const bar = `<div class="blk" role="img" aria-label="Week ${cw} of ${W}">${[...Array(W)].map((_, k) => `<i class="${k + 1 < cw ? 'f' : k + 1 === cw ? 'n' : 'h'}"></i>`).join('')}</div><div class="row m" style="justify-content:space-between;margin:4px 0 0"><span>W1</span><span>W${cw} NOW</span><span>W${W} REVIEW</span></div>`;
+  const seg = `<div class="seg3" role="tablist">${[['plan', 'Plan'], ['history', 'History'], ['exercises', 'Exercises']].map(([k, l]) => `<button role="tab" aria-selected="${trainSeg === k}" class="${trainSeg === k ? 'on' : ''}" data-act="train-seg" data-k="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (trainSeg === 'plan') {
+    const done = {}; sessions.filter(s => s.week === n.week).forEach(s => { done[s.dayKey] = s; });
+    const sel = trainSel && DAYS.some(d => d.key === trainSel) && !done[trainSel] ? trainSel : n.dayKey;
+    const rows = DAYS.map(d => {
+      const s = done[d.key];
+      if (s) return `<button class="li2" data-act="open-session" data-id="${esc(s.id)}"><div><b>${esc(d.name)}</b><div class="dim sm">${esc(fd(s.finishedAt))} &middot; ${doneCount(s)} sets &middot; ${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</div></div><span class="tag fill"><span aria-hidden="true">&#10003;</span> DONE</span></button>`;
+      if (d.key === sel && !active) {
+        const ex = d.exercises, sets = ex.reduce((a, e) => a + e.sets, 0);
+        return `<div class="card hero2"><div class="row" style="justify-content:space-between"><b style="font-size:1.375rem">${esc(d.name)}</b><span class="tag fill">${d.key === n.dayKey ? (dtd ? 'NEXT' : 'NEXT, TODAY') : 'PICKED'}</span></div>
+        <div class="row m" style="justify-content:space-between;margin:12px 0 4px"><span>EXERCISE</span><span>LAST &rarr; TRY</span></div>
+        ${ex.slice(0, 3).map(e => `<div class="li2 st"><span><button class="exlink" data-act="ex-open" data-n="${esc(e.name)}">${esc(e.name)}</button> <span class="dim sm">${e.sets} &times; ${e.lo === e.hi ? e.lo : e.lo + '-' + e.hi}</span></span><b class="nw">${lastTry(e)}</b></div>`).join('')}
+        ${ex.length > 3 ? `<div class="li2 st"><span class="dim">and ${ex.length - 3} more, ${sets} sets</span></div>` : ''}
+        <button class="btn" style="margin-top:10px" data-act="start" data-k="${d.key}">Start ${esc(d.name)} &#8594;</button></div>`;
+      }
+      return `<button class="li2" data-act="train-pick" data-k="${d.key}"><div><b>${esc(d.name)}</b><div class="dim sm">${d.exercises.length} exercises &middot; ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets</div></div><span class="tag dash">TO DO</span></button>`;
+    });
+    const isH = r => r.startsWith('<div class="card hero2'), dn = rows.filter(r => r.includes('data-act="open-session"')), td = rows.filter(r => !isH(r) && !r.includes('data-act="open-session"'));
+    body = `${resumeCard()}${picker}${dn.length ? `<div class="card list2">${dn.join('')}</div>` : ''}${rows.find(isH) || ''}${td.length ? `<div class="card list2">${td.join('')}</div>` : ''}
+    <div class="card list2"><button class="li2" data-go="prog"><span>Edit program</span><span class="chev">&rsaquo;</span></button><button class="li2" data-go="info"><span>Program guide and pain rules</span><span class="chev">&rsaquo;</span></button><button class="li2" data-act="picker"><span>Change what is next</span><span class="chev">&rsaquo;</span></button></div>`;
+  } else if (trainSeg === 'history') {
+    body = recentList();
+  } else {
+    const names = [...new Set([...DAYS.flatMap(d => d.exercises.map(e => e.name)), ...sessions.flatMap(s => s.exercises.map(x => x.name))])];
+    body = `<div class="card list2">${names.map(nm => { const b = bestSet(nm); return `<button class="li2" data-act="ex-open" data-n="${esc(nm)}"><span>${esc(nm)}</span><span class="dim sm" style="white-space:nowrap">${b ? (isNW(nm) ? b.r + ' reps' : r1(dw(b.w)) + ' &times; ' + b.r) : 'not logged'} <span class="chev">&rsaquo;</span></span></button>`; }).join('')}</div>`;
+  }
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2 style="margin:0">Train</h2><div class="dim" style="margin-top:4px">${esc(P.name || 'Program')} &middot; week ${cw} of ${W}</div></div><button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
+  ${bar}${seg}${body}`;
 };
 
 /* ---------- shared data patterns (v3.7): tick gauge line, goal bars (filled = hit, outline = missed) ---------- */

@@ -161,6 +161,8 @@ async function act(a, el) {
     case 'ex-back': if (history.length > 1) history.back(); else go('trends'); break;
     case 'day-food': go('fuel', { k: el.dataset.k }); break;
     case 'fuel-today': go('fuel'); break;
+    case 'train-seg': trainSeg = el.dataset.k; render(); break;
+    case 'train-pick': trainSel = el.dataset.k; render(); break;
     case 'fix-open': fixSet = fixSet && fixSet.i === i && fixSet.j === j ? null : { i, j }; render(); break;
     case 'fix-cancel': fixSet = null; render(); break;
     case 'fix-save': {
