@@ -158,6 +158,8 @@ async function act(a, el) {
     case 'ps-tog-e': { const x = editing && editing.exercises[i]; if (!x) break; x.ps = x.ps ? undefined : true; if (!x.ps) x.bar = undefined; render(); break; }
     case 'ex-open': go('exsheet', { n: el.dataset.n }); break;
     case 'ex-back': if (history.length > 1) history.back(); else go('trends'); break;
+    case 'day-food': go('fuel', { k: el.dataset.k }); break;
+    case 'fuel-today': go('fuel'); break;
     case 'fix-open': fixSet = fixSet && fixSet.i === i && fixSet.j === j ? null : { i, j }; render(); break;
     case 'fix-cancel': fixSet = null; render(); break;
     case 'fix-save': {
@@ -247,11 +249,11 @@ async function act(a, el) {
       saveSessions(); editing = null; toast('Saved'); go('session', { id: e.id }, true); break;
     }
     case 'daily-in': {
-      const k = todayKey(), f = el.dataset.f, v = parseFloat(String(el.value).replace(',', '.'));
+      const k = el.dataset.k || todayKey(), f = el.dataset.f, v = parseFloat(String(el.value).replace(',', '.'));
       daily[k] = daily[k] || {};
       if (isNaN(v) || v < 0) delete daily[k][f]; else daily[k][f] = f === 'steps' ? Math.round(v) : f === 'weight' ? (UW() === 'lb' ? rnd(fw(v)) : r1(v)) : rnd(v);
       if (!Object.keys(daily[k]).length) delete daily[k];
-      saveDaily(); refreshRings(); break;
+      saveDaily(); refreshRings(); if (el.dataset.k) { const ae = document.activeElement; if (!ae || ae === document.body || !/INPUT/.test(ae.tagName)) render(); } break;
     }
     case 'tol-in': {
       const v = Math.min(100, Math.max(70, parseInt(el.value, 10) || 80)); settings.tol = v; saveSettings();
@@ -404,7 +406,7 @@ async function act(a, el) {
       const mp = mealParse(($('#fd-name').value || '').trim()), now = Date.now(), mk = mealSel !== 'auto' ? mealSel : (mp.key && mp.key !== '*' ? mp.key : mealByTime(now));
       const e = { id: uid(), t: now, m: mk, name: mp.clean, kcal: Math.round(num('fd-kcal')), p: num('fd-p'), c: num('fd-c'), f: num('fd-f'), fi: num('fd-fi') };
       if (!e.kcal && !e.p && !e.c && !e.f && !e.fi) { toast('Enter calories or a nutrient.'); break; }
-      const k = todayKey(); food[k] = food[k] || []; food[k].push(e); saveFood();
+      const k = fuelK(); if (k !== todayKey()) e.t = tOnDay(k); food[k] = food[k] || []; food[k].push(e); saveFood();
       if (e.name) {
         const m = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase());
         if (m) { m.kcal = e.kcal; m.p = e.p; m.c = e.c; m.f = e.f; m.fi = e.fi; m.n++; m.last = Date.now(); }
@@ -414,7 +416,7 @@ async function act(a, el) {
       toast('Added to ' + (MEALS.find(x => x[0] === mk) || [0, 'today'])[1].toLowerCase()); mealSel = 'auto'; render(); break;
     }
     case 'food-del': {
-      const k = todayKey(); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id);
+      const k = fuelK(); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id);
       if (!food[k].length) delete food[k];
       saveFood(); render(); break;
     }
@@ -452,7 +454,7 @@ async function act(a, el) {
     case 'nu-no': settings.nu = todayKey(); saveSettings(); render(); break;
     case 'nu-add': {
       const f = myfoods.find(x => x.id === el.dataset.id); if (!f) break;
-      const k = todayKey(); food[k] = food[k] || []; food[k].push({ id: uid(), t: Date.now(), m: el.dataset.m, name: f.name, kcal: Math.round(f.kcal || 0), p: f.p || 0, c: f.c || 0, f: f.f || 0, fi: f.fi || 0 });
+      const k = fuelK(); food[k] = food[k] || []; food[k].push({ id: uid(), t: tOnDay(k), m: el.dataset.m, name: f.name, kcal: Math.round(f.kcal || 0), p: f.p || 0, c: f.c || 0, f: f.f || 0, fi: f.fi || 0 });
       f.n = (f.n || 0) + 1; f.last = Date.now(); saveMy(); saveFood(); toast('Added ' + f.name); render(); break;
     }
     case 'cs-set': settings.cs = el.dataset.v; saveSettings(); applyTheme(); render(); break;

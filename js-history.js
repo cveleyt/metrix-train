@@ -167,10 +167,19 @@ views.trends = () => `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 04 IN
   const l = sortedDesc();
   return !l.length ? '<div class="card"><p>Finished workouts show up here.</p></div>' : l.map(s => `<div class="card"><button class="item" data-act="open-session" data-id="${s.id}"><div><b>${esc(s.name)}</b><small>Week ${s.week} &middot; ${fd(s.finishedAt)}</small></div><div class="r"><b>${doneCount(s)} sets</b><small>${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</small></div></button></div>`).join('');
 })());
+function dayEditCard(k) {
+  const today = todayKey(); if (k > today || k < kAdd(today, -7)) return '';
+  const d = daily[k] || {}, past = k !== today;
+  const fld = (f, lab, unit, v, im) => `<div class="ffield"><div class="m">${lab}</div><label class="fnum"><input data-act="daily-in" data-k="${k}" data-f="${f}" type="number" inputmode="${im}" step="any" min="0" value="${v == null ? '' : v}" placeholder="0" aria-label="${lab}"><span class="dim">${unit}</span></label></div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><span class="m" style="margin:0">EDIT THIS DAY</span><span class="t" style="color:var(--dim)">${past ? 'LAST 7 DAYS' : 'TODAY'}</span></div>
+  <div class="fgrid dedit" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${fld('steps', 'STEPS', '', d.steps, 'numeric')}${fld('sleep', 'SLEEP', 'h', d.sleep == null ? null : r1(d.sleep), 'decimal')}${fld('weight', 'WEIGHT', UW(), d.weight == null ? null : r1(dw(d.weight)), 'decimal')}</div>
+  <button class="btn ghost" style="margin-top:12px" data-act="day-food" data-k="${k}">Edit food for this day</button>
+  <small class="dim" style="display:block;margin-top:8px">Saved as you type. You can edit the last 7 days.</small></div>`;
+}
 views.day = p => {
   const k = p.k, i = dayInfo(k), g = settings.goals, s = i.ss[0], today = todayKey(), f = i.f, d = i.d;
   const head = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="day-nav" data-n="-1" aria-label="Previous day">&lsaquo;</button><div style="text-align:center"><div class="n" style="font-size:34px;text-transform:uppercase">${kLong(k)}</div>${s ? `<small>Week ${s.week}, ${esc(s.name)}</small>` : ''}</div><button class="mini" style="width:44px;height:44px;flex:none${k >= today ? ';opacity:.35' : ''}" data-act="day-nav" data-n="1" aria-label="Next day"${k >= today ? ' disabled' : ''}>&rsaquo;</button></div>`;
-  if (!i.logged) return head + '<div class="card"><p>Nothing logged on this day.</p></div><button class="btn ghost" data-go="trends">Back to trends</button>';
+  if (!i.logged) return head + '<div class="card"><p>Nothing logged on this day.</p></div>' + dayEditCard(k) + '<button class="btn ghost" data-go="trends">Back to trends</button>';
   const hero = `<div class="cut" style="padding:18px 16px"><span class="m">DAY RESULT</span><div class="n" style="font-size:34px;margin:6px 0 10px;text-transform:uppercase">${i.of ? i.hit + ' of ' + i.of + ' targets met' : 'Logged'}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${i.t.map(([l, ok]) => `<span class="t" style="color:${ok ? 'var(--ok)' : 'var(--dim)'}">${l}: ${ok ? 'MET' : 'SHORT'}</span>`).join('')}</div></div>`;
   const prs = s ? prCount(s) : 0;
   const train = s ? `<div class="card"><div class="row" style="justify-content:space-between"><span class="m">TRAINING</span><small>${fdur(s.finishedAt - s.startedAt)}, ${doneCount(s)} of ${totalCount(s)} sets</small></div>
@@ -185,7 +194,7 @@ views.day = p => {
   ${row('Steps', d.steps == null ? '-' : d.steps.toLocaleString(), '/ ' + g.steps.toLocaleString(), d.steps == null ? 0 : d.steps / g.steps, d.steps == null ? 'NOT LOGGED' : metV(d.steps, g.steps) ? 'MET' : 'SHORT BY ' + (g.steps - d.steps).toLocaleString(), 'var(--move)')}
   ${d.weight != null ? `<div class="li" style="margin-top:10px"><span>Body weight</span><span><span class="n" style="font-size:22px;color:var(--ink)">${r1(dw(d.weight))} ${UW()}</span></span></div>` : ''}
   ${row('Sleep', d.sleep == null ? '-' : sleepTxt(d.sleep), '/ ' + g.sleep + 'h', d.sleep == null ? 0 : d.sleep / g.sleep, d.sleep == null ? 'NOT LOGGED' : metV(d.sleep, g.sleep) ? 'MET' : 'SHORT BY ' + Math.round((g.sleep - d.sleep) * 60) + ' MIN', 'var(--rest)')}</div>`;
-  return head + hero + train + nut + ss + '<button class="btn ghost" data-go="trends">Back to trends</button>';
+  return head + hero + dayEditCard(k) + train + nut + ss + '<button class="btn ghost" data-go="trends">Back to trends</button>';
 };
 
 views.session = p => {

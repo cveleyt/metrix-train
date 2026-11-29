@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.23.0';
+const VERSION = '3.24.0';
 const CHANGELOG = [
+  { v: '3.24.0', items: ['Edit the last 7 days: open a day in Insights to change its steps, sleep and weight, or tap Edit food for this day to add, fix or remove food on that day']  },
   { v: '3.23.0', items: ['Size rebalanced: Medium is now 90%, between the old and new size', 'Page titles, the Today day name, card padding and Today rings are smaller. Set numbers and buttons keep their size']  },
   { v: '3.22.0', items: ['One back button style everywhere: a full size Back button at the top left']  },
   { v: '3.21.0', items: ['Exercise sheet: tap an exercise name on Today or the finish screen, or History in a workout, to see best set, estimated 1RM trend, last 5 sessions and your note']  },

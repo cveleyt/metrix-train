@@ -240,13 +240,13 @@ function homeAct(a, el) {
     case 'food-edit': foodEdit(el.dataset.id); return true;
     case 'ef-meal': efMeal = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return true;
     case 'food-save': {
-      const k = todayKey(), e = dayFood(k).find(x => x.id === el.dataset.id); if (!e) { closeModal(); return true; }
+      const k = fuelK(), e = dayFood(k).find(x => x.id === el.dataset.id); if (!e) { closeModal(); return true; }
       const num = key => { const v = parseFloat(String($('#ef-' + key).value).replace(',', '.')); return isNaN(v) || v < 0 ? 0 : Math.round(v * 10) / 10; };
       const nm = ($('#ef-name').value || '').trim();
       Object.assign(e, { name: nm, kcal: Math.round(num('kcal')), p: num('p'), c: num('c'), f: num('f'), fi: num('fi'), m: efMeal || mealOf(e), u: Date.now() });
       saveFood(); closeModal(); toast('Entry updated'); render(); return true;
     }
-    case 'food-rm': { const k = todayKey(); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id); if (!food[k].length) delete food[k]; saveFood(); closeModal(); toast('Entry removed'); render(); return true; }
+    case 'food-rm': { const k = fuelK(); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id); if (!food[k].length) delete food[k]; saveFood(); closeModal(); toast('Entry removed'); render(); return true; }
     case 'fd-nums': case 'fd-mealtog': { const box = $(a === 'fd-nums' ? '#fd-numbers' : '#fd-mealbox'); if (box) { box.hidden = !box.hidden; el.setAttribute('aria-expanded', !box.hidden); el.innerHTML = el.innerHTML.replace(/[\u25BE\u25B4]|&#9662;|&#9652;/, box.hidden ? '\u25BE' : '\u25B4'); } return true; }
     case 'sess-toggle': sessOpen = !sessOpen; render(); return true;
     case 'start-day': if (active && !confirm('You have a workout in progress. Replace it?')) return true; startSession({ week: nextWorkout().week, dayKey: el.dataset.k }); tapeSel = null; return true;
@@ -329,7 +329,7 @@ function fuelStatus(t, g) {
 }
 let efMeal = null;
 function foodEdit(id) {
-  const k = todayKey(), e = dayFood(k).find(x => x.id === id); if (!e) return;
+  const k = fuelK(), e = dayFood(k).find(x => x.id === id); if (!e) return;
   efMeal = mealOf(e);
   const n = (key, lab) => `<label>${lab}<input id="ef-${key}" type="number" inputmode="decimal" step="any" min="0" value="${e[key] || 0}"></label>`;
   showModal(`<div class="m" style="color:var(--acct)">EDIT ENTRY</div><div class="n" style="font-size:30px;margin:6px 0 10px">Edit food</div>
@@ -346,15 +346,17 @@ function fuelWeek() {
   return `<div class="dl"><b></b><span class="m">THIS WEEK</span><b></b></div><div class="card"><div style="font-size:16px;font-weight:700;line-height:1.3">${esc(head)}</div><div class="dim" style="font-size:12px;margin:2px 0 10px">Last 7 days, goal ${g.protein} g. Filled bar = goal hit, outline = missed</div>${goalBars(vals, g.protein, 'var(--prot)', ds.map(dayInit), 'Protein, last 7 days. ' + head)}<div class="mono dim" style="font-size:10.5px;margin-top:8px">TODAY IS STILL OPEN</div></div>`;
 }
 /* ---------- fuel ---------- */
+function fuelK() { return (view && view.name === 'fuel' && view.params && view.params.k) || todayKey(); }
+function tOnDay(k) { const tk = todayKey(); return k === tk ? Date.now() : kDate(k).getTime() + (Date.now() - kDate(tk).getTime()); }
 views.fuel = () => {
-  const k = todayKey(), t = foodTot(k), g = settings.goals, list = dayFood(k);
-  const date = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
+  const k = fuelK(), past = k !== todayKey(), t = foodTot(k), g = settings.goals, list = dayFood(k);
+  const date = kDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
   const energy = g.calories > 0
     ? `<div style="display:flex;align-items:center;gap:18px;margin-top:10px">${tickRing(150, t.kcal / g.calories, 'var(--carb)', `<div class="n" style="font-size:36px">${Math.round(t.kcal).toLocaleString()}</div><div class="m">KCAL</div>`, 60, 3, 12)}<div style="flex:1"><div class="m">${g.calories - t.kcal >= 0 ? 'REMAINING' : 'OVER BY'}</div><div class="n" style="font-size:40px;margin:4px 0 8px">${Math.abs(Math.round(g.calories - t.kcal)).toLocaleString()}</div><span class="t" style="color:var(--carb)">${Math.round(t.kcal / g.calories * 100)}% OF GOAL</span></div></div>`
     : `<div class="n" style="font-size:56px;margin:8px 0 4px">${Math.round(t.kcal).toLocaleString()} <span style="font-size:18px;color:var(--dim)">kcal</span></div><small>Set an energy goal in Me, Goals and targets, to see a ring here.</small>`;
   return `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 03 FUEL</span><span>${esc(date)}</span></div><div class="row" style="justify-content:space-between"><div><div class="m">${esc(date)}</div><h2 style="margin:4px 0 0;font-size:52px">Fuel</h2></div><span class="t" style="color:var(--dim)">${list.length} ${list.length === 1 ? 'ENTRY' : 'ENTRIES'}</span></div>
   <div class="p"></div>
-  ${fuelStatus(t, g)}
+  ${past ? `<div class="card" style="border-color:var(--acct);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div><span class="m" style="margin:0">EDITING A PAST DAY</span><div style="font-weight:700;margin-top:2px">${esc(date)}</div></div><button class="mini" style="min-height:44px" data-act="fuel-today">Back to today</button></div>` : fuelStatus(t, g)}
   <div class="card foodbox2" style="margin-top:12px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="font-size:20px;font-weight:700">Add food</span><span class="t" style="color:var(--move)">${settings.ai && settings.ai.key ? 'AI READY' : 'NO AI KEY'}</span></div>
   <textarea id="fd-name" rows="2" class="big" placeholder="What did you eat? e.g. 200 g chicken, a cup of rice" autocomplete="off" style="margin-top:10px"></textarea>
   <div class="sugs" id="fd-sug"></div>
@@ -366,8 +368,8 @@ views.fuel = () => {
   <div id="fd-mealbox" hidden style="margin-top:10px">${mealChips()}<p class="m" style="margin:0 0 6px;font-size:9.5px">AUTO PICKS FROM YOUR TEXT, OR FROM THE TIME OF DAY</p></div>
   <p id="fd-aimsg" style="margin:0;min-height:0"><small></small></p><div id="fd-res"></div>
   <div id="fd-numbers" hidden style="margin-top:6px"><div class="five"><label>Kcal<input id="fd-kcal" type="number" inputmode="numeric" min="0" placeholder="0"></label><label style="color:var(--prot)">Prot<input id="fd-p" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label><label style="color:var(--carb)">Carb<input id="fd-c" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label><label style="color:var(--fat)">Fat<input id="fd-f" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label><label style="color:var(--fib)">Fiber<input id="fd-fi" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label></div></div>
-  <button class="btn" data-act="food-add" style="margin-top:12px">Add to today</button></div>
-  ${'<div class="dl"><b></b><span class="m">TODAY BY MEAL</span><b></b></div>'}${MEALS.map(([mk, ml]) => {
+  <button class="btn" data-act="food-add" style="margin-top:12px">${past ? 'Add to ' + esc(date) : 'Add to today'}</button></div>
+  <div class="dl"><b></b><span class="m">${past ? esc(date) : 'TODAY'} BY MEAL</span><b></b></div>${MEALS.map(([mk, ml]) => {
     const es = list.filter(e => mealOf(e) === mk).sort((x, y) => x.t - y.t);
     if (!es.length) return `<div class="card" style="padding:12px 16px;margin-top:10px"><div class="row" style="justify-content:space-between"><span class="m">${ml.toUpperCase()}</span><span class="t" style="color:var(--dim)">EMPTY</span></div></div>`;
     const kc = es.reduce((a, e) => a + (e.kcal || 0), 0);

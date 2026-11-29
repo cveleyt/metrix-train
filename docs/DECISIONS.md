@@ -65,3 +65,4 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.21.0 | A5 exercise sheet view (exsheet), linked from Today ghost row, finish sheet rows and workout More | Design review A5 |
 | 3.22.0 | Unified back control (.back, 44 px) across Me sub pages, program editor, usage, exercise sheet | Design review medium item |
 | 3.23.0 | Default zoom 0.9 (Small 0.82, Large 1.0, migrated), h2 28 px, Today day name 32 px, card padding 14, rings 66 px | User found 1.0 too big; middle ground plus targeted tightening |
+| 3.24.0 | Past-day editing (7 days): dayEditCard in day view (daily-in with data-k), Fuel works for any day via view.params.k (fuelK), entries on past days timed to that day | Audit item and user request |
