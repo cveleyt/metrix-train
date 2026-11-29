@@ -326,13 +326,13 @@ async function act(a, el) {
       break;
     case 'food-ai': {
       const txt = mealParse(($('#fd-name').value || '').trim()).clean, msg = $('#fd-aimsg'), btn = $('#fd-ai');
-      const say = m => { msg.innerHTML = '<small>' + esc(m) + '</small>'; };
+      const say = m => { if (msg) msg.innerHTML = '<small>' + esc(m) + '</small>'; };
       if (!txt) { say('Type what you ate first, with amounts if you know them.'); break; }
       const hit = myfoods.find(f => f.name.toLowerCase() === txt.toLowerCase());
       if (hit) { revealNums(); $('#fd-kcal').value = hit.kcal; $('#fd-p').value = hit.p; $('#fd-c').value = hit.c; $('#fd-f').value = hit.f || 0; $('#fd-fi').value = hit.fi || 0; say('From your foods, instant. Tap Add to today.'); break; }
       if (!settings.ai.key) { say('Add your free Gemini key in Me, under Nutrition and AI.'); break; }
       if (!settings.aiOk) { askAi('food-ai'); break; }
-      btn.disabled = true; btn.querySelector('span').textContent = 'Estimating...'; say('Asking the AI...');
+      btn.disabled = true; btn.textContent = '...'; showMore(); say('Asking the AI...');
       try {
         const prompt = 'Estimate the total nutrition for this meal or food: "' + txt + '". Use the amounts given. If an amount is missing, assume one typical serving. Cooked weights unless stated otherwise. Return JSON with kcal (calories), protein_g, carbs_g, fat_g and fiber_g as numbers for the whole thing combined.';
         const body = JSON.stringify({
@@ -382,7 +382,7 @@ async function act(a, el) {
       } catch (e) {
         say(e.name === 'AbortError' ? 'Timed out. Check your connection and try again.' : (e instanceof TypeError ? 'No connection. You can still type the numbers yourself.' : e.message));
       }
-      btn.disabled = false; btn.querySelector('span').textContent = 'Estimate with AI';
+      btn.disabled = false; btn.textContent = 'AI';
       break;
     }
     case 'ai-key-in': settings.ai.key = el.value.trim(); saveSettings(); toast(settings.ai.key ? 'Key saved on this phone' : 'Key removed'); break;
