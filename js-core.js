@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.30.0';
+const VERSION = '3.31.0';
 const CHANGELOG = [
+  { v: '3.31.0', items: ['Fuel: a day stepper at the top (back up to 7 days), the protein and energy card, then one input for search or describe with Scan and AI beside it', 'Your two most used foods are one-tap chips under the input, plus Saved, Search database and Quick macros', 'This week shows as 7 squares: filled met, outline short, dashed not logged']  },
   { v: '3.30.0', items: ['Today: the day name on top, one Next up card, then today so far', 'Rest days: on days you do not train, Today says Rest day and when the next workout is, with a Train anyway button. Set your training days in Train', 'Log tiles for weigh-in, steps and sleep: tap one to type the number', 'Deload is one line under Next up, with Review']  },
   { v: '3.29.0', items: ['Train is now the training home: the 8-week block as a bar, this week as a list with DONE and TO DO, and the next workout with last and try for each exercise', 'Plan, History and Exercises tabs. Exercises lists every lift with its best set and opens its sheet', 'Tap a TO DO day to see and start it instead. Edit program lives here too']  },
   { v: '3.28.0', items: ['Workout: Log now lives in a fixed dock at the bottom under the rest timer, so it never scrolls away', 'A set rail replaces the circles: logged sets show their numbers, tap one to fix it', 'After the last set of an exercise the dock says Next and opens the next exercise when you tap it']  },

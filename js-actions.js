@@ -162,6 +162,7 @@ async function act(a, el) {
     case 'ex-back': if (history.length > 1) history.back(); else go('trends'); break;
     case 'day-food': go('fuel', { k: el.dataset.k }); break;
     case 'fuel-today': go('fuel'); break;
+    case 'fuel-day': { const k = el.dataset.k; go('fuel', k === todayKey() ? {} : { k }, true); break; }
     case 'log-tile': {
       const f = el.dataset.f, t = daily[todayKey()] || {}, v = t[f];
       const lab = { weight: 'Weigh-in (' + UW() + ')', steps: 'Steps today', sleep: 'Sleep last night (hours, like 7.5)' }[f];
