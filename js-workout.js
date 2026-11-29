@@ -76,10 +76,10 @@ function r1Sets(ex, x, i, sg, prev) {
 function beats(t, b, nw) { return !!t && !!b && (nw ? t.r > b.r : (t.w > b.w || (t.w === b.w && t.r > b.r))); }
 function bestSet(name, excludeId, before) {
   let b = null; const nw = isNW(name);
-  sessions.forEach(se => { if (se.id === excludeId || (before && (se.finishedAt || 0) >= before)) return; (se.exercises || []).forEach(e => { if (e.name !== name || e.skipped) return; (e.sets || []).forEach(t => { if (t.done && (!b || beats(t, b, nw))) b = t; }); }); });
+  sessions.forEach(se => { if (se.id === excludeId || (before && (se.finishedAt || 0) >= before)) return; (se.exercises || []).forEach(e => { if (e.name !== name || e.skipped) return; sideConv(e, (e.sets || []).filter(t => t.done), name).forEach(t => { if (!b || beats(t, b, nw)) b = t; }); }); });
   return b;
 }
-function isPR(x, s) { if (!x || x.skipped) return false; const ts = topSet(x); return beats(ts, bestSet(x.name, s.id, s.finishedAt), isNW(x.name)); }
+function isPR(x, s) { if (!x || x.skipped) return false; const ts = topSet(x); return !!ts && beats(sideConv(x, [ts], x.name)[0], bestSet(x.name, s.id, s.finishedAt), isNW(x.name)); }
 function topSet(x) { return x.sets.filter(t => t.done).reduce((b, t) => (!b || t.w > b.w || (t.w === b.w && t.r > b.r)) ? t : b, null); }
 const CK_S = '<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function setStrip(x, big, i) {
@@ -131,10 +131,14 @@ function exCard(c, x, i, edit) {
   const spec = (x.orig || x.extra || !ex.lo) ? n + (n === 1 ? ' set' : ' sets') : n + ' &times; ' + ex.lo + '-' + ex.hi + (ex.side ? ' per side' : '');
   const lab = x.skipped ? 'Skipped' : all ? 'Done' : dn > 0 || isOpen ? 'Set ' + (cj + 1) + ' of ' + n : n + (n === 1 ? ' set' : ' sets');
   const sub = all && ts ? n + ' sets, top set ' + (ex.noWeight ? '' : r1(dw(ts.w)) + ' ' + UW() + ' x ') + ts.r : (x.orig || x.extra ? n + (n === 1 ? ' set' : ' sets') : ex.sets + ' x ' + ex.lo + '-' + ex.hi) + (ex.side ? ' per side' : '') + ' &middot; rest ' + restTxt(ex.rest);
+  if (!edit && !isOpen) {
+    const right = x.skipped ? '<span class="m" style="margin:0">SKIPPED</span>' : all ? `${nb ? '<span class="nbt">NEW BEST</span> ' : ''}<span class="m" style="margin:0">${ts ? (ex.noWeight ? ts.r + ' REPS' : r1(dw(ts.w)) + ' X ' + ts.r) : 'DONE'}</span>` : `<span class="dim" style="white-space:nowrap">${dn ? dn + ' of ' + n + ' sets' : spec}</span>`;
+    return `<button class="uprow${all ? ' done' : ''}${x.skipped ? ' skp' : ''}" data-act="toggle" data-i="${i}" aria-label="${esc(x.name)}${all ? ', done' : x.skipped ? ', skipped' : ', open'}"><span style="display:flex;align-items:center;gap:8px;min-width:0">${all ? `<span class="ck2" aria-hidden="true">${CK_S}</span>` : ''}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span></span>${right}</button>`;
+  }
   return `<section class="ex ${isOpen ? 'open' : ''} ${all ? 'complete' : ''} ${edit ? 'editing' : ''} ${x.skipped ? 'skipped' : ''}">
-  <div class="exw"><button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${isOpen}"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <span class="spec">&middot; ${spec}</span>
+  <div class="exw"><button class="exh" data-act="toggle" data-i="${i}" aria-expanded="${isOpen}"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b>${isOpen && !edit ? `<div class="sub">${spec}${ex.rest ? ' &middot; rest ' + fdur(ex.rest[0] * 1000) + (ex.rest[1] > ex.rest[0] ? '-' + fdur(ex.rest[1] * 1000) : '') : ''}${exOpt(x.name).ps ? ' &middot; ' + UW() + ' each side' : ''}</div>` : ` <span class="spec">&middot; ${spec}</span>`}
   ${all && ts ? `<div class="sub">${sub}</div>` : ''}${x.skipped ? '' : isOpen && !edit ? '' : `<div class="sgrow">${setStrip(x)}<span class="sgl">${all ? '&#10003; DONE' : lab}</span></div>`}${nb ? '<div class="nbest"><span class="nbt">NEW BEST</span></div>' : ''}</div>
-  ${x.skipped ? '<span class="cnt">SKIPPED</span>' : ''}</button>${edit ? '' : `<button class="ndot${notes[x.name] ? ' has' : ''}" data-act="note-open" data-i="${i}" aria-label="${notes[x.name] ? 'Edit note' : 'Add note'} for ${esc(x.name)}">${notes[x.name] ? 'NOTE' : '+'}</button>`}</div>${body}</section>`;
+  ${x.skipped ? '<span class="cnt">SKIPPED</span>' : ''}</button>${edit ? '' : `<button class="ndot${notes[x.name] ? ' has' : ''}" data-act="note-open" data-i="${i}" aria-label="${notes[x.name] ? 'Edit note' : 'Add note'} for ${esc(x.name)}">${notes[x.name] ? 'Note' : '+ Note'}</button>`}</div>${body}</section>`;
 }
 const TK = 90;
 function tkSvg(sz) {
@@ -192,10 +196,12 @@ views.workout = p => {
   const c = cur();
   if (!c) return '<div class="card"><h3>No workout open</h3>' + homeBtn + '</div>';
   const edit = !!p.edit;
-  return `<div class="wh"><button class="mini" data-act="exit">${edit ? 'Cancel' : 'Exit'}</button>
-  <div><b>${edit ? 'Editing ' : ''}${esc(c.name)}</b><small>Week ${c.week} &middot; ${doneCount(c)}/${totalCount(c)} sets${edit ? ' &middot; ' + fd(c.finishedAt) : ' &middot; <span id="elapsed"></span>'}</small></div>
+  const cards = c.exercises.map((x, i) => exCard(c, x, i, edit));
+  if (!edit) { const k = c.exercises.findIndex((x, i) => i !== open && i > (open == null || open < 0 ? -1 : open) && !x.skipped && x.sets.some(t => !t.done)); if (k >= 0) cards[k] = '<div class="m" style="margin:14px 2px 4px">UP NEXT</div>' + cards[k]; }
+  return `<div class="wh"><button class="mini" data-act="exit">${edit ? 'Cancel' : 'End'}</button>
+  <div style="text-align:center"><b>${edit ? 'Editing ' : ''}${esc(c.name)}</b><small>${edit ? 'Week ' + c.week + ' &middot; ' + fd(c.finishedAt) : '<span id="elapsed"></span> &middot; SET ' + Math.min(doneCount(c) + 1, totalCount(c)) + ' OF ' + totalCount(c)}</small></div><span style="width:56px" aria-hidden="true"></span>
   <div class="pbar"><i style="width:${totalCount(c) ? Math.round(doneCount(c) / totalCount(c) * 100) : 0}%"></i></div></div>
-  <div class="pad">${c.exercises.map((x, i) => exCard(c, x, i, edit)).join('')}
+  <div class="pad">${cards.join('')}
   ${edit ? '' : '<button class="btn ghost" data-act="add-open" style="margin-top:6px">+ Add exercise</button>'}
   <button class="btn" data-act="${edit ? 'save-edit' : 'finish'}" style="margin-top:6px">${edit ? 'Save changes' : 'Finish workout'}</button>
   ${edit ? '' : '<button class="btn danger" data-act="cancel-workout" style="margin-top:10px">Cancel workout</button>'}</div>${edit ? '' : dockHTML(c) + popupHTML()}`;
@@ -212,7 +218,7 @@ views.summary = p => {
   const rowsT = s.exercises.map(x => {
     const ts = topSet(x), sk = x.skipped || !ts;
     if (sk) return `<div class="fsx"><div class="row sumr"><b>${esc(x.name)}</b><span class="dim">Skipped</span></div></div>`;
-    const bs = bestSet(x.name, s.id, s.finishedAt), nb = beats(ts, bs, isNW(x.name));
+    const bs = bestSet(x.name, s.id, s.finishedAt), nb = isPR(x, s);
     if (nb) nbN++;
     const lt = lastOf(x.name), sc = t => isNW(x.name) ? t.r : score(t.w, t.r), a = lt ? sc(lt) : 0, b = sc(ts), mx = Math.max(a, b) * 1.08 || 1;
     return `<div class="fsx"><div class="row sumr" style="flex-wrap:nowrap"><span>${nb ? '<span class="rvm" aria-label="New best"></span>' : ''}<button class="exlink" data-act="ex-open" data-n="${esc(x.name)}"><b>${esc(x.name)}</b></button></span><span class="sv">${fmt(x.name, ts)}</span></div>

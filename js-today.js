@@ -90,7 +90,7 @@ function todaySentence(gs) {
   if (w.v == null) return (w.lab === 'Move' ? 'Steps are' : w.lab + ' is') + ' not logged yet today.';
   { const gl = Math.round(w.v + w.gap), u = w.say === 'protein' ? ' g' : ''; return (w.lab === 'Move' ? 'Steps are' : w.lab + ' is') + ' the gap: ' + Math.round(w.v).toLocaleString() + ' of ' + gl.toLocaleString() + u + ', ' + Math.round(w.gap).toLocaleString() + u + ' to go.'; }
 }
-function solidRing(p, col, txt, sz = 66, w = 8, empty) {
+function solidRing(p, col, txt, sz = 72, w = 8, empty) {
   const r = (sz - w) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, p));
   if (empty) return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="2" stroke-dasharray="4 5" style="stroke:var(--dim)"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" style="fill:var(--dim);font-size:0.9375rem;font-weight:700">${txt}</text></svg>`;
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" style="stroke:color-mix(in srgb, ${col} 22%, transparent)"/>${f > 0 ? `<circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" style="stroke:${col}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/>` : ''}<text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" style="fill:var(--ink)" font-size="16" font-weight="700" font-family="inherit">${esc(txt)}</text></svg>`;
@@ -98,10 +98,11 @@ function solidRing(p, col, txt, sz = 66, w = 8, empty) {
 function todayGauges() {
   const gs = gaugeData();
   const cells = gs.map(x => {
-    const emp = x.v == null, big = emp ? '-' : x.big, sub = emp ? x.tgt + (x.id === 'move' ? ' steps' : x.id === 'prot' ? ' g' : x.id === 'kcal' ? ' kcal' : '') : x.sub.replace(/^of /, '').replace(/ today$| last night$/, '');
+    const emp = x.v == null, big = emp ? '-' : x.big, g0 = settings.goals, gl = x.id === 'prot' ? g0.protein : x.id === 'move' ? g0.steps : x.id === 'kcal' ? g0.calories : g0.sleep;
+    const sub = emp ? 'NOT LOGGED' : x.id === 'kcal' ? (x.pct > 1.1 ? 'HIGH' : x.pct >= 0.9 ? 'MET' : new Date().getHours() < 21 ? 'SO FAR' : 'LOW') : metV(x.v, gl) ? 'MET' : x.id === 'move' ? (Math.round((gl - x.v) / 100) / 10) + 'K TO GO' : x.id === 'prot' ? Math.round(gl - x.v) + ' G TO GO' : Math.round((gl - x.v) * 60) + ' MIN SHORT';
     const st = emp ? 'not logged' : x.id === 'kcal' ? (x.pct < 0.9 ? 'low' : x.pct > 1.1 ? 'high' : 'in band') : metV(x.v, x.id === 'prot' ? settings.goals.protein : x.id === 'move' ? settings.goals.steps : settings.goals.sleep) ? 'met at ' + Math.round(TOL() * 100) + '%' : 'to go';
     const lab = x.lab + ', ' + (emp ? 'not logged, goal ' + x.tgt : x.big + ', ' + x.sub + ', ' + st);
-    return `<button class="gc" data-act="ring-info" data-t="${esc(lab)}" aria-label="${esc(lab)}">${solidRing(emp ? 0 : Math.min(1, x.pct), x.col, big, undefined, undefined, emp)}<div style="font-size:max(12px,0.75rem);font-weight:700;margin-top:6px">${x.lab}</div><div class="gs">${esc(sub)}</div></button>`;
+    return `<button class="gc" data-act="ring-info" data-t="${esc(lab)}" aria-label="${esc(lab)}">${solidRing(emp ? 0 : Math.min(1, x.pct), x.col, big, undefined, undefined, emp)}<div style="font-size:0.875rem;font-weight:700;margin-top:6px">${x.lab}</div><div class="gs m" style="margin:2px 0 0">${esc(sub)}</div></button>`;
   }).join('');
   return `<p class="sent" id="tsent">${esc(todaySentence(gs))}</p><div class="gg">${cells}</div>`;
 }
@@ -140,25 +141,29 @@ function weekStrip() {
 }
 function bodyStrip() {
   const tk = todayKey(), pts = [];
-  for (let n = -20; n <= 0; n++) { const k = kAdd(tk, n), d = daily[k]; if (d && d.weight > 0) pts.push([n, d.weight]); }
-  const goal = settings.goals.weight > 0 ? settings.goals.weight : 0, t = daily[tk] || {};
+  for (let n = -27; n <= 0; n++) { const k = kAdd(tk, n), d = daily[k]; if (d && d.weight > 0) pts.push([n, d.weight]); }
+  const goal = settings.goals.weight > 0 ? settings.goals.weight : 0;
   const head = '<div class="dl"><b></b><span class="m">BODY</span><b></b></div>';
-  const inputs = `<div class="ins" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><label>Steps<input data-act="daily-in" data-f="steps" type="number" inputmode="numeric" min="0" value="${t.steps == null ? '' : t.steps}" placeholder="0"></label>
-  <label>Weight (${UW()})<input data-act="daily-in" data-f="weight" type="number" inputmode="decimal" step="any" min="0" max="400" value="${t.weight == null ? '' : r1(dw(t.weight))}" placeholder="0"></label></div><p style="margin:8px 0 0"><small>Saved as you type. Weigh yourself the same way each morning.</small></p>`;
-  const last = pts.length ? pts[pts.length - 1][1] : 0;
-  const big = last ? `<div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span class="n" style="font-size:2.75rem;line-height:1">${r1(dw(last))}</span><span class="dim">${UW()} now</span></div>` : '<div style="font-size:1rem;font-weight:700;margin-top:6px">No weigh-ins yet.</div>';
-  let prog = '';
-  if (goal && pts.length >= 2) { const first = pts[0][1], span = goal - first, pc = span ? Math.max(0, Math.min(1, (last - first) / span)) : 1, left = goal - last; prog = `<div style="height:8px;border-radius:99px;background:var(--g3);margin:12px 0 6px" role="img" aria-label="${Math.round(pc * 100)} percent of the way to ${esc(wt(goal))}"><div style="width:${Math.round(pc * 100)}%;height:100%;border-radius:99px;background:var(--acc)"></div></div><small class="dim">${Math.abs(left) < 0.05 ? 'Goal reached.' : r1(Math.abs(dw(left))) + ' ' + UW() + ' to go to ' + esc(wt(goal)) + '.'}</small>`; }
-  else if (goal) prog = `<small class="dim" style="display:block;margin-top:8px">Goal ${esc(wt(goal))}</small>`;
-  let trend = '';
-  if (pts.length >= 6) {
-    const W = 300, H = 64, vs = pts.map(p => dw(p[1])), lo = Math.min(...vs), hi = Math.max(...vs), rg = (hi - lo) || 1;
-    const X = n => 4 + (n + 20) / 20 * (W - 8), Y = v => H - 8 - (v - lo) / rg * (H - 16);
-    const ma = pts.map((p, i) => { const w = pts.slice(Math.max(0, i - 3), i + 1); return [X(p[0]), Y(dw(w.reduce((a, q) => a + q[1], 0) / w.length))]; });
-    const dots = pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(dw(p[1])).toFixed(1)}" r="2" style="fill:var(--dim)"/>`).join('');
-    trend = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:12px" role="img" aria-label="Weight, last 3 weeks, ${pts.length} weigh-ins">${dots}<polyline points="${ma.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" style="stroke:var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><small class="dim">Dots are daily, line is the 4-day average</small>`;
-  } else if (pts.length) trend = `<small class="dim" style="display:block;margin-top:6px">The trend line appears after 6 weigh-ins (${pts.length} so far).</small>`;
-  return `${head}<div class="card"><div class="row" style="justify-content:space-between"><span class="m">BODY</span>${goal ? `<span class="m">GOAL ${esc(wt(goal))}</span>` : ''}</div>${big}${prog}${trend}</div>`;
+  if (!pts.length) return `${head}<div class="card"><span class="m">BODY, 7-DAY AVERAGE</span><p style="margin:8px 0 0">Your weight trend appears here after a few weigh-ins. Tap Weigh-in above.</p></div>`;
+  const avg = (a, b) => { const w = pts.filter(p => p[0] > a && p[0] <= b); return w.length ? w.reduce((s, p) => s + p[1], 0) / w.length : null; };
+  const now = avg(-7, 0), prev = avg(-14, -7), rate = now != null && prev != null ? now - prev : null;
+  const rtag = rate == null ? 'NEED 2 WEEKS' : Math.abs(rate) < 0.05 ? 'FLAT' : (rate < 0 ? 'DOWN ' : 'UP ') + r1(Math.abs(dw(rate))) + ' ' + UW().toUpperCase() + ' / WK';
+  let eta = '';
+  if (goal && now != null && rate != null && Math.abs(rate) >= 0.05 && Math.sign(goal - now) === Math.sign(rate)) eta = 'about ' + Math.max(1, Math.round(Math.abs((goal - now) / rate))) + ' weeks at this rate';
+  let chart = '';
+  if (pts.length >= 3) {
+    const W = 340, H = 70, vs = pts.map(p => p[1]).concat(goal ? [goal] : []), lo = Math.min(...vs), hi = Math.max(...vs), rg = (hi - lo) || 1;
+    const X = n => 4 + (n + 27) / 27 * (W - 8), Y = v => 8 + (hi - v) / rg * (H - 22);
+    const ma = pts.map((p, i) => { const w = pts.slice(Math.max(0, i - 6), i + 1); return [X(p[0]), Y(w.reduce((a, q) => a + q[1], 0) / w.length)]; });
+    const gy = goal ? Y(goal) : 0;
+    chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:10px" role="img" aria-label="Weight trend, last 4 weeks">${goal ? `<defs><pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.4" height="6" style="fill:var(--dim)"/></pattern></defs><rect x="0" y="${(gy - 6).toFixed(1)}" width="${W}" height="12" fill="url(#hz)" opacity=".45"/><line x1="0" y1="${gy.toFixed(1)}" x2="${W}" y2="${gy.toFixed(1)}" style="stroke:var(--dim)" stroke-dasharray="4 4"/><text x="${W - 2}" y="${Math.max(10, gy - 8).toFixed(1)}" text-anchor="end" style="fill:var(--dim);font:600 11px var(--mono)">GOAL ${esc(String(r1(dw(goal))))}</text>` : ''}${pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="1.8" style="fill:var(--dim)"/>`).join('')}<polyline points="${ma.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" style="stroke:var(--acct)" stroke-width="2.5"/></svg>`;
+  }
+  return `${head}<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="m" style="margin:0">BODY, 7-DAY AVERAGE</span><span class="otg">${rtag}</span></div>
+  <div class="row" style="align-items:flex-end;margin-top:8px;flex-wrap:nowrap"><span class="n" style="font-size:2.25rem;line-height:1">${r1(dw(now != null ? now : pts[pts.length - 1][1]))} <small class="dim" style="font-size:0.9375rem;font-weight:500">${UW()}</small></span>${goal ? `<span class="dim" style="font-size:0.8125rem;text-align:right">Goal ${esc(String(r1(dw(goal))))} ${UW()}${eta ? '<br>' + eta : ''}</span>` : ''}</div>${chart}</div>`;
+}
+function dailyChips() {
+  const d = dayD(todayKey()), l = suppList(), tk = d.supp || {}, c = d.ci ? CI.filter(([f]) => d.ci[f]).length : 0;
+  return `<div class="dl"><b></b><span class="m">DAILY</span><b></b></div><div class="dchips">${l.map(s => `<button class="dchip${tk[s.id] ? ' on' : ''}" data-act="supp-tick" data-id="${s.id}" role="checkbox" aria-checked="${!!tk[s.id]}"><span class="${tk[s.id] ? 'ck2' : 'oc2'}" aria-hidden="true">${tk[s.id] ? CK_S : ''}</span>${esc(s.name)}${s.auto ? ' <span class="m" style="margin:0">AUTO</span>' : ''}</button>`).join('')}<button class="dchip" data-act="qa-ci">${c ? 'Check-in ' + c + ' of 4' : 'Check-in, 4 taps'}</button><button class="dchip" data-act="daily-toggle" aria-expanded="${dailyOpen}">${dailyOpen ? 'Less' : 'More'}</button></div>${dailyOpen ? dailyCard() : ''}`;
 }
 function nextStep() {
   const k = todayKey(), f = dayFood(k), d = daily[k] || {}, n = nextWorkout(), dn = (dayOf(n.dayKey) || DAYS[0]).name;
@@ -222,7 +227,7 @@ function tapeBlock() {
     <div class="n" style="font-size:1.875rem;margin:8px 0 14px">${esc(active.name)}</div><button class="btn" data-act="resume">Resume ${esc(active.name)}</button></div>`;
   } else {
     const d = dayOf(sel) || DAYS[0], sets = d.exercises.reduce((a, e) => a + e.sets, 0), done = wk.some(s => s.dayKey === sel), first = d.exercises[0];
-    card = `<div class="sess hero1"><div class="row" style="justify-content:space-between"><span class="m">NEXT UP</span><span class="t" style="color:var(--dim)">${d.exercises.length} EXERCISES, ${sets} SETS</span></div>
+    card = `<div class="sess hero1"><div class="row" style="justify-content:space-between"><span class="m">NEXT UP, DAY ${DAYS.findIndex(x => x.key === d.key) + 1} OF ${DAYS.length}</span><span class="m">${sets} SETS</span></div>
     <div class="n" style="font-size:2rem;margin:6px 0 8px">${esc(d.name)}</div>
     ${(sessOpen ? d.exercises : d.exercises.slice(0, 1)).map(ghostRow).join('')}
     <button class="btn" style="margin-top:12px" data-act="${sel === n.dayKey ? 'start' : 'start-day'}" data-k="${esc(sel)}">${done ? 'Do ' + esc(d.name) + ' again' : 'Start ' + esc(d.name) + ' &#8594;'}</button>
@@ -249,9 +254,9 @@ views.home = () => {
   let wk = ''; try { const n = nextWorkout(); wk = 'Week ' + Math.min(n.week, P.weeks) + ' of ' + P.weeks; } catch (e) {}
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div><h2 style="margin:0">${esc(wd)}</h2><div class="dim" style="margin-top:4px">${esc(dm)}${wk ? ' &middot; ' + wk : ''}</div></div>
   <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
-  ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:0.875rem;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${tapeBlock()}${deloadLine()}
-  <div class="dl"><b></b><span class="m">TODAY SO FAR</span><b></b></div><div id="tg">${todayGauges()}</div>
-  ${nextUpCard()}${logTiles()}${bodyStrip()}${coachNoteCard()}${dailyCard()}`;
+  ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:0.875rem;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${(h => { const dl = deloadLine(); if (!dl) return h; const k = h.indexOf('<button class="btn"'); return k > 0 ? h.slice(0, k) + dl + h.slice(k) : h + dl; })(tapeBlock())}
+  <div class="dl"><b></b><span class="m">TODAY, ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><b></b></div><div id="tg">${todayGauges()}</div>
+  ${nextUpCard()}${logTiles()}${bodyStrip()}${dailyChips()}${coachNoteCard()}`;
 };
 const QI = { food: '<path d="M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z"/>', wt: '<path d="M5 20h14l-2-12H7zM9 8a3 3 0 0 1 6 0"/>', ci: '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5h.01M15 9.5h.01"/>', pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/>', tr: '<path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"/>', me: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>' };
 function quickAdd() {

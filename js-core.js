@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.33.0';
+const VERSION = '3.34.0';
 const CHANGELOG = [
+  { v: '3.34.0', items: ['Today matches its sample: rings say MET or how much is left, the body card shows your 7-day average, weekly rate and goal ETA, and supplements are one-tap chips', 'Workout matches its sample: End and the set count on top, rest time and each side under the exercise name, a Note button, and the rest of the workout as a simple Up next list', 'Me: back to Today on top, Sync and File backup with their status, About at the bottom', 'Weights logged before you turned on EACH SIDE are converted, so last time, Try and new bests compare like with like (80 total shows as 40 each side)']  },
   { v: '3.33.0', items: ['Fuel now matches the approved sample: protein with a tick where it counts as met, a compact energy row with its tag, and carbs, fat and fiber as thin bars on one line each', 'The meal and numbers options appear only once you type or pick something', 'Meals sit in one list']  },
   { v: '3.32.0', items: ['Insights is now Progress, with Week, Strength, Body and Calendar tabs', 'The Week tab reads as one weekly sheet: a one-line finding, your main lifts with estimated 1RM change, then a scorecard with filled MET tags, then the detail charts', 'Me: targets in one summary row, theme only here, a Data group with your last file backup, and Delete all data as a quiet text link']  },
   { v: '3.31.0', items: ['Fuel: a day stepper at the top (back up to 7 days), the protein and energy card, then one input for search or describe with Scan and AI beside it', 'Your two most used foods are one-tap chips under the input, plus Saved, Search database and Quick macros', 'This week shows as 7 squares: filled met, outline short, dashed not logged']  },
@@ -184,15 +185,21 @@ function nextWorkout() {
     : { week: l.week + 1, dayKey: DAYS[0].key };
 }
 
+/* Weights logged before EACH SIDE was turned on (or after it was turned off) are converted to the
+   exercise's current basis, so "last time", Try and deltas compare like with like. */
+function sideConv(x, ds, name) {
+  const f = (x.ps ? 2 : 1) / (exOpt(name).ps ? 2 : 1);
+  return f === 1 ? ds : ds.map(t => Object.assign({}, t, { w: Math.round(t.w * f * 4) / 4 }));
+}
 function prevFor(ex, excludeId) {
   const list = sortedDesc().filter(s => s.id !== excludeId);
   for (const s of list) {
-    const x = s.exercises.find(y => y.slotId === ex.id), ds = x && x.sets.filter(t => t.done);
-    if (ds && ds.length) return { s, sets: ds, same: true };
+    const x = s.exercises.find(y => y.slotId === ex.id && y.name === ex.name), ds = x && x.sets.filter(t => t.done);
+    if (ds && ds.length) return { s, sets: sideConv(x, ds, ex.name), same: true };
   }
   for (const s of list) {
     const x = s.exercises.find(y => y.name === ex.name), ds = x && x.sets.filter(t => t.done);
-    if (ds && ds.length) return { s, sets: ds, same: false };
+    if (ds && ds.length) return { s, sets: sideConv(x, ds, ex.name), same: false };
   }
   return null;
 }
