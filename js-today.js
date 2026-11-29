@@ -158,7 +158,7 @@ function bodyStrip() {
     const dots = pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(dw(p[1])).toFixed(1)}" r="2" style="fill:var(--dim)"/>`).join('');
     trend = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:12px" role="img" aria-label="Weight, last 3 weeks, ${pts.length} weigh-ins">${dots}<polyline points="${ma.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" style="stroke:var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg><small class="dim">Dots are daily, line is the 4-day average</small>`;
   } else if (pts.length) trend = `<small class="dim" style="display:block;margin-top:6px">The trend line appears after 6 weigh-ins (${pts.length} so far).</small>`;
-  return `${head}<div class="card" id="logcard"><div class="row" style="justify-content:space-between"><span class="m">BODY</span>${goal ? `<span class="m">GOAL ${esc(wt(goal))}</span>` : ''}</div>${big}${prog}${trend}${inputs}</div>`;
+  return `${head}<div class="card"><div class="row" style="justify-content:space-between"><span class="m">BODY</span>${goal ? `<span class="m">GOAL ${esc(wt(goal))}</span>` : ''}</div>${big}${prog}${trend}</div>`;
 }
 function nextStep() {
   const k = todayKey(), f = dayFood(k), d = daily[k] || {}, n = nextWorkout(), dn = (dayOf(n.dayKey) || DAYS[0]).name;
@@ -201,10 +201,21 @@ function tapeBlocks(sel, live) {
     return live ? `<button class="${cls}" data-act="tape-sel" data-k="${esc(x.key)}" aria-pressed="${x.key === sel}" aria-label="${esc(x.name)}, ${st}">${inner}</button>` : `<div class="${cls}" aria-label="${esc(x.name)}, ${st}">${inner}</div>`;
   }).join('');
 }
+function tdays() { const s = settings.tdays; if (Array.isArray(s) && s.length) return s; const n = DAYS.length; return n <= 3 ? [1, 3, 5] : n === 4 ? [1, 2, 4, 5] : n === 5 ? [1, 2, 3, 4, 5] : n === 6 ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6]; }
+const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function restInfo() {
+  if (active || doneToday()) return null;
+  const tk = todayKey(), wd = kDate(tk).getDay(), td = tdays(), wk0 = mondayOf(tk);
+  const doneWk = sessions.filter(s => { const k = dkey(s.finishedAt); return k >= wk0 && k <= tk; }).length;
+  if (td.includes(wd) && doneWk < DAYS.length) return null;
+  let nd = 1; while (nd < 8 && !td.includes((wd + nd) % 7)) nd++;
+  return { when: nd === 1 ? 'tomorrow' : 'on ' + WDN[(wd + nd) % 7], weekDone: doneWk >= DAYS.length };
+}
 function tapeBlock() {
   const n = nextWorkout(), wk = sessions.filter(s => s.week === n.week), sel = DAYS.some(x => x.key === tapeSel) ? tapeSel : n.dayKey;
   const blocks = tapeBlocks(sel, true), dtd = doneToday();
-  let card;
+  let card; const ri = restInfo(), nd = dayOf(n.dayKey);
+  if (ri && sel === n.dayKey && !tapeSel) return `<div class="sess hero1"><div class="row" style="justify-content:space-between"><span class="m">${ri.weekDone ? 'WEEK DONE' : 'REST DAY'}</span><span class="m">${DAYS.length} DAYS A WEEK</span></div><div class="n" style="font-size:2rem;margin:6px 0 4px">Rest day</div><div class="dim" style="margin-bottom:12px">${ri.weekDone ? 'All ' + DAYS.length + ' workouts done this week. ' : ''}Next: ${esc(nd ? nd.name : 'workout')} ${ri.when}. Recovery is where you grow.</div><button class="btn ghost" data-act="start" data-k="${n.dayKey}">Train ${esc(nd ? nd.name : '')} anyway</button></div>`;
   if (!active && dtd && sel === n.dayKey) card = doneCard(dtd) + nextRow();
   else if (active) {
     card = `<div class="sess"><div class="row" style="justify-content:space-between"><span class="m">IN PROGRESS</span><span class="t" style="color:var(--acct)">${doneCount(active)} OF ${totalCount(active)} SETS</span></div>
@@ -224,15 +235,23 @@ function coachNoteCard() {
   if (!r || !r.text || r.at < kAdd(tk, -7)) return '';
   return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">COACH NOTE</span><span class="t" style="color:var(--dim)">THIS WEEK</span></div><p style="margin:8px 0 0;color:var(--ink2)">${esc(r.text)}</p></div>`;
 }
+function deloadLine() {
+  if (typeof deloadOn === 'function' && deloadOn()) return '<div class="dlrow"><span>Deload week is on: half the sets, same weights</span><button class="mini lnk" data-act="deload-review">Details</button></div>';
+  return typeof deloadSuggest === 'function' && deloadSuggest() ? '<div class="dlrow"><span>Deload suggested after 4 hard weeks</span><button class="mini lnk" data-act="deload-review">Review</button></div>' : '';
+}
+function logTiles() {
+  const t = daily[todayKey()] || {};
+  const tile = (f, lab, val, sub) => `<button class="lt" data-act="log-tile" data-f="${f}"><span class="m">${lab}</span><b>${val}</b><span class="${val === '-' ? 'tag dash' : 'dim sm'}">${sub}</span></button>`;
+  return `<div class="dl"><b></b><span class="m">LOG</span><b></b></div><div class="lts" id="logcard">${tile('weight', 'WEIGH-IN', t.weight > 0 ? r1(dw(t.weight)) + ' ' + UW() : '-', t.weight > 0 ? 'Tap to edit' : 'NOT LOGGED')}${tile('steps', 'STEPS', t.steps != null ? Number(t.steps).toLocaleString() : '-', t.steps != null ? 'Tap to edit' : 'NOT LOGGED')}${tile('sleep', 'SLEEP', t.sleep != null ? sleepTxt(t.sleep) : '-', t.sleep != null ? 'Tap to edit' : 'NOT LOGGED')}</div>`;
+}
 views.home = () => {
-  const dt = new Date(), date = dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase(), light = document.documentElement.dataset.theme === 'light';
-  const [nl, na] = nextStep();
-  return `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 01 TODAY</span><span>${esc(date)}</span></div>
-  <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div>${greetBlock()}</div><div class="row" style="gap:8px;flex-wrap:nowrap">
-  <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div></div>
-  ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:0.875rem;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${tapeBlock()}${deloadCard()}
+  const dt = new Date(), wd = dt.toLocaleDateString(undefined, { weekday: 'long' }), dm = dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  let wk = ''; try { const n = nextWorkout(); wk = 'Week ' + Math.min(n.week, P.weeks) + ' of ' + P.weeks; } catch (e) {}
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div><h2 style="margin:0">${esc(wd)}</h2><div class="dim" style="margin-top:4px">${esc(dm)}${wk ? ' &middot; ' + wk : ''}</div></div>
+  <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
+  ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:0.875rem;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${tapeBlock()}${deloadLine()}
   <div class="dl"><b></b><span class="m">TODAY SO FAR</span><b></b></div><div id="tg">${todayGauges()}</div>
-  ${nextUpCard()}${weekStrip()}${bodyStrip()}${coachNoteCard()}${dailyCard()}`;
+  ${nextUpCard()}${logTiles()}${bodyStrip()}${coachNoteCard()}${dailyCard()}`;
 };
 const QI = { food: '<path d="M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z"/>', wt: '<path d="M5 20h14l-2-12H7zM9 8a3 3 0 0 1 6 0"/>', ci: '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5h.01M15 9.5h.01"/>', pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/>', tr: '<path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"/>', me: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>' };
 function quickAdd() {
@@ -263,7 +282,7 @@ function homeAct(a, el) {
     case 'start': tapeSel = null; return false;
     case 'qa-open': quickAdd(); return true;
     case 'qa-food': closeModal(); go('fuel'); setTimeout(() => { const i = $('#fd-name'); if (i) i.focus(); }, 80); return true;
-    case 'qa-log': closeModal(); go('home'); setTimeout(() => { const c = $('#logcard'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = document.querySelector('#logcard input[data-f=weight]') || document.querySelector('#logcard input'); if (i) i.focus({ preventScroll: true }); }, 80); return true;
+    case 'qa-log': closeModal(); go('home'); setTimeout(() => act('log-tile', { dataset: { f: 'weight' } }), 80); return true;
     case 'qa-ci': closeModal(); ciModal(); return true;
     case 'qa-daily': closeModal(); dailyOpen = true; go('home'); render(); return true;
     case 'qa-start': closeModal(); act('start', el); return true;
@@ -310,7 +329,7 @@ views.train = p => {
     });
     const isH = r => r.startsWith('<div class="card hero2'), dn = rows.filter(r => r.includes('data-act="open-session"')), td = rows.filter(r => !isH(r) && !r.includes('data-act="open-session"'));
     body = `${resumeCard()}${picker}${dn.length ? `<div class="card list2">${dn.join('')}</div>` : ''}${rows.find(isH) || ''}${td.length ? `<div class="card list2">${td.join('')}</div>` : ''}
-    <div class="card list2"><button class="li2" data-go="prog"><span>Edit program</span><span class="chev">&rsaquo;</span></button><button class="li2" data-go="info"><span>Program guide and pain rules</span><span class="chev">&rsaquo;</span></button><button class="li2" data-act="picker"><span>Change what is next</span><span class="chev">&rsaquo;</span></button></div>`;
+    <div class="card list2"><button class="li2" data-go="prog"><span>Edit program</span><span class="chev">&rsaquo;</span></button><button class="li2" data-go="info"><span>Program guide and pain rules</span><span class="chev">&rsaquo;</span></button><button class="li2" data-act="tdays-open"><span>Training days</span><span class="dim sm">${tdays().length} a week <span class="chev">&rsaquo;</span></span></button><button class="li2" data-act="picker"><span>Change what is next</span><span class="chev">&rsaquo;</span></button></div>`;
   } else if (trainSeg === 'history') {
     body = recentList();
   } else {

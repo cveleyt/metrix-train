@@ -139,8 +139,9 @@ async function act(a, el) {
       if (n > 0 && confirm('Change your calorie goal from ' + settings.goals.calories + ' to ' + n + ' kcal?')) { settings.goals.calories = n; saveSettings(); toast('Calorie goal is now ' + n); render(); }
       break;
     }
-    case 'deload-yes': settings.deload = { week: mondayOf(todayKey()) }; saveSettings(); render(); break;
-    case 'deload-no': settings.deloadNo = mondayOf(todayKey()); saveSettings(); render(); break;
+    case 'deload-review': showModal(deloadCard() || '<p>Nothing to review right now.</p>'); break;
+    case 'deload-yes': closeModal(); settings.deload = { week: mondayOf(todayKey()) }; saveSettings(); render(); break;
+    case 'deload-no': closeModal(); settings.deloadNo = mondayOf(todayKey()); saveSettings(); render(); break;
     case 'deload-off': settings.deload = null; saveSettings(); render(); break;
     case 'scan-open': scanBC = null; openScan(); break;
     case 'label-read': { const f = $('#lbl-file'); if (!f) break; f.onchange = () => { if (f.files && f.files[0]) readLabel(f.files[0]); }; f.click(); break; }
@@ -161,6 +162,23 @@ async function act(a, el) {
     case 'ex-back': if (history.length > 1) history.back(); else go('trends'); break;
     case 'day-food': go('fuel', { k: el.dataset.k }); break;
     case 'fuel-today': go('fuel'); break;
+    case 'log-tile': {
+      const f = el.dataset.f, t = daily[todayKey()] || {}, v = t[f];
+      const lab = { weight: 'Weigh-in (' + UW() + ')', steps: 'Steps today', sleep: 'Sleep last night (hours, like 7.5)' }[f];
+      const val = v == null ? '' : f === 'weight' ? r1(dw(v)) : f === 'sleep' ? r1(v) : v;
+      showModal(`<div class="m" style="color:var(--acct)">${esc(lab.toUpperCase())}</div><input id="lt-in" class="big" data-act="daily-in" data-f="${f}" type="number" inputmode="${f === 'steps' ? 'numeric' : 'decimal'}" step="any" min="0" value="${val}" placeholder="0" style="margin-top:10px;font-size:2rem;font-weight:800"><button class="btn" style="margin-top:12px" data-act="lt-done">Save</button>`);
+      setTimeout(() => { const i = $('#lt-in'); if (i) { i.focus(); i.select && i.select(); } }, 60); break;
+    }
+    case 'lt-done': { const i = $('#lt-in'); if (i) i.dispatchEvent(new Event('change', { bubbles: true })); closeModal(); render(); break; }
+    case 'tdays-open': {
+      const td = (typeof tdays === 'function' ? tdays() : [1, 2, 3, 4, 5]);
+      showModal(`<div class="m" style="color:var(--acct)">TRAINING DAYS</div><p style="margin:8px 0 12px">Pick the days you train. Other days show as rest days on Today.</p><div class="row" style="gap:6px;flex-wrap:wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="mini${td.includes(d) ? ' on' : ''}" style="min-height:44px;min-width:44px" data-act="tdays-tog" data-d="${d}" aria-pressed="${td.includes(d)}">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}</button>`).join('')}</div><button class="btn" style="margin-top:14px" data-act="mdl-close">Done</button>`); break;
+    }
+    case 'tdays-tog': {
+      const d = +el.dataset.d, td = (typeof tdays === 'function' ? tdays() : []).slice(), k = td.indexOf(d);
+      if (k >= 0) td.splice(k, 1); else td.push(d); settings.tdays = td; saveSettings();
+      const on = td.includes(d); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); break;
+    }
     case 'train-seg': trainSeg = el.dataset.k; render(); break;
     case 'train-pick': trainSel = el.dataset.k; render(); break;
     case 'fix-open': fixSet = fixSet && fixSet.i === i && fixSet.j === j ? null : { i, j }; render(); break;
