@@ -130,7 +130,8 @@ const fatR = g => g.fat > 0 ? [g.fatLo > 0 ? g.fatLo : Math.round(g.fat * 0.9), 
 const lastKg = () => { const k = Object.keys(daily).sort().map(x => daily[x].weight).filter(v => v != null).pop(); return k || settings.goals.weight || 70; };
 const fatRec = (kcal, kg) => { const lo = Math.round(kcal * 0.25 / 9), hi = Math.round(kcal * 0.30 / 9), fl = Math.round(0.6 * kg); return { lo, hi, fl, ok: lo >= fl }; };
 const otag = (t, on) => `<span class="otg${on ? ' on' : ''}">${t}</span>`;
-function revealNums() { const b = $('#fd-numbers'); if (b && b.hidden) { b.hidden = false; const t = $('#fd-numbtn'); if (t) { t.setAttribute('aria-expanded', 'true'); t.innerHTML = 'Edit numbers \u25B4'; } } }
+function showMore() { const m = $('#fd-more'); if (m) m.hidden = false; }
+function revealNums() { showMore(); const b = $('#fd-numbers'); if (b && b.hidden) { b.hidden = false; const t = $('#fd-numbtn'); if (t) { t.setAttribute('aria-expanded', 'true'); t.innerHTML = 'Edit numbers \u25B4'; } } }
 function foodsList(q) {
   q = (q || '').trim().toLowerCase();
   const l = myfoods.filter(f => !q || f.name.toLowerCase().includes(q)).sort((a, b) => b.last - a.last).slice(0, 40);

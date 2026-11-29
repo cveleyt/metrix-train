@@ -234,7 +234,7 @@ async function openScan() {
 let scanBC = null;
 function fillFood(name, v) {
   const n = $('#fd-name'); if (n) n.value = name || '';
-  const box = $('#fd-numbers'); if (box) box.hidden = false;
+  showMore(); const box = $('#fd-numbers'); if (box) box.hidden = false;
   [['fd-kcal', Math.round(v.kcal || 0)], ['fd-p', v.p], ['fd-c', v.c], ['fd-f', v.f], ['fd-fi', v.fi]].forEach(([id, val]) => { const i = $('#' + id); if (i) i.value = val == null ? '' : Math.round(val * 10) / 10; });
   const b = $('[data-act=food-add]'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }

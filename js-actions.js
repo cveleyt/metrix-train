@@ -574,7 +574,7 @@ document.addEventListener('change', e => {
   if (a && ['INPUT', 'SELECT', 'TEXTAREA'].includes(a.tagName)) act(a.dataset.act, a);
 });
 document.addEventListener('input', e => {
-  if (e.target.id === 'fd-name') { const b = $('#fd-sug'); if (b) b.innerHTML = sugHTML(e.target.value); }
+  if (e.target.id === 'fd-name') { const b = $('#fd-sug'); if (b) b.innerHTML = sugHTML(e.target.value); if (e.target.value.trim()) showMore(); }
   else if (e.target.id === 'fd-g') applyDb();
   else if (e.target.id === 'fd-fq') { $('#fd-fl').innerHTML = foodsList(e.target.value); }
   else if (e.target.id === 'nt-q') act('nq-in', e.target);

@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.32.0';
+const VERSION = '3.33.0';
 const CHANGELOG = [
+  { v: '3.33.0', items: ['Fuel now matches the approved sample: protein with a tick where it counts as met, a compact energy row with its tag, and carbs, fat and fiber as thin bars on one line each', 'The meal and numbers options appear only once you type or pick something', 'Meals sit in one list']  },
   { v: '3.32.0', items: ['Insights is now Progress, with Week, Strength, Body and Calendar tabs', 'The Week tab reads as one weekly sheet: a one-line finding, your main lifts with estimated 1RM change, then a scorecard with filled MET tags, then the detail charts', 'Me: targets in one summary row, theme only here, a Data group with your last file backup, and Delete all data as a quiet text link']  },
   { v: '3.31.0', items: ['Fuel: a day stepper at the top (back up to 7 days), the protein and energy card, then one input for search or describe with Scan and AI beside it', 'Your two most used foods are one-tap chips under the input, plus Saved, Search database and Quick macros', 'This week shows as 7 squares: filled met, outline short, dashed not logged']  },
   { v: '3.30.0', items: ['Today: the day name on top, one Next up card, then today so far', 'Rest days: on days you do not train, Today says Rest day and when the next workout is, with a Train anyway button. Set your training days in Train', 'Log tiles for weigh-in, steps and sleep: tap one to type the number', 'Deload is one line under Next up, with Review']  },
