@@ -14,7 +14,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') { const f = [...m.querySelectorAll('button')]; if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { f[f.length - 1].focus(); e.preventDefault(); } else if (!e.shiftKey && i === f.length - 1) { f[0].focus(); e.preventDefault(); } }
 });
 function askAi(next) {
-  showModal(`<div class="m" style="color:var(--acct)">AI AND YOUR DATA</div><div class="n" style="font-size:34px;margin:8px 0;text-transform:uppercase">Send to Google Gemini?</div><p>To estimate food or write the reason for your targets, the app sends what you typed (the food text, your height, weight, age, sex and goal, or your weekly averages) to Google's Gemini AI, using your own key. Google's terms and privacy policy apply, and free requests may be used by Google to improve its products. Nothing is sent without this OK. You can always log food by typing the numbers.</p><div class="mrow"><button class="btn ghost" data-act="mdl-close">No thanks</button><button class="btn" data-act="ai-agree" data-next="${next}">I agree</button></div>`);
+  showModal(`<div class="m" style="color:var(--acct)">AI AND YOUR DATA</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">Send to Google Gemini?</div><p>To estimate food or write the reason for your targets, the app sends what you typed (the food text, your height, weight, age, sex and goal, or your weekly averages) to Google's Gemini AI, using your own key. Google's terms and privacy policy apply, and free requests may be used by Google to improve its products. Nothing is sent without this OK. You can always log food by typing the numbers.</p><div class="mrow"><button class="btn ghost" data-act="mdl-close">No thanks</button><button class="btn" data-act="ai-agree" data-next="${next}">I agree</button></div>`);
 }
 const applyCal = () => document.body.classList.toggle('nocal', !!settings.hideCal);
 const vnum = v => v.split('.').reduce((a, x) => a * 1000 + (+x || 0), 0);
@@ -25,8 +25,8 @@ function whatsNew() {
   if (seen === VERSION) { try { localStorage.setItem('mx.seenVer', VERSION); } catch (e) {} return; }
   const list = CHANGELOG.filter(c => vnum(c.v) > vnum(seen));
   if (!list.length) { try { localStorage.setItem('mx.seenVer', VERSION); } catch (e) {} return; }
-  showModal(`<div class="m" style="color:var(--acct)">UPDATED</div><div class="n" style="font-size:38px;margin:8px 0 2px;text-transform:uppercase">Version ${VERSION}</div><p style="margin:0 0 6px"><small>You came from ${esc(seen)}. Here is what is new.</small></p>
-  ${list.map((c, i) => `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><span class="n" style="font-size:24px">${c.v}</span><span class="t" style="color:${i === 0 ? 'var(--acct)' : 'var(--dim)'}">${i === 0 ? 'NEW' : 'BEFORE'}</span></div>${c.items.map(t => `<div style="font-size:13.5px;line-height:1.45;margin-top:6px">- ${esc(t)}</div>`).join('')}</div>`).join('')}
+  showModal(`<div class="m" style="color:var(--acct)">UPDATED</div><div class="n" style="font-size:2.375rem;margin:8px 0 2px;text-transform:uppercase">Version ${VERSION}</div><p style="margin:0 0 6px"><small>You came from ${esc(seen)}. Here is what is new.</small></p>
+  ${list.map((c, i) => `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><span class="n" style="font-size:1.5rem">${c.v}</span><span class="t" style="color:${i === 0 ? 'var(--acct)' : 'var(--dim)'}">${i === 0 ? 'NEW' : 'BEFORE'}</span></div>${c.items.map(t => `<div style="font-size:0.8438rem;line-height:1.45;margin-top:6px">- ${esc(t)}</div>`).join('')}</div>`).join('')}
   <button class="btn" data-act="whatsnew-ok" style="margin-top:14px">Got it</button>`);
 }
 

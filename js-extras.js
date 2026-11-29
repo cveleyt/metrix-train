@@ -17,7 +17,7 @@ const wkTitle = o => o === 0 ? 'THIS WEEK' : o === -1 ? 'LAST WEEK' : -o + ' WEE
 function weekNav(key) {
   const mon = kAdd(mondayOf(todayKey()), 7 * hist[key]);
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="wk-nav" data-k="${key}" data-n="-1" aria-label="Previous week">&lsaquo;</button>
-  <div style="text-align:center"><div class="n" style="font-size:24px">${fday(mon)} to ${fday(kAdd(mon, 6))}</div><span class="m">${wkTitle(hist[key])}</span></div>
+  <div style="text-align:center"><div class="n" style="font-size:1.5rem">${fday(mon)} to ${fday(kAdd(mon, 6))}</div><span class="m">${wkTitle(hist[key])}</span></div>
   <button class="mini" style="width:44px;height:44px;flex:none" data-act="wk-nav" data-k="${key}" data-n="1" aria-label="Next week" ${hist[key] >= 0 ? 'disabled' : ''}>&rsaquo;</button></div>`;
 }
 
@@ -59,7 +59,7 @@ function muscleView() {
     const v = out[m] || 0, tag = v === 0 ? 'NONE' : v < 10 ? 'LOW' : v <= 20 ? 'IN RANGE' : 'HIGH', tg = v < 10 ? r1(10 - v) + ' TO GO' : v > 20 ? r1(v - 20) + ' OVER' : '';
     return `<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="brow"><span style="font-weight:600">${m}</span><span style="display:flex;align-items:center;gap:7px"><b>${r1(v)}</b> <small>sets</small> ${otag(tag === 'NONE' ? 'NONE' : tag, tag === 'IN RANGE')}</span></div>
     <div style="position:relative;height:10px;border-radius:99px;background:var(--bar);margin:9px 0 3px" role="img" aria-label="${m}: ${r1(v)} hard sets, ${tag.toLowerCase()}${tg ? ', ' + tg.toLowerCase() : ''}"><i style="position:absolute;left:${10 / sc * 100}%;width:${10 / sc * 100}%;top:-2px;bottom:-2px;border:1.5px solid var(--dim);border-radius:6px"></i><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, v / sc * 100).toFixed(1)}%;background:var(--acc);border-radius:99px"></i></div>
-    <div class="mono dim" style="font-size:9.5px;position:relative;height:11px"><span style="position:absolute;left:${10 / sc * 100}%;transform:translateX(-50%)">10</span><span style="position:absolute;left:${20 / sc * 100}%;transform:translateX(-50%)">20</span>${tg ? `<span style="position:absolute;right:0">${tg}</span>` : ''}</div></div>`;
+    <div class="mono dim" style="font-size:max(12px,0.5938rem);position:relative;height:11px"><span style="position:absolute;left:${10 / sc * 100}%;transform:translateX(-50%)">10</span><span style="position:absolute;left:${20 / sc * 100}%;transform:translateX(-50%)">20</span>${tg ? `<span style="position:absolute;right:0">${tg}</span>` : ''}</div></div>`;
   }).join('');
   return `${weekNav('mw')}<div class="card"><div class="row" style="justify-content:space-between"><span class="m">HARD SETS PER MUSCLE</span><span class="t" style="color:${n >= tot ? 'var(--ok)' : 'var(--dim)'}">${n} OF ${tot} DONE</span></div>${body || '<p>No workouts in this week.</p>'}
   <p style="margin:8px 0 0"><small>The outlined box is 10 to 20 sets, a common range for muscle growth. A guide, not a rule.</small></p></div>
@@ -139,7 +139,7 @@ function reviewData() {
 }
 function reviewView() {
   const R = reviewData(), g = settings.goals, cache = settings.review && settings.review.at === todayKey() ? settings.review.text : '';
-  const row = (lab, v, goalTxt, tag, col) => `<div class="li"><span><b>${lab}</b><br><small>${goalTxt}</small></span><span style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap"><span class="n" style="font-size:20px;color:var(--ink);white-space:nowrap">${v}</span> ${otag(tag, col === 'var(--ok)')}</span></div>`;
+  const row = (lab, v, goalTxt, tag, col) => `<div class="li"><span><b>${lab}</b><br><small>${goalTxt}</small></span><span style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap"><span class="n" style="font-size:1.25rem;color:var(--ink);white-space:nowrap">${v}</span> ${otag(tag, col === 'var(--ok)')}</span></div>`;
   const vs = (v, goal, unit, f) => { if (v == null) return ['NO DATA', '']; if (!(goal > 0)) return ['NO GOAL', '']; if (metV(v, goal)) return ['MET', 'var(--ok)']; const d = f ? f(goal - v) : Math.round(goal - v).toLocaleString() + (unit ? ' ' + unit : ''); return [d + ' TO GO', '']; };
   const band = (v, goal) => { if (v == null) return ['NO DATA', '']; if (!(goal > 0)) return ['NO GOAL', '']; if (v >= goal * 0.9 && v <= goal * 1.1) return ['MET', 'var(--ok)']; return [Math.round(Math.abs(v - goal)).toLocaleString() + ' KCAL ' + (v < goal ? 'LOW' : 'HIGH'), '']; };
   const [a1, c1] = vs(R.pro, g.protein, 'G'), [a2, c2] = vs(R.st, g.steps, ''), [a3, c3] = vs(R.sl, g.sleep, '', d => Math.round(d * 60) + ' MIN'), kt = band(R.kc, g.calories);

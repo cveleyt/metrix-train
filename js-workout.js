@@ -9,7 +9,7 @@ function stepper(k, i, j, v) {
 function setRow(ex, t, i, j) {
   return `<div class="set ${t.done ? 'done' : ''} ${ex.noWeight ? 'nw' : ''}"><span class="sn">${j + 1}</span>
   ${ex.noWeight ? '' : stepper('w', i, j, dw(t.w))}${stepper('r', i, j, t.r)}
-  <button class="dn" data-act="done" data-i="${i}" data-j="${j}">${t.done ? 'DONE' : 'Done'}</button></div>${rpeOn() && t.done ? rpeRow(i, j, t) : ''}${t.rest ? `<div class="m" style="text-align:right;margin:-4px 2px 6px;font-size:9.5px">REST ${fdur(t.rest * 1000)}</div>` : ''}`;
+  <button class="dn" data-act="done" data-i="${i}" data-j="${j}">${t.done ? 'DONE' : 'Done'}</button></div>${rpeOn() && t.done ? rpeRow(i, j, t) : ''}${t.rest ? `<div class="m" style="text-align:right;margin:-4px 2px 6px;font-size:max(12px,0.5938rem)">REST ${fdur(t.rest * 1000)}</div>` : ''}`;
 }
 let replacing = -1;
 function exOf(x) {
@@ -57,7 +57,7 @@ function r1Sets(ex, x, i, sg, prev) {
   const resultPanel = !lt || edit_() ? '' : (() => {
     const bs = bestSet(x.name, cur().id), nb = beats(lt, bs, !!ex.noWeight);
     const rest = '';
-    return `<div class="resp"><div class="row" style="align-items:center"><b style="font-size:17px">Set ${lastDone + 1} logged</b>${nb ? `<span class="nbt${fresh(lastDone) ? ' pop' : ''}">NEW BEST</span>` : ''}</div>${nb ? `<div style="font-size:14px;margin-top:6px;color:var(--ink2)">${lt.w > bs.w ? '+' + r1(dw(lt.w - bs.w)) + ' ' + UW() : '+' + (lt.r - bs.r) + (lt.r - bs.r === 1 ? ' rep' : ' reps')} on your best (${r1(dw(bs.w))} x ${bs.r})</div>` : ''}<div style="font-size:15px;margin-top:6px"><b>${ex.noWeight ? '' : r1(dw(lt.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${lt.r}</b> <span class="dim">${esc(dtxt(lt, lastDone))}</span></div>${rpeOn() ? rpeRow(i, lastDone, lt).replace('HOW HARD', 'HOW HARD WAS IT? OPTIONAL') : ''}${rest}</div>`;
+    return `<div class="resp"><div class="row" style="align-items:center"><b style="font-size:1.0625rem">Set ${lastDone + 1} logged</b>${nb ? `<span class="nbt${fresh(lastDone) ? ' pop' : ''}">NEW BEST</span>` : ''}</div>${nb ? `<div style="font-size:0.875rem;margin-top:6px;color:var(--ink2)">${lt.w > bs.w ? '+' + r1(dw(lt.w - bs.w)) + ' ' + UW() : '+' + (lt.r - bs.r) + (lt.r - bs.r === 1 ? ' rep' : ' reps')} on your best (${r1(dw(bs.w))} x ${bs.r})</div>` : ''}<div style="font-size:0.9375rem;margin-top:6px"><b>${ex.noWeight ? '' : r1(dw(lt.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${lt.r}</b> <span class="dim">${esc(dtxt(lt, lastDone))}</span></div>${rpeOn() ? rpeRow(i, lastDone, lt).replace('HOW HARD', 'HOW HARD WAS IT? OPTIONAL') : ''}${rest}</div>`;
   })();
   if (cj < 0) return resultPanel + `<div class="sug" style="margin-top:8px"><span class="tag">ALL SETS LOGGED</span> Add a set below, or move to the next exercise.</div>`;
   const t = sets[cj], pv = prev ? (prev.sets[cj] || prev.sets[prev.sets.length - 1]) : null, st = incD(ex);
@@ -111,7 +111,7 @@ function exCard(c, x, i, edit) {
     const nt = notes[x.name];
     const more = `${edit ? '' : replacePanel(x, i)}${nt ? `<div class="sug"><span class="tag">YOUR NOTE</span> ${nt.machine ? '<b>Machine:</b> ' + esc(nt.machine) + '<br>' : ''}${esc(nt.note || '')} ${(nt.tags || []).map(g => `<span class="t" style="color:${g === 'Pain' ? 'var(--rest)' : 'var(--dim)'}">${esc(g.toUpperCase())}</span>`).join(' ')} <small>(${fd(nt.at)})</small></div>` : ''}${ex.note ? `<div class="cue">${esc(ex.note)}</div>` : ''}${ex.cue ? `<div class="cue">${esc(ex.cue)}</div>` : ''}
     ${edit ? '' : `<div class="sug"><span class="tag">${sg.tag}</span> ${esc(sg.text)}${sg.apply ? `<button class="mini" data-act="apply" data-i="${i}" data-w="${sg.apply}">Use ${r1(dw(sg.apply))} ${UW()}</button>` : ''}</div>`}
-    ${edit || exOf(x).noWeight ? '' : `<div class="row" style="align-items:center;margin:8px 0">${exOpt(x.name).ps ? `<label class="mono dim" style="font-size:11px">BAR <input data-act="bar-in" data-n="${esc(x.name)}" type="number" inputmode="decimal" step="any" min="0" value="${exOpt(x.name).bar ? r1(dw(exOpt(x.name).bar)) : ''}" placeholder="0" style="width:64px"> ${UW()}</label>` : ''}</div>`}
+    ${edit || exOf(x).noWeight ? '' : `<div class="row" style="align-items:center;margin:8px 0">${exOpt(x.name).ps ? `<label class="mono dim" style="font-size:max(12px,0.6875rem)">BAR <input data-act="bar-in" data-n="${esc(x.name)}" type="number" inputmode="decimal" step="any" min="0" value="${exOpt(x.name).bar ? r1(dw(exOpt(x.name).bar)) : ''}" placeholder="0" style="width:64px"> ${UW()}</label>` : ''}</div>`}
     <div class="row"><button class="mini" data-act="ex-open" data-n="${esc(x.name)}">History</button><button class="mini" data-act="addset" data-i="${i}">+ Set</button><button class="mini" data-act="rmset" data-i="${i}">- Set</button>${edit ? '' : `<button class="mini" data-act="warm-add" data-i="${i}">+ Warm-up</button>${(x.warm || []).length ? `<button class="mini" data-act="warm-rm" data-i="${i}">- Warm-up</button>` : ''}`}
     ${ex.noWeight ? '' : `<button class="mini" data-act="inc" data-i="${i}">Step: ${incD(ex)} ${UW()}</button>`}${edit ? '' : `<button class="mini" data-act="skip-open" data-i="${i}">Skip exercise</button>`}</div>`;
     const mo = edit || moreOpen === i;
@@ -152,7 +152,7 @@ function popupHTML() {
   <div class="pw">${tkSvg(250)}
   <div class="pc"><b id="pp-time">0:00</b><small id="pp-sub"></small></div></div>
   ${timer.next ? `<div class="pn">Next: ${esc(timer.next)}</div>` : ''}
-  <div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="t-30" style="font-size:18px;padding:11px">- 30 s</button><button class="btn ghost" data-act="t+30" style="font-size:18px;padding:11px">+ 30 s</button></div>
+  <div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="t-30" style="font-size:1.125rem;padding:11px">- 30 s</button><button class="btn ghost" data-act="t+30" style="font-size:1.125rem;padding:11px">+ 30 s</button></div>
   ${main}<p style="margin:10px 0 0"><small>${hint}</small></p></div>`;
 }
 function timerBar() {
@@ -206,11 +206,11 @@ views.summary = p => {
   const date = new Date(s.finishedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
   return `<div class="tblk"><span>MX / TRAIN</span><span>SHEET W${s.week} ${esc(s.name.toUpperCase())}</span><span>${esc(date)}</span></div>
   <h2 style="margin:0">${esc(s.name)}, week ${s.week}</h2>
-  <p style="margin:8px 0 12px;font-size:17px;font-weight:600;line-height:1.35;color:var(--ink)">${head}</p>
+  <p style="margin:8px 0 12px;font-size:1.0625rem;font-weight:600;line-height:1.35;color:var(--ink)">${head}</p>
   <div class="fst"><div><span class="m">TIME</span><b>${tm}</b></div><div><span class="m">SETS</span><b>${doneCount(s)}</b></div><div><span class="m">VOLUME</span><b>${Math.round(dw(v1)).toLocaleString()}</b></div></div>
   <div class="card" style="padding:14px 16px"><div class="row m" style="justify-content:space-between;margin:0 0 4px"><span>TOP SET VS LAST TIME</span><span>${UW().toUpperCase()} X REPS</span></div>${rowsT}
   <div class="m" style="margin:12px 0 0">TOP BAR = LAST TIME, BOTTOM BAR = TODAY, <span class="rvm" style="vertical-align:-1px"></span> = NEW BEST</div></div>
-  <div class="card" id="fb-box"><b style="font-size:16px">Anything to note?</b><textarea id="fb-text" class="big" style="margin-top:10px" placeholder="How did it feel? Pain, form, or something the app got wrong.">${esc(s.note || (saved && saved.note) || '')}</textarea>
+  <div class="card" id="fb-box"><b style="font-size:1rem">Anything to note?</b><textarea id="fb-text" class="big" style="margin-top:10px" placeholder="How did it feel? Pain, form, or something the app got wrong.">${esc(s.note || (saved && saved.note) || '')}</textarea>
   <div class="mchips" role="group" aria-label="Note type" style="margin-top:8px">${FB_TAGS.map(g => `<button type="button" class="ntg${saved && (saved.tags || []).includes(g) ? ' on' : ''}" data-act="nt-tag" aria-pressed="${!!(saved && (saved.tags || []).includes(g))}">${g}</button>`).join('')}</div>
   <small class="dim" style="display:block;margin-top:8px">Saved when you tap Done. Leave it empty to skip.</small></div>
   <div class="card"><span class="m">NEXT WORKOUT</span><h3 style="margin:4px 0 0">${esc(nd.name)}, week ${n.week}</h3></div>

@@ -4,8 +4,8 @@
 const isAuthed = () => !!USER;
 async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const loginHTML = (err, msg) => `<form id="login" autocomplete="on" style="padding-top:8vh;text-align:center">
-  <div style="display:flex;justify-content:center">${tickRing(150, 1, 'var(--acc)', '<div class="n" style="font-size:54px;color:var(--acct)">MX</div>', 60, 3, 12)}</div>
-  <h2 style="margin:18px 0 4px;font-size:46px">MetriX Train</h2><p>Log in to your own program</p>
+  <div style="display:flex;justify-content:center">${tickRing(150, 1, 'var(--acc)', '<div class="n" style="font-size:3.375rem;color:var(--acct)">MX</div>', 60, 3, 12)}</div>
+  <h2 style="margin:18px 0 4px;font-size:2.875rem">MetriX Train</h2><p>Log in to your own program</p>
   <div style="text-align:left;margin-top:22px"><label>Username<input id="lg-u" name="username" autocomplete="username" autocapitalize="none" required style="height:54px"></label>
   <label>Password<input id="lg-p" name="password" type="password" autocomplete="current-password" required style="height:54px"></label>
   ${err ? '<p role="alert" class="tg" style="color:var(--rest);margin:8px 0 12px">' + ({ net: 'NO CONNECTION, TRY AGAIN', noprog: 'NO PROGRAM ASSIGNED TO THIS USER YET' }[err] || 'WRONG USERNAME OR PASSWORD') + '</p>' + (msg && !/invalid login credentials/i.test(msg) ? '<p style="margin:0 0 10px"><small>' + esc(msg) + '</small></p>' : '') : ''}</div>
@@ -69,7 +69,7 @@ function miniBars(vals, col, w, h, goal, label) {
 }
 function spark(vals, col, w, h, label) {
   const pts = vals.map((v, i) => v == null ? null : [i, v]).filter(Boolean);
-  if (pts.length < 2) return `<div class="dim" style="font-size:12px;padding:10px 0">Log at least two days to see the trend.</div>`;
+  if (pts.length < 2) return `<div class="dim" style="font-size:max(12px,0.75rem);padding:10px 0">Log at least two days to see the trend.</div>`;
   const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), n = vals.length, pad = 6;
   const x = i => pad + i * (w - 2 * pad) / Math.max(1, n - 1), y = v => h - pad - (v - lo) / ((hi - lo) || 1) * (h - 2 * pad);
   const line = pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ');
@@ -85,7 +85,7 @@ function bodyTile() {
   const tw = settings.goals.weight;
   if (tw > 0 && latest != null) { const dd = r1(latest - tw); sub += '. Target ' + r1(dw(tw)) + ' ' + UW() + ', ' + (Math.abs(dd) < 0.05 ? 'reached' : r1(dw(Math.abs(dd))) + ' ' + UW() + ' ' + (dd > 0 ? 'to lose' : 'to gain')); }
   return `<div class="card" style="padding:14px;margin:12px 0 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="ic" style="background:color-mix(in srgb,var(--body) 18%,transparent);color:var(--body)">BW</span><span class="t" style="color:var(--body)">${tag}</span></div>
-  <div class="m" style="margin-top:10px">BODY WEIGHT${t == null && latest != null ? ', LAST LOGGED' : ''}</div><div class="n" style="font-size:32px;margin:2px 0">${latest == null ? '-' : r1(dw(latest))}<span style="font-size:14px;color:var(--dim)"> ${UW()}</span></div><div class="dim" style="font-size:12px;margin-bottom:6px">${sub}</div>${spark(vals, 'var(--body)', 330, 56, 'Body weight, last 14 days')}</div>`;
+  <div class="m" style="margin-top:10px">BODY WEIGHT${t == null && latest != null ? ', LAST LOGGED' : ''}</div><div class="n" style="font-size:2rem;margin:2px 0">${latest == null ? '-' : r1(dw(latest))}<span style="font-size:0.875rem;color:var(--dim)"> ${UW()}</span></div><div class="dim" style="font-size:max(12px,0.75rem);margin-bottom:6px">${sub}</div>${spark(vals, 'var(--body)', 330, 56, 'Body weight, last 14 days')}</div>`;
 } const lastDays = n => { const o = []; for (let i = n - 1; i >= 0; i--) o.push(kAdd(todayKey(), -i)); return o; };
 const dayFood = k => food[k] || [];
 const foodTot = k => dayFood(k).reduce((a, e) => ({ kcal: a.kcal + (e.kcal || 0), p: a.p + (e.p || 0), c: a.c + (e.c || 0), f: a.f + (e.f || 0), fi: a.fi + (e.fi || 0) }), { kcal: 0, p: 0, c: 0, f: 0, fi: 0 });
@@ -134,7 +134,7 @@ function revealNums() { const b = $('#fd-numbers'); if (b && b.hidden) { b.hidde
 function foodsList(q) {
   q = (q || '').trim().toLowerCase();
   const l = myfoods.filter(f => !q || f.name.toLowerCase().includes(q)).sort((a, b) => b.last - a.last).slice(0, 40);
-  return l.length ? l.map(f => `<button class="li" data-act="food-pick" data-id="${f.id}" style="width:100%;padding:10px 0;text-align:left"><span style="font-size:14px">${esc(f.name)}</span><span class="dim" style="font-size:12px;flex:none;margin-left:10px">${f.kcal} kcal</span></button>`).join('') : '<small>No match.</small>';
+  return l.length ? l.map(f => `<button class="li" data-act="food-pick" data-id="${f.id}" style="width:100%;padding:10px 0;text-align:left"><span style="font-size:0.875rem">${esc(f.name)}</span><span class="dim" style="font-size:max(12px,0.75rem);flex:none;margin-left:10px">${f.kcal} kcal</span></button>`).join('') : '<small>No match.</small>';
 }
 function foodsFold() {
   if (!myfoods.length || !foodsOpen) return '';

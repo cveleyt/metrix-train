@@ -26,7 +26,7 @@ function checkinCard() {
   const c = dayD(todayKey()).ci, n = c ? CI.filter(([f]) => c[f]).length : 0;
   if (n === 4) {
     return `<button class="card" data-act="ci-open" style="display:block;width:100%;margin-top:12px;text-align:left" aria-label="Edit today's check-in"><div class="row" style="justify-content:space-between"><span class="m">CHECK-IN</span><span class="t" style="color:var(--acct)">DONE</span></div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">${CI.map(([f, l, w]) => `<div><div class="m" style="font-size:9px">${l.split(' ').pop()}</div><div class="n" style="font-size:20px">${c[f]}<span style="font-size:11px;color:var(--dim)"> ${w[c[f] - 1]}</span></div></div>`).join('')}</div></button>`;
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">${CI.map(([f, l, w]) => `<div><div class="m" style="font-size:max(12px,0.5625rem)">${l.split(' ').pop()}</div><div class="n" style="font-size:1.25rem">${c[f]}<span style="font-size:max(12px,0.6875rem);color:var(--dim)"> ${w[c[f] - 1]}</span></div></div>`).join('')}</div></button>`;
   }
   return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">CHECK-IN</span><span class="t" style="color:var(--acct)">${n ? n + ' OF 4' : '30 SECONDS'}</span></div>
   <p style="margin:8px 0 12px">How do you feel today? Four taps. It helps the coach and your weekly review.</p><button class="btn" data-act="ci-open">${n ? 'Continue check-in' : 'Start check-in'}</button></div>`;
@@ -36,16 +36,16 @@ function stackCard() {
   const l = suppList(), t = dayD(todayKey()).supp || {}, n = l.filter(s => t[s.id]).length;
   if (!l.length) return `<div class="card" style="margin-top:12px"><span class="m">SUPPLEMENTS</span><p style="margin:8px 0 12px">Track creatine, whey, vitamins or anything you take daily. You choose the names, doses and timing.</p><button class="btn ghost" data-act="supp-edit" data-i="-1">Add supplement</button></div>`;
   return `<div class="card" style="margin-top:12px;padding-bottom:6px"><div class="row" style="justify-content:space-between"><span class="m">SUPPLEMENTS</span><span class="t" style="color:var(--dim)">${n} OF ${l.length} TAKEN</span></div>
-  ${l.map((s, i) => { const det = suppDet[s.id], extra = [s.auto === 'train' ? 'Auto on training days' : s.auto === 'daily' ? 'Auto every day' : '', (s.facts || []).slice(0, 3).join(', ')].filter(Boolean); return `<div class="li" style="padding:11px 0"><div style="text-align:left;flex:1;min-width:0"><button data-act="supp-edit" data-i="${i}" style="text-align:left;display:block;width:100%" aria-label="Edit ${esc(s.name)}"><span style="font-weight:700;font-size:16px">${esc(s.name)}</span>${t[s.id] === 2 ? ' <span class="t" style="color:var(--acct)">AUTO</span>' : ''}<br><span class="dim" style="font-size:12.5px">${esc([s.dose, s.when].filter(Boolean).join(' · '))}</span></button>${extra.length ? `<button class="lnk" style="margin-top:4px" data-act="supp-det" data-id="${s.id}" aria-expanded="${!!det}">Details ${det ? '&#9652;' : '&#9662;'}</button>${det ? `<div class="dim" style="font-size:12px;margin-top:4px">${extra.map(esc).join('<br>')}</div>` : ''}` : ''}</div>
+  ${l.map((s, i) => { const det = suppDet[s.id], extra = [s.auto === 'train' ? 'Auto on training days' : s.auto === 'daily' ? 'Auto every day' : '', (s.facts || []).slice(0, 3).join(', ')].filter(Boolean); return `<div class="li" style="padding:11px 0"><div style="text-align:left;flex:1;min-width:0"><button data-act="supp-edit" data-i="${i}" style="text-align:left;display:block;width:100%" aria-label="Edit ${esc(s.name)}"><span style="font-weight:700;font-size:1rem">${esc(s.name)}</span>${t[s.id] === 2 ? ' <span class="t" style="color:var(--acct)">AUTO</span>' : ''}<br><span class="dim" style="font-size:max(12px,0.7812rem)">${esc([s.dose, s.when].filter(Boolean).join(' · '))}</span></button>${extra.length ? `<button class="lnk" style="margin-top:4px" data-act="supp-det" data-id="${s.id}" aria-expanded="${!!det}">Details ${det ? '&#9652;' : '&#9662;'}</button>${det ? `<div class="dim" style="font-size:max(12px,0.75rem);margin-top:4px">${extra.map(esc).join('<br>')}</div>` : ''}` : ''}</div>
   <button class="stick${t[s.id] ? ' on' : ''}" data-act="supp-tick" data-id="${s.id}" role="checkbox" aria-checked="${!!t[s.id]}" aria-label="${esc(s.name)} taken">${SVG_CK}</button></div>`; }).join('')}
-  ${caffToday() ? `<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)"><span class="m">CAFFEINE TODAY</span><span><span class="n" style="font-size:22px">${Math.round(caffToday())}</span><span class="dim"> of 400 mg suggested limit</span> <span class="t" style="color:${caffToday() > 400 ? 'var(--acct)' : 'var(--dim)'}">${caffToday() > 400 ? 'OVER' : 'OK'}</span></span></div>` : ''}
+  ${caffToday() ? `<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)"><span class="m">CAFFEINE TODAY</span><span><span class="n" style="font-size:1.375rem">${Math.round(caffToday())}</span><span class="dim"> of 400 mg suggested limit</span> <span class="t" style="color:${caffToday() > 400 ? 'var(--acct)' : 'var(--dim)'}">${caffToday() > 400 ? 'OVER' : 'OK'}</span></span></div>` : ''}
   <button class="mini" data-act="supp-edit" data-i="-1" style="margin:4px 0 8px">+ Add supplement</button></div>`;
 }
 function sleepCard() {
   const k = todayKey(), d = dayD(k), g = settings.goals.sleep, ds = lastDays(7), v = ds.map(x => dayD(x).sleep || 0), have = v.filter(x => x > 0);
   const avg = have.length ? have.reduce((a, b) => a + b, 0) / have.length : 0;
   return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">SLEEP, LAST NIGHT</span><span class="t" style="color:var(--dim)">${d.sleep == null ? 'NOT LOGGED' : metV(d.sleep, g) ? 'MET' : 'SHORT ' + Math.round((g - d.sleep) * 60) + ' MIN'}</span></div>
-  <div class="n" style="font-size:36px;margin:6px 0 10px">${d.sleep == null ? '-' : sleepTxt(d.sleep)}</div>
+  <div class="n" style="font-size:2.25rem;margin:6px 0 10px">${d.sleep == null ? '-' : sleepTxt(d.sleep)}</div>
   <div class="ins" style="grid-template-columns:1fr 1fr"><label>Bed time<input data-act="sl-in" data-f="bed" type="time" value="${d.bed || ''}"></label><label>Wake time<input data-act="sl-in" data-f="wake" type="time" value="${d.wake || ''}"></label></div>
   <div style="margin-top:12px">${miniBars(v.map(x => x || null), 'var(--rest)', 330, 56, g, 'Sleep last 7 nights')}</div><small>${have.length ? 'Last 7 nights, average ' + sleepTxt(avg) : 'Enter bed and wake times and the hours fill in by themselves.'}</small></div>`;
 }
@@ -66,7 +66,7 @@ function streakWeeks() {
 }
 function streakCard() {
   const b = streakWeeks();
-  return `<div class="row" style="justify-content:space-between;margin-top:12px;padding:0 4px"><span class="m">TRAINING STREAK</span><span><span class="n" style="font-size:24px">${b}</span><span class="dim" style="font-size:12px"> week${b === 1 ? '' : 's'} in a row</span></span></div>`;
+  return `<div class="row" style="justify-content:space-between;margin-top:12px;padding:0 4px"><span class="m">TRAINING STREAK</span><span><span class="n" style="font-size:1.5rem">${b}</span><span class="dim" style="font-size:max(12px,0.75rem)"> week${b === 1 ? '' : 's'} in a row</span></span></div>`;
 }
 let dailyOpen = false;
 function dailyCard() {
@@ -77,7 +77,7 @@ function dailyCard() {
 /* ---------- modals ---------- */
 function ciModal() {
   const c = dayD(todayKey()).ci || {};
-  showModal(`<div class="m" style="color:var(--acct)">CHECK-IN</div><div class="n" style="font-size:32px;margin:6px 0 4px">How are you?</div><div class="dim" style="font-size:12.5px">Tap what applies. Skip any you do not want to answer.</div>
+  showModal(`<div class="m" style="color:var(--acct)">CHECK-IN</div><div class="n" style="font-size:2rem;margin:6px 0 4px">How are you?</div><div class="dim" style="font-size:max(12px,0.7812rem)">Tap what applies. Skip any you do not want to answer.</div>
   ${CI.map(([f, l, w]) => `<div class="m" style="margin:12px 0 6px">${l}</div><div class="cis" role="group" aria-label="${l}" data-f="${f}">${w.map((x, i) => `<button type="button" class="cib${c[f] === i + 1 ? ' on' : ''}" data-act="ci-pick" data-f="${f}" data-v="${i + 1}" aria-pressed="${c[f] === i + 1}"><b>${i + 1}</b><span>${x}</span></button>`).join('')}</div>`).join('')}
   <div class="mrow" style="margin-top:16px"><button class="btn ghost" data-act="mdl-close">Not now</button><button class="btn" data-act="ci-save">Save</button></div>`);
 }
@@ -85,7 +85,7 @@ let spDraft = null;
 function suppModal(i, dr) {
   const s = dr || (i >= 0 ? suppList()[i] : { name: '', dose: '', when: 'Morning' });
   const facts = (s.facts || []).join('\n');
-  showModal(`<div class="n" style="font-size:30px;margin:6px 0 10px">${i >= 0 ? 'Edit supplement' : 'Add supplement'}</div>
+  showModal(`<div class="n" style="font-size:1.875rem;margin:6px 0 10px">${i >= 0 ? 'Edit supplement' : 'Add supplement'}</div>
   <label>Name and brand<input id="sp-name" type="text" autocomplete="off" value="${esc(s.name)}" placeholder="Pre-workout, Ghost Legend"></label><label>How much per dose<input id="sp-dose" type="text" autocomplete="off" value="${esc(s.dose)}" placeholder="2 scoops, or 5 g"></label>
   <div class="m" style="margin:10px 0 6px">WHEN</div><div class="mchips" role="group" aria-label="When">${SUPP_WHEN.map(w => `<button type="button" class="ntg${s.when === w ? ' on' : ''}" data-act="sp-when" aria-pressed="${s.when === w}">${w}</button>`).join('')}</div>
   <div class="m" style="margin:12px 0 6px">AUTO TICK</div><div class="mchips" role="group" aria-label="Auto tick">${SUPP_AUTO.map(([v, l]) => `<button type="button" class="ntg au${(s.auto || 'manual') === v ? ' on' : ''}" data-act="sp-auto" data-v="${v}" aria-pressed="${(s.auto || 'manual') === v}">${l}</button>`).join('')}</div><small style="display:block;margin-top:4px">Training days: ticked when you save a workout. Every day: ticked when you open the app. You can still untick it.</small>

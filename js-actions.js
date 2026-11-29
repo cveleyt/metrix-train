@@ -263,8 +263,8 @@ async function act(a, el) {
     case 'fat-rec': {
       const g = settings.goals; if (!(g.calories > 0)) { toast('Set your energy goal first'); break; }
       const kg = lastKg(), r = fatRec(g.calories, kg), cur = g.fat > 0 ? Math.round(g.fat * 9 / g.calories * 100) : 0;
-      const tr = (a, b) => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);font-size:14px"><span class="dim">${a}</span><b>${b}</b></div>`;
-      showModal(`<div class="m" style="color:var(--acct)">FAT GOAL</div><div class="n" style="font-size:44px;margin:6px 0 2px">${r.lo} to ${r.hi}<span class="dim" style="font-size:16px"> g per day</span></div>
+      const tr = (a, b) => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);font-size:0.875rem"><span class="dim">${a}</span><b>${b}</b></div>`;
+      showModal(`<div class="m" style="color:var(--acct)">FAT GOAL</div><div class="n" style="font-size:2.75rem;margin:6px 0 2px">${r.lo} to ${r.hi}<span class="dim" style="font-size:1rem"> g per day</span></div>
       <p><small>${g.fat > 0 ? 'Your current goal is ' + g.fat + ' g, which is ' + cur + '% of your energy. The usual range is 25 to 30%.' : 'No fat goal yet.'}</small></p>
       <div class="m" style="margin:10px 0 2px">HOW THE NUMBER IS BUILT</div>${tr('Energy goal', g.calories.toLocaleString() + ' kcal')}${tr('Fat share, 25 to 30%', Math.round(g.calories * .25) + ' to ' + Math.round(g.calories * .3) + ' kcal')}${tr('Divided by 9 kcal per g', r.lo + ' to ' + r.hi + ' g')}${tr('Floor, 0.6 g per kg x ' + r1(kg) + ' kg', r.fl + ' g, ' + (r.ok ? 'passed' : 'raised'))}
       <p style="margin-top:10px"><small>The numbers come from a formula, not from the AI. You choose.</small></p>
@@ -519,7 +519,7 @@ async function act(a, el) {
     }
     case 'sync-now': if (window.MXSYNC) { toast('Syncing...'); window.MXSYNC.now(); } break;
     case 'logout': try { if (window.MXSYNC) window.MXSYNC.logout(); ['mx.auth', 'mx.user', 'mx.pfx'].forEach(k => localStorage.removeItem(k)); } catch (x) {} location.replace(location.pathname); break;
-    case 'update': showModal(`<div class="m" style="color:var(--acct)">UPDATE APP</div><div class="n" style="font-size:38px;margin:8px 0;text-transform:uppercase">Are you sure?</div><p>The app reloads and gets the newest version. Your workouts, food and settings stay on this phone.</p><div class="mrow"><button class="btn ghost" data-act="mdl-close">Cancel</button><button class="btn" data-act="update-yes">Yes, update</button></div>`); break;
+    case 'update': showModal(`<div class="m" style="color:var(--acct)">UPDATE APP</div><div class="n" style="font-size:2.375rem;margin:8px 0;text-transform:uppercase">Are you sure?</div><p>The app reloads and gets the newest version. Your workouts, food and settings stay on this phone.</p><div class="mrow"><button class="btn ghost" data-act="mdl-close">Cancel</button><button class="btn" data-act="update-yes">Yes, update</button></div>`); break;
     case 'update-yes': {
       try { localStorage.setItem('mx.fromVer', VERSION); } catch (e) {}
       try {

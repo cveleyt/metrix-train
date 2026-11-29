@@ -14,7 +14,7 @@ function notesList(q) {
 }
 function noteModal(i) {
   const x = cur().exercises[i], nt = notes[x.name] || {};
-  showModal(`<div class="m" style="color:var(--acct)">NOTE</div><div class="n" style="font-size:30px;margin:6px 0 10px;text-transform:uppercase">${esc(x.name)}</div>
+  showModal(`<div class="m" style="color:var(--acct)">NOTE</div><div class="n" style="font-size:1.875rem;margin:6px 0 10px;text-transform:uppercase">${esc(x.name)}</div>
   <div class="mchips" role="group" aria-label="Quick tags">${NTAGS.map(g => `<button type="button" class="ntg${(nt.tags || []).includes(g) ? ' on' : ''}" data-act="nt-tag" aria-pressed="${(nt.tags || []).includes(g)}">${g}</button>`).join('')}</div>
   <label>Machine settings<input id="nt-machine" type="text" autocomplete="off" value="${esc(nt.machine || '')}" placeholder="Seat 4, pad 2, handle low"></label>
   <label>Note for next time<textarea id="nt-text" class="big" placeholder="Left shoulder tight, try a slower negative">${esc(nt.note || '')}</textarea></label>
@@ -22,12 +22,12 @@ function noteModal(i) {
 }
 function skipModal(i) {
   const x = cur().exercises[i];
-  showModal(`<div class="m" style="color:var(--acct)">SKIP</div><div class="n" style="font-size:30px;margin:6px 0 10px;text-transform:uppercase">${esc(x.name)}</div><p style="margin:0 0 10px">Why? It is not counted as missed.</p>
+  showModal(`<div class="m" style="color:var(--acct)">SKIP</div><div class="n" style="font-size:1.875rem;margin:6px 0 10px;text-transform:uppercase">${esc(x.name)}</div><p style="margin:0 0 10px">Why? It is not counted as missed.</p>
   ${['Equipment busy', 'Pain', 'No time', 'Other'].map(w => `<button class="btn ghost" data-act="skip-do" data-i="${i}" data-why="${w}" style="margin-bottom:8px">${w}</button>`).join('')}<button class="mini" data-act="mdl-close">Cancel</button>`);
 }
 function addModal() {
   const names = [...new Set(DAYS.flatMap(d => d.exercises.map(e => e.name)))].sort();
-  showModal(`<div class="m" style="color:var(--acct)">ADD EXERCISE</div><div class="n" style="font-size:30px;margin:6px 0 10px;text-transform:uppercase">For today</div>
+  showModal(`<div class="m" style="color:var(--acct)">ADD EXERCISE</div><div class="n" style="font-size:1.875rem;margin:6px 0 10px;text-transform:uppercase">For today</div>
   <label>Exercise<input id="ad-name" list="adlist" placeholder="Type or pick a name" autocomplete="off"></label><datalist id="adlist">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   <label>Sets<input id="ad-sets" type="number" inputmode="numeric" min="1" max="10" value="3"></label>
   <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="ad-nw"> Reps only, no weight</label>

@@ -36,13 +36,13 @@ const histTabs = () => {
   return h;
 };
 function weekCard(head, sub, vals, goal, col, ds, label) {
-  return `<div class="card" style="margin-top:12px"><div style="font-size:16px;font-weight:700;line-height:1.3">${esc(head)}</div><div class="dim" style="font-size:12px;margin:2px 0 10px">${esc(sub)}</div>${goalBars(vals, goal, col, ds.map(dayInit), label + '. ' + head)}</div>`;
+  return `<div class="card" style="margin-top:12px"><div style="font-size:1rem;font-weight:700;line-height:1.3">${esc(head)}</div><div class="dim" style="font-size:max(12px,0.75rem);margin:2px 0 10px">${esc(sub)}</div>${goalBars(vals, goal, col, ds.map(dayInit), label + '. ' + head)}</div>`;
 }
 function weekOverview() {
   const g = settings.goals, mon = mondayOf(todayKey()), wk = sessions.filter(s => inWeek(s, mon)), ds = lastDays(7);
   const doneN = DAYS.filter(x => wk.some(s => s.dayKey === x.key)).length;
-  const blocks = DAYS.map(x => { const d = wk.some(s => s.dayKey === x.key); return `<div style="flex:1;min-width:0;border-radius:12px;padding:10px 3px;text-align:center;${d ? 'background:var(--accf);color:var(--onacc);border:1.5px solid var(--acc)' : 'border:1.5px dashed var(--line2);color:var(--dim)'}"><b style="font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</b><span class="mono" style="font-size:9px;font-weight:600">${d ? 'DONE' : 'TO DO'}</span></div>`; }).join('');
-  let out = `<div style="font-size:18px;font-weight:700;line-height:1.3;margin:16px 0 0">${doneN} of ${DAYS.length} sessions done this week.</div><div class="m" style="margin-top:4px">WEEK OF ${esc(kDate(mon).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }).toUpperCase())}</div>
+  const blocks = DAYS.map(x => { const d = wk.some(s => s.dayKey === x.key); return `<div style="flex:1;min-width:0;border-radius:12px;padding:10px 3px;text-align:center;${d ? 'background:var(--accf);color:var(--onacc);border:1.5px solid var(--acc)' : 'border:1.5px dashed var(--line2);color:var(--dim)'}"><b style="font-size:max(12px,0.75rem);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</b><span class="mono" style="font-size:max(12px,0.5625rem);font-weight:600">${d ? 'DONE' : 'TO DO'}</span></div>`; }).join('');
+  let out = `<div style="font-size:1.125rem;font-weight:700;line-height:1.3;margin:16px 0 0">${doneN} of ${DAYS.length} sessions done this week.</div><div class="m" style="margin-top:4px">WEEK OF ${esc(kDate(mon).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }).toUpperCase())}</div>
   <div class="card" style="margin-top:12px"><div class="m" style="margin-bottom:8px">PROGRAM DAYS</div><div style="display:flex;gap:6px">${blocks}</div></div>`;
   if (g.protein > 0) {
     const v = ds.map(k => dayFood(k).length ? foodTot(k).p : null), have = v.filter(x => x != null).length, hit = v.filter(x => x != null && metV(x, g.protein)).length;
@@ -72,10 +72,10 @@ function calView() {
     cells.push(`<button class="cal${k === today ? ' tod' : ''}" data-act="open-day" data-k="${k}" aria-label="${kLong(k)}${i.logged ? ', ' + i.hit + ' of ' + i.of + ' targets' : ', nothing logged'}" style="${r >= 0 ? 'background:rgba(143,139,255,' + a + ');' : ''}${r >= 1 ? 'color:#fff' : ''}"><span>${d}</span><small>${scoreTxt(i) || (k === today ? 'TODAY' : '')}</small></button>`);
   }
   const title = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:10px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="cal-nav" data-n="-1" aria-label="Previous month">&lsaquo;</button><div class="n" style="font-size:30px;white-space:nowrap">${title}</div><button class="mini" style="width:44px;height:44px;flex:none" data-act="cal-nav" data-n="1" aria-label="Next month">&rsaquo;</button></div>
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:10px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="cal-nav" data-n="-1" aria-label="Previous month">&lsaquo;</button><div class="n" style="font-size:1.875rem;white-space:nowrap">${title}</div><button class="mini" style="width:44px;height:44px;flex:none" data-act="cal-nav" data-n="1" aria-label="Next month">&rsaquo;</button></div>
   <div class="card" style="padding:12px"><div class="calg">${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(x => `<div class="dh">${x}</div>`).join('')}${cells.join('')}</div>
   <p style="margin:10px 0 0"><small>Targets met per day, as set in Me, Goals and targets. Brighter means more. Tap a day for details.</small></p></div>
-  <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center"><div><div class="n" style="font-size:32px">${wo}</div><div class="m" style="font-size:9.5px">WORKOUTS</div></div><div><div class="n" style="font-size:32px">${full}</div><div class="m" style="font-size:9.5px">ALL TARGETS</div></div><div><div class="n" style="font-size:32px">${stepsN ? Math.round(stepsSum / stepsN).toLocaleString() : '-'}</div><div class="m" style="font-size:9.5px">AVG STEPS</div></div></div>`;
+  <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center"><div><div class="n" style="font-size:2rem">${wo}</div><div class="m" style="font-size:max(12px,0.5938rem)">WORKOUTS</div></div><div><div class="n" style="font-size:2rem">${full}</div><div class="m" style="font-size:max(12px,0.5938rem)">ALL TARGETS</div></div><div><div class="n" style="font-size:2rem">${stepsN ? Math.round(stepsSum / stepsN).toLocaleString() : '-'}</div><div class="m" style="font-size:max(12px,0.5938rem)">AVG STEPS</div></div></div>`;
 }
 function weekView() {
   const mon = hist.wk || mondayOf(todayKey()), days = [0, 1, 2, 3, 4, 5, 6].map(n => dayInfo(kAdd(mon, n))), today = todayKey();
@@ -88,7 +88,7 @@ function weekView() {
     if (val != null && a != null) { const df = val - a; tag = Math.abs(df) < 0.02 * Math.max(1, a) ? 'SAME' : (df > 0 ? 'UP ' : 'DOWN ') + fmt(Math.abs(df)) + (unit || ''); }
     return `<div class="cmp"><span>${label}</span><span>${val == null ? '-' : fmt(val) + (unit || '')} <small>${tag}</small></span></div>`;
   };
-  const dial = (label, txt, sub, pct, hit, note, col) => `<div class="ringbox">${tickRing(96, pct, hit ? col : 'var(--dim)', `<b style="font-family:var(--disp);font-size:19px;line-height:1">${txt}</b><small style="font-size:10px">${sub}</small>`, 36, 3, 9)}<div style="font-size:13px;font-weight:600;margin-top:6px">${label}</div><div class="tg" style="color:${col}">${note}</div></div>`;
+  const dial = (label, txt, sub, pct, hit, note, col) => `<div class="ringbox">${tickRing(96, pct, hit ? col : 'var(--dim)', `<b style="font-family:var(--disp);font-size:1.1875rem;line-height:1">${txt}</b><small style="font-size:max(12px,0.625rem)">${sub}</small>`, 36, 3, 9)}<div style="font-size:max(12px,0.8125rem);font-weight:600;margin-top:6px">${label}</div><div class="tg" style="color:${col}">${note}</div></div>`;
   const s0 = i.ss[0], sets = s0 ? doneCount(s0) : 0, tot = s0 ? totalCount(s0) : 0, dl = [];
   if (s0) dl.push(dial('Workout', sets + '/' + tot, 'sets', tot ? sets / tot : 1, true, 'DONE', 'var(--acct)'));
   dl.push(dial('Move', i.d.steps == null ? '-' : i.d.steps.toLocaleString(), 'steps', i.d.steps == null ? 0 : i.d.steps / g.steps, metV(i.d.steps, g.steps), i.d.steps == null ? 'NOT LOGGED' : metV(i.d.steps, g.steps) ? 'MET' : 'SHORT', 'var(--move)'));
@@ -117,7 +117,7 @@ function trendsView() {
   const avgOf = (ks, f) => { const v = ks.map(f).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const tagOf = (cur, pr, fmt) => { if (cur == null) return 'NO DATA'; if (pr == null) return 'NEW'; const d = cur - pr; return Math.abs(d) < 0.02 * Math.max(1, pr) ? 'SAME' : (d > 0 ? 'UP ' : 'DOWN ') + fmt(Math.abs(d)); };
   const card = (ic, col, lab, big, unit, tag, chart, foot) => `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="m">${lab}</span><span class="t" style="color:${col}">${tag}</span></div>
-    <div class="n" style="font-size:38px;margin:10px 0 2px">${big} <span style="font-size:15px;color:var(--dim)">${unit}</span></div><div style="margin:8px 0 6px">${chart}</div><div class="dim" style="font-size:12px">${foot}</div></div>`;
+    <div class="n" style="font-size:2.375rem;margin:10px 0 2px">${big} <span style="font-size:0.9375rem;color:var(--dim)">${unit}</span></div><div style="margin:8px 0 6px">${chart}</div><div class="dim" style="font-size:max(12px,0.75rem)">${foot}</div></div>`;
   // weekly volume
   const nw = R === 0 ? 12 : R, mons = [...Array(nw)].map((_, i) => kAdd(mondayOf(tk), -7 * (nw - 1 - i)));
   const vols = mons.map(m => sessions.filter(s => mondayOf(dkey(s.finishedAt)) === m).reduce((a, s) => a + volume(s), 0));
@@ -170,12 +170,12 @@ function dayEditCard(k) {
 }
 views.day = p => {
   const k = p.k, i = dayInfo(k), g = settings.goals, s = i.ss[0], today = todayKey(), f = i.f, d = i.d;
-  const head = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="day-nav" data-n="-1" aria-label="Previous day">&lsaquo;</button><div style="text-align:center"><div class="n" style="font-size:34px;text-transform:uppercase">${kLong(k)}</div>${s ? `<small>Week ${s.week}, ${esc(s.name)}</small>` : ''}</div><button class="mini" style="width:44px;height:44px;flex:none${k >= today ? ';opacity:.35' : ''}" data-act="day-nav" data-n="1" aria-label="Next day"${k >= today ? ' disabled' : ''}>&rsaquo;</button></div>`;
+  const head = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="day-nav" data-n="-1" aria-label="Previous day">&lsaquo;</button><div style="text-align:center"><div class="n" style="font-size:2.125rem;text-transform:uppercase">${kLong(k)}</div>${s ? `<small>Week ${s.week}, ${esc(s.name)}</small>` : ''}</div><button class="mini" style="width:44px;height:44px;flex:none${k >= today ? ';opacity:.35' : ''}" data-act="day-nav" data-n="1" aria-label="Next day"${k >= today ? ' disabled' : ''}>&rsaquo;</button></div>`;
   if (!i.logged) return head + '<div class="card"><p>Nothing logged on this day.</p></div>' + dayEditCard(k) + '<button class="btn ghost" data-go="trends">Back to trends</button>';
-  const hero = `<div class="cut" style="padding:18px 16px"><span class="m">DAY RESULT</span><div class="n" style="font-size:34px;margin:6px 0 10px;text-transform:uppercase">${i.of ? i.hit + ' of ' + i.of + ' targets met' : 'Logged'}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${i.t.map(([l, ok]) => `<span class="t" style="color:${ok ? 'var(--ok)' : 'var(--dim)'}">${l}: ${ok ? 'MET' : 'SHORT'}</span>`).join('')}</div></div>`;
+  const hero = `<div class="cut" style="padding:18px 16px"><span class="m">DAY RESULT</span><div class="n" style="font-size:2.125rem;margin:6px 0 10px;text-transform:uppercase">${i.of ? i.hit + ' of ' + i.of + ' targets met' : 'Logged'}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${i.t.map(([l, ok]) => `<span class="t" style="color:${ok ? 'var(--ok)' : 'var(--dim)'}">${l}: ${ok ? 'MET' : 'SHORT'}</span>`).join('')}</div></div>`;
   const prs = s ? prCount(s) : 0;
   const train = s ? `<div class="card"><div class="row" style="justify-content:space-between"><span class="m">TRAINING</span><small>${fdur(s.finishedAt - s.startedAt)}, ${doneCount(s)} of ${totalCount(s)} sets</small></div>
-  <div class="row" style="gap:28px;margin:8px 0"><div><div class="n" style="font-size:32px">${Math.round(dw(volume(s))).toLocaleString()}</div><small>${UW()} volume</small></div><div><div class="n" style="font-size:32px">${prs}</div><small>personal records</small></div></div>
+  <div class="row" style="gap:28px;margin:8px 0"><div><div class="n" style="font-size:2rem">${Math.round(dw(volume(s))).toLocaleString()}</div><small>${UW()} volume</small></div><div><div class="n" style="font-size:2rem">${prs}</div><small>personal records</small></div></div>
   ${s.exercises.map(x => { const ex = { noWeight: x.nw != null ? x.nw : (slot[x.slotId] ? slot[x.slotId].noWeight : isNW(x.name)) }; return `<div class="lift"><span>${esc(x.name)}</span><span>${esc(fmtSets(ex, x.sets.filter(t => t.done)))}</span></div>`; }).join('')}
   <button class="btn ghost" style="margin-top:10px" data-act="open-session" data-id="${s.id}">Open workout</button></div>` : '';
   const ent = dayFood(k);
@@ -184,7 +184,7 @@ views.day = p => {
   const row = (lab, v, goalTxt, pct, note, col) => `<div style="margin-top:12px"><div class="brow"><span>${lab}</span><span><b>${v}</b> <small>${goalTxt}</small></span></div><div class="bar"><i style="width:${Math.min(100, pct * 100).toFixed(0)}%;background:${col}"></i></div><div class="tg" style="color:${col}">${note}</div></div>`;
   const ss = `<div class="card"><div class="m">MOVE AND REST</div>
   ${row('Steps', d.steps == null ? '-' : d.steps.toLocaleString(), '/ ' + g.steps.toLocaleString(), d.steps == null ? 0 : d.steps / g.steps, d.steps == null ? 'NOT LOGGED' : metV(d.steps, g.steps) ? 'MET' : 'SHORT BY ' + (g.steps - d.steps).toLocaleString(), 'var(--move)')}
-  ${d.weight != null ? `<div class="li" style="margin-top:10px"><span>Body weight</span><span><span class="n" style="font-size:22px;color:var(--ink)">${r1(dw(d.weight))} ${UW()}</span></span></div>` : ''}
+  ${d.weight != null ? `<div class="li" style="margin-top:10px"><span>Body weight</span><span><span class="n" style="font-size:1.375rem;color:var(--ink)">${r1(dw(d.weight))} ${UW()}</span></span></div>` : ''}
   ${row('Sleep', d.sleep == null ? '-' : sleepTxt(d.sleep), '/ ' + g.sleep + 'h', d.sleep == null ? 0 : d.sleep / g.sleep, d.sleep == null ? 'NOT LOGGED' : metV(d.sleep, g.sleep) ? 'MET' : 'SHORT BY ' + Math.round((g.sleep - d.sleep) * 60) + ' MIN', 'var(--rest)')}</div>`;
   return head + hero + dayEditCard(k) + train + nut + ss + '<button class="btn ghost" data-go="trends">Back to trends</button>';
 };
@@ -207,7 +207,7 @@ function chart(points, labels) {
   <text x="${L}" y="${H - 6}" style="fill:var(--dim)" font-size="11">${esc(labels[0])}</text>
   <text x="${W - R}" y="${H - 6}" text-anchor="end" style="fill:var(--dim)" font-size="11">${esc(labels[labels.length - 1])}</text></svg>`;
 }
-views.info = () => '<div class="m">TRAIN</div><h2 style="font-size:46px">Program guide</h2>' + (P.info || (P === window.PROGRAM ? window.INFO_HTML : '<p>No guide for this program yet.</p>')) + '<button class="btn ghost" data-go="train">Back to Train</button>';
+views.info = () => '<div class="m">TRAIN</div><h2 style="font-size:2.875rem">Program guide</h2>' + (P.info || (P === window.PROGRAM ? window.INFO_HTML : '<p>No guide for this program yet.</p>')) + '<button class="btn ghost" data-go="train">Back to Train</button>';
 
 
 /* Exercise sheet: one exercise's best, trend, recent sessions and note. Opened by tapping an exercise name. */
