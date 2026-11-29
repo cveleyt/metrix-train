@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.25.0';
+const VERSION = '3.26.0';
 const CHANGELOG = [
+  { v: '3.26.0', items: ['Today: theme button moved to Me only, the morning asks for your weigh-in, empty rings are a dashed outline', 'Fuel: energy is amber everywhere, date shown once, empty meals collapse into one line', 'Insights: training counts this calendar week, so far until Sunday. Tags help is behind an (i)', 'Over your protein goal now says Met, and fat within 5% of its range counts as in range', 'Messages show at the bottom near your thumb', 'Old workouts open in the finish screen, with Delete at the bottom', 'Light theme Move and Rest are easier to tell apart']  },
   { v: '3.25.0', items: ['Today: the big food suggestion is now a small Your usual row. After 10 am it offers the food you log most at that meal, one tap to add', 'Barcode not found: take a photo of the nutrition table and AI fills in the numbers. The barcode is saved, so the next scan finds it instantly', 'One rule for personal records on every screen, including bodyweight exercises', 'Lifts volume and the CSV export count both sides for per-side exercises', 'Food you delete stays deleted when two phones sync', 'If your login expires, the app keeps working and asks you to sign in again instead of locking you out']  },
   { v: '3.24.0', items: ['Edit the last 7 days: open a day in Insights to change its steps, sleep and weight, or tap Edit food for this day to add, fix or remove food on that day']  },
   { v: '3.23.0', items: ['Size rebalanced: Medium is now 90%, between the old and new size', 'Page titles, the Today day name, card padding and Today rings are smaller. Set numbers and buttons keep their size']  },
@@ -86,6 +87,7 @@ function LSset(k, v) {
 function toast(m) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+  const tb = document.querySelector('.tbar'), nav = document.querySelector('.nav, nav'); t.style.bottom = ((tb ? tb.offsetHeight : 0) + (nav && !tb ? nav.offsetHeight : 0) + 16) + 'px';
   t.textContent = m; t.className = 'show';
   clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, 2600);
 }

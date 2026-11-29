@@ -19,7 +19,7 @@ function dayInfo(k) {
   if (sc.kcal && g.calories > 0) t.push(['Energy', f.kcal > 0 && Math.abs(f.kcal - g.calories) <= 0.1 * g.calories]);
   if (sc.macros) {
     if (g.carbs > 0) t.push(['Carbs', f.c > 0 && Math.abs(f.c - g.carbs) <= 0.1 * g.carbs]);
-    if (g.fat > 0) t.push(['Fat', f.f > 0 && f.f >= fatR(g)[0] && f.f <= fatR(g)[1]]);
+    if (g.fat > 0) t.push(['Fat', f.f > 0 && f.f >= Math.floor(fatR(g)[0] * 0.95) && f.f <= Math.ceil(fatR(g)[1] * 1.05)]);
     if (g.fiber > 0) t.push(['Fiber', metV(f.fi, g.fiber)]);
   }
   return { k, d, f, ss, logged, hit: t.filter(x => x[1]).length, of: t.length, t };
@@ -92,8 +92,8 @@ function weekView() {
   const s0 = i.ss[0], sets = s0 ? doneCount(s0) : 0, tot = s0 ? totalCount(s0) : 0, dl = [];
   if (s0) dl.push(dial('Workout', sets + '/' + tot, 'sets', tot ? sets / tot : 1, true, 'DONE', 'var(--acct)'));
   dl.push(dial('Move', i.d.steps == null ? '-' : i.d.steps.toLocaleString(), 'steps', i.d.steps == null ? 0 : i.d.steps / g.steps, metV(i.d.steps, g.steps), i.d.steps == null ? 'NOT LOGGED' : metV(i.d.steps, g.steps) ? 'MET' : 'SHORT', 'var(--move)'));
-  dl.push(dial('Rest', i.d.sleep == null ? '-' : sleepTxt(i.d.sleep), 'sleep', i.d.sleep == null ? 0 : i.d.sleep / g.sleep, metV(i.d.sleep, g.sleep), i.d.sleep == null ? 'NOT LOGGED' : metV(i.d.sleep, g.sleep) ? 'MET' : 'MISSED BY ' + Math.round((g.sleep - i.d.sleep) * 60) + ' MIN', 'var(--rest)'));
-  dl.push(dial('Protein', i.f.p ? Math.round(i.f.p) + ' g' : '-', 'protein', g.protein > 0 ? i.f.p / g.protein : 0, metV(i.f.p, g.protein), !i.f.p ? 'NOT LOGGED' : metV(i.f.p, g.protein) ? 'MET' : 'MISSED BY ' + Math.round(g.protein - i.f.p) + ' G', 'var(--prot)'));
+  dl.push(dial('Rest', i.d.sleep == null ? '-' : sleepTxt(i.d.sleep), 'sleep', i.d.sleep == null ? 0 : i.d.sleep / g.sleep, metV(i.d.sleep, g.sleep), i.d.sleep == null ? 'NOT LOGGED' : metV(i.d.sleep, g.sleep) ? 'MET' : Math.round((g.sleep - i.d.sleep) * 60) + ' MIN ' + (sel === todayKey() ? 'TO GO' : 'SHORT'), 'var(--rest)'));
+  dl.push(dial('Protein', i.f.p ? Math.round(i.f.p) + ' g' : '-', 'protein', g.protein > 0 ? i.f.p / g.protein : 0, metV(i.f.p, g.protein), !i.f.p ? 'NOT LOGGED' : metV(i.f.p, g.protein) ? 'MET' : Math.round(g.protein - i.f.p) + ' G ' + (sel === todayKey() ? 'TO GO' : 'SHORT'), 'var(--prot)'));
   const vol = s0 ? Math.round(volume(s0)) : null;
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:10px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="wk-nav" data-n="-7" aria-label="Previous week">&lsaquo;</button><b>Week of ${kLong(mon)}</b><button class="mini" style="width:44px;height:44px;flex:none" data-act="wk-nav" data-n="7" aria-label="Next week">&rsaquo;</button></div>
   <div class="wkrow">${days.map(x => `<button class="wkd${x.k === sel ? ' sel' : ''}" data-act="wk-sel" data-k="${x.k}" aria-label="${kLong(x.k)}"><span>${kDate(x.k).toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase()}</span><b>${kDate(x.k).getDate()}</b><span>${x.logged ? scoreTxt(x) || '-' : 'NONE'}</span></button>`).join('')}</div>
@@ -122,7 +122,8 @@ function trendsView() {
   const nw = R === 0 ? 12 : R, mons = [...Array(nw)].map((_, i) => kAdd(mondayOf(tk), -7 * (nw - 1 - i)));
   const vols = mons.map(m => sessions.filter(s => mondayOf(dkey(s.finishedAt)) === m).reduce((a, s) => a + volume(s), 0));
   const lv = vols[vols.length - 1], pv = vols[vols.length - 2];
-  const volTag = lv > 0 && pv > 0 ? (Math.abs(lv - pv) < 0.01 * pv ? 'SAME' : (lv > pv ? 'UP ' : 'DOWN ') + Math.round(Math.abs(lv - pv) / pv * 100) + '%') : lv > 0 ? 'THIS WEEK' : 'NO DATA';
+  const c1 = vols[vols.length - 2], c0 = vols[vols.length - 3];
+  const volTag = c1 > 0 && c0 > 0 ? (Math.abs(c1 - c0) < 0.01 * c0 ? 'LAST WEEK SAME' : 'LAST WEEK ' + (c1 > c0 ? 'UP ' : 'DOWN ') + Math.round(Math.abs(c1 - c0) / c0 * 100) + '%') : lv > 0 ? 'SO FAR' : 'NO DATA';
   const prs = sessions.reduce((a, s) => a + prCount(s), 0);
   const volCard = card('TR', 'var(--acct)', 'TRAINING VOLUME, WEEKLY', Math.round(dw(lv)).toLocaleString(), UW() + ' this week', volTag, miniBars(vols.map(v => v > 0 ? v : null), 'var(--acc)', 330, 64, 0, 'Weekly training volume'), `${sessions.length} workouts logged, ${prs} personal records. A dot is a week with no training.`);
   // exercise progress
@@ -188,15 +189,7 @@ views.day = p => {
   return head + hero + dayEditCard(k) + train + nut + ss + '<button class="btn ghost" data-go="trends">Back to trends</button>';
 };
 
-views.session = p => {
-  const s = sessions.find(x => x.id === p.id);
-  if (!s) return '<div class="card"><h3>Session not found</h3>' + homeBtn + '</div>';
-  return `<h2>${esc(s.name)}</h2><p>Week ${s.week} &middot; ${fd(s.finishedAt)} &middot; ${fdur(s.finishedAt - s.startedAt)} &middot; ${Math.round(dw(volume(s))).toLocaleString()} ${UW()} volume</p>
-  ${s.exercises.map(x => { const ex = { noWeight: x.nw != null ? x.nw : (slot[x.slotId] ? slot[x.slotId].noWeight : isNW(x.name)) }; return `<div class="card"><b>${esc(x.name)}</b><p>${esc(fmtSets(ex, x.sets))}</p>${x.sets.some(t => t.rest) ? `<p><small>Rest: ${x.sets.map(t => t.rest ? fdur(t.rest * 1000) : '-').join(', ')}</small></p>` : ''}</div>`; }).join('')}
-  ${s.note ? `<div class="card"><span class="tag">NOTES</span><p>${esc(s.note)}</p></div>` : ''}
-  <div class="row"><button class="btn" data-act="edit-session" data-id="${s.id}">Edit</button><button class="btn danger" data-act="delete-session" data-id="${s.id}">Delete</button></div>
-  <div style="height:8px"></div><button class="btn ghost" data-go="history">Back to history</button>`;
-};
+views.session = p => views.summary(p);   // old session view retired, the finish sheet shows past workouts too
 
 function chart(points, labels) {
   const W = 320, H = 150, L = 38, R = 10, T = 14, B = 24;

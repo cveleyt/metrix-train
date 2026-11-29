@@ -439,7 +439,8 @@ async function act(a, el) {
     case 'wk-sel': hist.sel = el.dataset.k; render(); break;
     case 'open-day': go('day', { k: el.dataset.k }); break;
     case 'day-nav': { const k = kAdd(view.params.k, +el.dataset.n); if (k <= todayKey()) go('day', { k }, true); break; }
-    case 'open-session': go('session', { id: el.dataset.id }); break;
+    case 'tags-info': showModal(`<div class="m" style="color:var(--acct)">HOW THE TAGS WORK</div><p style="margin:8px 0 12px">MET means you reached your threshold, set in Goals (now ${Math.round(TOL() * 100)}%). Below it, the tag says how much is left. Energy uses a band of plus or minus 10%. Training counts workouts this calendar week, Monday to Sunday. Filled and outline tags carry the meaning, never color alone.</p><button class="btn" data-act="mdl-close">Got it</button>`); break;
+    case 'open-session': go('summary', { id: el.dataset.id }); break;
     case 'edit-session': {
       const s = sessions.find(x => x.id === el.dataset.id); if (!s) break;
       editing = clone(s); editing.exercises.forEach(x => x.sets.forEach(t => { t.done = true; }));

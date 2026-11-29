@@ -81,15 +81,18 @@ function gaugeData() {
 function todaySentence(gs) {
   const have = gs.filter(x => x.v != null);
   if (!gs.length) return 'Set your targets in Me to see how today is going.';
-  if (!have.length) return 'Nothing logged yet today. Start with your first meal or your steps.';
-  const open = gs.filter(x => x.pct < TOL() - 1e-9 && x.id !== 'rest' && x.id !== 'kcal');
+  const hr = new Date().getHours(), td = daily[todayKey()] || {}, wts = Object.keys(daily).some(k => daily[k] && daily[k].weight > 0);
+  if (hr < 11 && wts && !(td.weight > 0)) return 'Morning. Log your weigh-in first.';
+  if (!have.length) return hr < 18 ? 'Nothing logged yet today. Start with your first meal.' : 'Nothing logged yet today. Add your meals and steps.';
+  const open = gs.filter(x => x.pct < TOL() - 1e-9 && x.id !== 'rest' && x.id !== 'kcal' && !(x.id === 'move' && x.v == null && hr < 18));
   if (!open.length) return gs.every(x => x.pct >= TOL() - 1e-9 || x.v == null) ? 'Every target you have logged today is met at ' + Math.round(TOL() * 100) + '%.' : 'Protein and steps are on target today.';
   const w = open.sort((a, b) => a.pct - b.pct)[0];
   if (w.v == null) return (w.lab === 'Move' ? 'Steps are' : w.lab + ' is') + ' not logged yet today.';
   { const gl = Math.round(w.v + w.gap), u = w.say === 'protein' ? ' g' : ''; return (w.lab === 'Move' ? 'Steps are' : w.lab + ' is') + ' the gap: ' + Math.round(w.v).toLocaleString() + ' of ' + gl.toLocaleString() + u + ', ' + Math.round(w.gap).toLocaleString() + u + ' to go.'; }
 }
-function solidRing(p, col, txt, sz = 66, w = 8) {
+function solidRing(p, col, txt, sz = 66, w = 8, empty) {
   const r = (sz - w) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, p));
+  if (empty) return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="2" stroke-dasharray="4 5" style="stroke:var(--dim)"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" style="fill:var(--dim);font-size:15px;font-weight:700">${txt}</text></svg>`;
   return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" style="stroke:color-mix(in srgb, ${col} 22%, transparent)"/>${f > 0 ? `<circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" style="stroke:${col}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/>` : ''}<text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" style="fill:var(--ink)" font-size="16" font-weight="700" font-family="inherit">${esc(txt)}</text></svg>`;
 }
 function todayGauges() {
@@ -98,7 +101,7 @@ function todayGauges() {
     const emp = x.v == null, big = emp ? '-' : x.big, sub = emp ? x.tgt + (x.id === 'move' ? ' steps' : x.id === 'prot' ? ' g' : x.id === 'kcal' ? ' kcal' : '') : x.sub.replace(/^of /, '').replace(/ today$| last night$/, '');
     const st = emp ? 'not logged' : x.id === 'kcal' ? (x.pct < 0.9 ? 'low' : x.pct > 1.1 ? 'high' : 'in band') : metV(x.v, x.id === 'prot' ? settings.goals.protein : x.id === 'move' ? settings.goals.steps : settings.goals.sleep) ? 'met at ' + Math.round(TOL() * 100) + '%' : 'to go';
     const lab = x.lab + ', ' + (emp ? 'not logged, goal ' + x.tgt : x.big + ', ' + x.sub + ', ' + st);
-    return `<button class="gc" data-act="ring-info" data-t="${esc(lab)}" aria-label="${esc(lab)}">${solidRing(emp ? 0 : Math.min(1, x.pct), x.col, big)}<div style="font-size:12px;font-weight:700;margin-top:6px">${x.lab}</div><div class="gs">${esc(sub)}</div></button>`;
+    return `<button class="gc" data-act="ring-info" data-t="${esc(lab)}" aria-label="${esc(lab)}">${solidRing(emp ? 0 : Math.min(1, x.pct), x.col, big, undefined, undefined, emp)}<div style="font-size:12px;font-weight:700;margin-top:6px">${x.lab}</div><div class="gs">${esc(sub)}</div></button>`;
   }).join('');
   return `<p class="sent" id="tsent">${esc(todaySentence(gs))}</p><div class="gg">${cells}</div>`;
 }
@@ -226,7 +229,6 @@ views.home = () => {
   const [nl, na] = nextStep();
   return `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 01 TODAY</span><span>${esc(date)}</span></div>
   <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div>${greetBlock()}</div><div class="row" style="gap:8px;flex-wrap:nowrap">
-  <button class="ibtn" data-act="theme-flip" aria-label="${light ? 'Switch to dark theme' : 'Switch to light theme'}">${light ? SVG_MOON : SVG_SUN}</button>
   <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:17px">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div></div>
   ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:14px;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${tapeBlock()}${deloadCard()}
   <div class="dl"><b></b><span class="m">TODAY SO FAR</span><b></b></div><div id="tg">${todayGauges()}</div>
@@ -261,7 +263,7 @@ function homeAct(a, el) {
     case 'start': tapeSel = null; return false;
     case 'qa-open': quickAdd(); return true;
     case 'qa-food': closeModal(); go('fuel'); setTimeout(() => { const i = $('#fd-name'); if (i) i.focus(); }, 80); return true;
-    case 'qa-log': closeModal(); go('home'); setTimeout(() => { const c = $('#logcard'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = document.querySelector('#logcard input'); if (i) i.focus({ preventScroll: true }); }, 80); return true;
+    case 'qa-log': closeModal(); go('home'); setTimeout(() => { const c = $('#logcard'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = document.querySelector('#logcard input[data-f=weight]') || document.querySelector('#logcard input'); if (i) i.focus({ preventScroll: true }); }, 80); return true;
     case 'qa-ci': closeModal(); ciModal(); return true;
     case 'qa-daily': closeModal(); dailyOpen = true; go('home'); render(); return true;
     case 'qa-start': closeModal(); act('start', el); return true;
@@ -311,13 +313,12 @@ function pbar(v, goal, col, h) {
 function leftTxt(v, goal, unit) {
   if (!(goal > 0)) return 'No goal set';
   const r = goal - v, u = unit ? ' ' + unit : '';
-  if (v > goal * 1.1) return 'Over by ' + Math.round(v - goal).toLocaleString() + u;
-  if (r <= 0) return 'Goal reached';
+  if (r <= 0) return 'Met' + (v - goal >= 1 ? ', ' + Math.round(v - goal).toLocaleString() + u + ' above' : '');
   return Math.round(r).toLocaleString() + u + ' to go' + (metV(v, goal) ? ', met' : '');
 }
 function fatTile(t, g) {
   const [lo, hi] = fatR(g), v = Math.round(t.f), mx = Math.max(hi * 1.25, v * 1.05, 1), pos = x => (x / mx * 100).toFixed(1) + '%';
-  const st = v === 0 ? 'NOT LOGGED' : v < lo ? 'LOW, ' + (lo - v) + ' TO GO' : v > hi ? 'HIGH, ' + (v - hi) + ' OVER' : 'IN RANGE';
+  const st = v === 0 ? 'NOT LOGGED' : v < Math.floor(lo * 0.95) ? 'LOW, ' + (lo - v) + ' TO GO' : v > Math.ceil(hi * 1.05) ? 'HIGH, ' + (v - hi) + ' OVER' : 'IN RANGE';
   return `<div style="background:var(--g2);border-radius:14px;padding:12px 10px;min-width:0" role="img" aria-label="Fat ${v} grams, range ${lo} to ${hi}, ${st.toLowerCase()}"><div class="mono dim" style="font-size:10px;letter-spacing:.5px">FAT</div><div style="font-size:22px;font-weight:700;margin-top:4px;letter-spacing:-.02em">${v}<span class="dim" style="font-size:12px;font-weight:500"> g</span></div><div class="dim" style="font-size:11.5px">${lo} to ${hi} g</div><div style="position:relative;height:6px;border-radius:99px;background:var(--g3);margin:8px 0 7px"><i style="position:absolute;left:${pos(lo)};width:${((hi - lo) / mx * 100).toFixed(1)}%;top:-2px;bottom:-2px;border:1.5px solid var(--dim);border-radius:5px"></i><i style="position:absolute;left:0;top:0;bottom:0;width:${pos(Math.min(v, mx))};background:var(--fat);border-radius:99px"></i></div>${otag(st, st === 'IN RANGE')}</div>`;
 }
 function fuelStatus(t, g) {
@@ -331,7 +332,7 @@ function fuelStatus(t, g) {
   }
   else say = Math.round(t.kcal).toLocaleString() + ' kcal logged today.';
   const hero = `<div role="img" aria-label="Protein ${Math.round(t.p)} grams${g.protein > 0 ? ' of ' + g.protein + ', ' + leftTxt(t.p, g.protein, 'g') : ''}"><div class="mono dim" style="font-size:11px;letter-spacing:.6px">PROTEIN, TODAY</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span style="font-size:48px;font-weight:700;letter-spacing:-.03em;line-height:1">${Math.round(t.p)}</span><span class="dim" style="font-size:15px">${g.protein > 0 ? 'of ' + g.protein + ' g' : 'g'}</span></div>${g.protein > 0 ? `<div style="margin:10px 0 6px">${pbar(t.p, g.protein, 'var(--prot)', 16)}</div>` : ''}<div class="row" style="align-items:center;flex-wrap:nowrap"><span style="font-size:14px;font-weight:600">${esc(leftTxt(t.p, g.protein, 'g').replace(', met', ''))}</span>${metV(t.p, g.protein) ? otag('MET AT ' + Math.round(TOL() * 100) + '%', true) : ''}</div></div>`;
-  const en = `<div class="kc" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)" role="img" aria-label="Energy ${Math.round(t.kcal)} kilocalories${g.calories > 0 ? ' of ' + g.calories : ''}"><div class="row" style="align-items:baseline;flex-wrap:nowrap"><span style="font-weight:600">Energy</span><span><b style="font-size:17px">${Math.round(t.kcal).toLocaleString()}</b><span class="dim" style="font-size:13px">${g.calories > 0 ? ' / ' + g.calories.toLocaleString() : ''} kcal</span></span></div>${g.calories > 0 ? `<div style="margin:7px 0 4px">${pbar(t.kcal, g.calories, 'var(--acct)', 10)}</div>` : ''}<div class="row" style="align-items:center;flex-wrap:nowrap"><span class="dim" style="font-size:12.5px">${g.calories > 0 ? 'Band ' + Math.round(g.calories * 0.9).toLocaleString() + ' to ' + Math.round(g.calories * 1.1).toLocaleString() : ''}</span>${g.calories > 0 && t.kcal > 0 ? otag(t.kcal < g.calories * 0.9 ? 'LOW' : t.kcal > g.calories * 1.1 ? 'HIGH' : 'MET', t.kcal >= g.calories * 0.9 && t.kcal <= g.calories * 1.1) : ''}</div></div>`;
+  const en = `<div class="kc" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)" role="img" aria-label="Energy ${Math.round(t.kcal)} kilocalories${g.calories > 0 ? ' of ' + g.calories : ''}"><div class="row" style="align-items:baseline;flex-wrap:nowrap"><span style="font-weight:600">Energy</span><span><b style="font-size:17px">${Math.round(t.kcal).toLocaleString()}</b><span class="dim" style="font-size:13px">${g.calories > 0 ? ' / ' + g.calories.toLocaleString() : ''} kcal</span></span></div>${g.calories > 0 ? `<div style="margin:7px 0 4px">${pbar(t.kcal, g.calories, 'var(--kcal)', 10)}</div>` : ''}<div class="row" style="align-items:center;flex-wrap:nowrap"><span class="dim" style="font-size:12.5px">${g.calories > 0 ? 'Band ' + Math.round(g.calories * 0.9).toLocaleString() + ' to ' + Math.round(g.calories * 1.1).toLocaleString() : ''}</span>${g.calories > 0 && t.kcal > 0 ? otag(t.kcal < g.calories * 0.9 ? 'LOW' : t.kcal > g.calories * 1.1 ? 'HIGH' : 'MET', t.kcal >= g.calories * 0.9 && t.kcal <= g.calories * 1.1) : ''}</div></div>`;
   const tiles = MAC.slice(1).map(([kk, l, gk, col]) => gk === 'fat' && g.fat > 0 ? fatTile(t, g) : `<div style="background:var(--g2);border-radius:14px;padding:12px 10px;min-width:0" role="img" aria-label="${l} ${Math.round(t[kk])} grams${g[gk] > 0 ? ' of ' + g[gk] + ', ' + leftTxt(t[kk], g[gk], 'g') : ''}"><div class="mono dim" style="font-size:10px;letter-spacing:.5px">${l.toUpperCase()}</div><div style="font-size:22px;font-weight:700;margin-top:4px;letter-spacing:-.02em">${Math.round(t[kk])}<span class="dim" style="font-size:12px;font-weight:500"> g</span></div><div class="dim" style="font-size:11.5px">${g[gk] > 0 ? 'of ' + g[gk] + ' g' : 'no goal'}</div>${g[gk] > 0 ? `<div style="margin:8px 0 5px">${pbar(t[kk], g[gk], col, 6)}</div>` : '<div style="height:19px"></div>'}<div style="font-size:11.5px;font-weight:600">${esc(g[gk] > 0 ? leftTxt(t[kk], g[gk], '').trim() : '')}</div></div>`).join('');
   return `${head}<p class="sent" style="margin-bottom:10px">${esc(say)}</p><div class="card">${hero}${en}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${tiles}</div></div>`;
 }
@@ -344,7 +345,7 @@ function foodEdit(id) {
   <label>Name<input id="ef-name" type="text" autocomplete="off" value="${esc(e.name || '')}"></label>
   <div class="m" style="margin:4px 0 6px">MEAL</div><div class="row" style="gap:6px;margin-bottom:12px">${MEALS.map(([mk, ml]) => `<button class="mini${mk === efMeal ? ' on' : ''}" data-act="ef-meal" data-v="${mk}" aria-pressed="${mk === efMeal}">${ml}</button>`).join('')}</div>
   <div class="five">${n('kcal', 'Kcal')}${n('p', 'Prot')}${n('c', 'Carb')}${n('f', 'Fat')}${n('fi', 'Fiber')}</div>
-  <div class="mrow" style="margin-top:14px"><button class="btn ghost" data-act="food-rm" data-id="${esc(id)}" style="border-color:var(--warn);color:var(--warn)">Remove meal</button><button class="btn" data-act="food-save" data-id="${esc(id)}">Save</button></div>`);
+  <div class="mrow" style="margin-top:14px"><button class="btn ghost" data-act="food-rm" data-id="${esc(id)}" style="border-color:var(--dtx);color:var(--dtx)">Remove meal</button><button class="btn" data-act="food-save" data-id="${esc(id)}">Save</button></div>`);
 }
 function fuelWeek() {
   const g = settings.goals; if (!(g.protein > 0)) return '';
@@ -362,7 +363,7 @@ views.fuel = () => {
   const energy = g.calories > 0
     ? `<div style="display:flex;align-items:center;gap:18px;margin-top:10px">${tickRing(150, t.kcal / g.calories, 'var(--carb)', `<div class="n" style="font-size:36px">${Math.round(t.kcal).toLocaleString()}</div><div class="m">KCAL</div>`, 60, 3, 12)}<div style="flex:1"><div class="m">${g.calories - t.kcal >= 0 ? 'REMAINING' : 'OVER BY'}</div><div class="n" style="font-size:40px;margin:4px 0 8px">${Math.abs(Math.round(g.calories - t.kcal)).toLocaleString()}</div><span class="t" style="color:var(--carb)">${Math.round(t.kcal / g.calories * 100)}% OF GOAL</span></div></div>`
     : `<div class="n" style="font-size:56px;margin:8px 0 4px">${Math.round(t.kcal).toLocaleString()} <span style="font-size:18px;color:var(--dim)">kcal</span></div><small>Set an energy goal in Me, Goals and targets, to see a ring here.</small>`;
-  return `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 03 FUEL</span><span>${esc(date)}</span></div><div class="row" style="justify-content:space-between"><div><div class="m">${esc(date)}</div><h2 style="margin:4px 0 0;font-size:52px">Fuel</h2></div><span class="t" style="color:var(--dim)">${list.length} ${list.length === 1 ? 'ENTRY' : 'ENTRIES'}</span></div>
+  return `<div class="tblk"><span>MX / TRAIN</span><span>SHEET 03 FUEL</span><span>${esc(date)}</span></div><div class="row" style="justify-content:space-between"><div><h2 style="margin:4px 0 0">Fuel</h2></div><span class="t" style="color:var(--dim)">${list.length} ${list.length === 1 ? 'ENTRY' : 'ENTRIES'}</span></div>
   <div class="p"></div>
   ${past ? `<div class="card" style="border-color:var(--acct);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div><span class="m" style="margin:0">EDITING A PAST DAY</span><div style="font-weight:700;margin-top:2px">${esc(date)}</div></div><button class="mini" style="min-height:44px" data-act="fuel-today">Back to today</button></div>` : fuelStatus(t, g)}
   <div class="card foodbox2" style="margin-top:12px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="font-size:20px;font-weight:700">Add food</span><span class="t" style="color:var(--move)">${settings.ai && settings.ai.key ? 'AI READY' : 'NO AI KEY'}</span></div>
@@ -379,9 +380,9 @@ views.fuel = () => {
   <button class="btn" data-act="food-add" style="margin-top:12px">${past ? 'Add to ' + esc(date) : 'Add to today'}</button></div>
   <div class="dl"><b></b><span class="m">${past ? esc(date) : 'TODAY'} BY MEAL</span><b></b></div>${MEALS.map(([mk, ml]) => {
     const es = list.filter(e => mealOf(e) === mk).sort((x, y) => x.t - y.t);
-    if (!es.length) return `<div class="card" style="padding:12px 16px;margin-top:10px"><div class="row" style="justify-content:space-between"><span class="m">${ml.toUpperCase()}</span><span class="t" style="color:var(--dim)">EMPTY</span></div></div>`;
+    if (!es.length) return '';
     const kc = es.reduce((a, e) => a + (e.kcal || 0), 0);
     return `<div class="card" style="padding:12px 16px 4px;margin-top:10px"><div class="row" style="justify-content:space-between"><span class="m">${ml.toUpperCase()}</span><span class="n kc" style="font-size:20px">${Math.round(kc)}<span style="font-size:11px;color:var(--dim)"> kcal</span></span></div>${es.map(e => `<button class="frow" data-act="food-edit" data-id="${e.id}" aria-label="Edit ${esc(e.name || 'entry')}" style="width:100%;text-align:left;background:none"><div style="min-width:0"><div class="fname">${esc(e.name || 'Food')}</div><small><span style="color:var(--prot)">P ${r1(e.p || 0)}</span> &nbsp;<span style="color:var(--carb)">C ${r1(e.c || 0)}</span> &nbsp;<span style="color:var(--fat)">F ${r1(e.f || 0)}</span> &nbsp;<span style="color:var(--fib)">Fi ${r1(e.fi || 0)}</span></small></div><span class="dim" style="font-size:20px;flex:none" aria-hidden="true">&rsaquo;</span></button>`).join('')}</div>`;
-  }).join('')}${fuelWeek()}`;
+  }).join('')}${(em => em.length ? `<p class="dim" style="font-size:14px;margin:12px 4px 0">Nothing logged yet: ${esc(em.join(', '))}.</p>` : '')(MEALS.filter(([mk]) => !list.some(e => mealOf(e) === mk)).map(([, ml]) => ml))}${fuelWeek()}`;
 };
 

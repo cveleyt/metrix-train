@@ -214,6 +214,6 @@ views.summary = p => {
   <div class="mchips" role="group" aria-label="Note type" style="margin-top:8px">${FB_TAGS.map(g => `<button type="button" class="ntg${saved && (saved.tags || []).includes(g) ? ' on' : ''}" data-act="nt-tag" aria-pressed="${!!(saved && (saved.tags || []).includes(g))}">${g}</button>`).join('')}</div>
   <small class="dim" style="display:block;margin-top:8px">Saved when you tap Done. Leave it empty to skip.</small></div>
   <div class="card"><span class="m">NEXT WORKOUT</span><h3 style="margin:4px 0 0">${esc(nd.name)}, week ${n.week}</h3></div>
-  <div class="row" style="position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(transparent,var(--bg) 30%);flex-wrap:nowrap;gap:8px"><button class="btn ghost" style="flex:1" data-act="edit-session" data-id="${esc(s.id)}">Edit</button><button class="btn" style="flex:1.6" data-act="summary-done" data-id="${esc(s.id)}">Done</button></div>`;
+  <div class="row" style="position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(transparent,var(--bg) 30%);flex-wrap:nowrap;gap:8px"><button class="btn ghost" style="flex:1" data-act="edit-session" data-id="${esc(s.id)}">Edit</button><button class="btn" style="flex:1.6" data-act="summary-done" data-id="${esc(s.id)}">Done</button></div><button class="mini" style="display:block;margin:0 auto 20px;min-height:44px;background:none;border:0;color:var(--dtx)" data-act="delete-session" data-id="${esc(s.id)}">Delete this workout</button>`;
 };
 

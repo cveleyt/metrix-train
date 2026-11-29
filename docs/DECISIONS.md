@@ -67,3 +67,4 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.23.0 | Default zoom 0.9 (Small 0.82, Large 1.0, migrated), h2 28 px, Today day name 32 px, card padding 14, rings 66 px | User found 1.0 too big; middle ground plus targeted tightening |
 | 3.24.0 | Past-day editing (7 days): dayEditCard in day view (daily-in with data-k), Fuel works for any day via view.params.k (fuelK), entries on past days timed to that day | Audit item and user request |
 | 3.25.0 | Phase 1 close: usual-meal row (approved option A), barcode label read with Gemini plus bc link on myfoods, beats()/bestSet(before)/isPR single PR rule, loadOf in Lifts vol and CSV per_side/total_load, food tombstones (fooddel kv) in sync merge, expired refresh keeps local data with Sign in again | Audit leftovers and approved designs |
+| 3.26.0 | Rethink quick wins (Sheet J, 16 items) plus day view TO GO/SHORT wording | Rethink sheet set 02, samples S1-S6 approved |
