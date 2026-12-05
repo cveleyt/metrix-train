@@ -1,0 +1,45 @@
+# MetriX Train
+
+Personal gym and nutrition PWA for Android Chrome. Owner and only tester: Elie.
+Live: https://cveleyt.github.io/metrix-train/ (GitHub Pages, branch main, root).
+Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
+
+## Owner rules (always)
+- Never use em dashes, in app text, code comments, commits or replies.
+- Status is shown with text tags (MET, LOW, NEW BEST), never color alone. Avoid telling items apart by red versus green.
+- Dark mode first. Light mode must still pass.
+- One-tap set logging stays. Do not add steps to logging a set.
+- Show a sample (drawing or mockup) and get approval before changing the live app's design. Bug fixes from screenshots ship right away.
+- Feature ideas from the owner: analyze them briefly first (critic, reverse engineer, expert, opportunity, system, strategy), then advise. Short and candid.
+- Keep replies short. Do not tell him to wait before updating after a push.
+- Each user enters their own Gemini key on their own phone. Keys never go in chat, repo or database.
+
+## How the code works
+- Vanilla JS, no build step, no framework. Classic scripts sharing one global scope, loaded by `index.html` with `?v=<VERSION>` in this order:
+  program.js, users.js, sync.js, js-core.js, js-shell.js, js-today.js, js-workout.js, js-history.js, js-me.js, js-extras.js, js-notes.js, js-daily.js, js-usage.js, js-program.js, js-actions.js, js-boot.js.
+- `js-core.js`: `VERSION`, `CHANGELOG` (newest first, shown as "what's new"), storage, `go(view)`, theme and size, `sideConv`, `prevFor`, `suggest`, `reloadData` (called by sync after a pull).
+- Views live in `views.<name>`: home (Today), train, fuel, trends (Progress), me, goals, prog, datasync, summary, exsheet, day.
+- Clicks: any `[data-act]` element goes to `act(a, el)` in `js-actions.js` (homeAct in js-today.js and dailyAct in js-daily.js get first look). Inputs use the change listener; text fields use the input listener.
+- CSS is all inside `index.html`. Sizes in rem; anything at or under 13px uses `max(12px, Xrem)`. No CSS zoom. Root font size comes from `settings.scale` (0.82, 0.9, 1 = Small, Medium, Large = 14, 15, 16 px).
+- Color tokens: `--acc`, `--accf` (filled buttons, white text), `--kcal`, `--prot`, `--move`, `--rest`, macros mono (`--carb`, `--fat`, `--fib`), `--dtx` danger.
+- Data in localStorage with prefix `mx.` (or the user prefix in `mx.pfx`): settings, daily, food, sessions, myfoods, notes, feedback, fooddel (food tombstones).
+- PR rule: one function, `beats` / `bestSet` / `isPR` in js-workout.js. Weights can be per side or total; always compare through `sideConv`.
+
+## Ship a change
+Use `/ship` (see `.claude/commands/ship.md`), which runs `tools/ship.sh`.
+Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, update every `?v=` in index.html, bump the cache name `mx-train-vNN` in sw.js, pass `node --check` on all js, and add a row to `docs/DECISIONS.md`.
+
+## Test before shipping
+1. `python3 -m http.server 8123` in the repo root.
+2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
+3. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
+4. A fix is only confirmed after the owner tries it on his phone. Say so.
+
+## Docs
+- `docs/DECISIONS.md`: every feature and its verdict (KEPT, CHANGED, DROPPED, PARKED, ON HOLD).
+- `docs/NEXT_UPDATE.md`: items held for the next UI update.
+
+## Roadmap
+Phase 2 now: one week of real use, bug fixes from screenshots.
+Phase 3 testers: onboarding and program templates, edit workout on new components, modals to bottom sheets, weekly report share, Sentry, own domain, 3 testers.
+Phase 4 nutrition lite. Phase 5 intelligence (after about 6 weeks of data). Phase 6 rebuild decision. Phase 7 Android APK (Capacitor, Health Connect, lock-screen rest alarm).
