@@ -1,6 +1,8 @@
 /* MetriX Train: Today and Fuel screens. Classic script, shares one global scope with the other app files. Load order matters. */
 'use strict';
 /* ---------- today ---------- */
+/* Avatar on every root page, opens Me. */
+const avBtn = () => `<button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button>`;
 function tilesHTML() {
   const g = settings.goals, ds = lastDays(7), t = daily[todayKey()] || {};
   const tile = (ic, col, lab, big, unit, sub, tag, chart) => `<div class="card" style="padding:14px;margin:0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="ic" style="background:color-mix(in srgb,${col} 18%,transparent);color:${col}">${ic}</span><span class="t" style="color:${col}">${tag}</span></div>
@@ -93,7 +95,7 @@ function todaySentence(gs) {
 function solidRing(p, col, txt, sz = 72, w = 8, empty) {
   const r = (sz - w) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, p));
   if (empty) return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="2" stroke-dasharray="4 5" style="stroke:var(--dim)"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" style="fill:var(--dim);font-size:0.9375rem;font-weight:700">${txt}</text></svg>`;
-  return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" style="stroke:color-mix(in srgb, ${col} 22%, transparent)"/>${f > 0 ? `<circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" style="stroke:${col}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/>` : ''}<text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" style="fill:var(--ink)" font-size="16" font-weight="700" font-family="inherit">${esc(txt)}</text></svg>`;
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" style="stroke:var(--g3)"/>${f > 0 ? `<circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" style="stroke:${col}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/>` : ''}<text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" style="fill:var(--ink)" font-size="16" font-weight="800" font-family="inherit">${esc(txt)}</text></svg>`;
 }
 function todayGauges() {
   const gs = gaugeData();
@@ -143,8 +145,7 @@ function bodyStrip() {
   const tk = todayKey(), pts = [];
   for (let n = -27; n <= 0; n++) { const k = kAdd(tk, n), d = daily[k]; if (d && d.weight > 0) pts.push([n, d.weight]); }
   const goal = settings.goals.weight > 0 ? settings.goals.weight : 0;
-  const head = '<div class="dl"><b></b><span class="m">BODY</span><b></b></div>';
-  if (!pts.length) return `${head}<div class="card"><span class="m">BODY, 7-DAY AVERAGE</span><p style="margin:8px 0 0">Your weight trend appears here after a few weigh-ins. Tap Weigh-in above.</p></div>`;
+  if (!pts.length) return `<div class="card" style="margin-top:12px"><span class="m">BODY, 7-DAY AVERAGE</span><p style="margin:8px 0 0">Your weight trend appears here after a few weigh-ins. Tap Weigh-in above.</p></div>`;
   const avg = (a, b) => { const w = pts.filter(p => p[0] > a && p[0] <= b); return w.length ? w.reduce((s, p) => s + p[1], 0) / w.length : null; };
   const now = avg(-7, 0), prev = avg(-14, -7), rate = now != null && prev != null ? now - prev : null;
   const rtag = rate == null ? 'NEED 2 WEEKS' : Math.abs(rate) < 0.05 ? 'FLAT' : (rate < 0 ? 'DOWN ' : 'UP ') + r1(Math.abs(dw(rate))) + ' ' + UW().toUpperCase() + ' / WK';
@@ -158,8 +159,8 @@ function bodyStrip() {
     const gy = goal ? Y(goal) : 0;
     chart = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:10px" role="img" aria-label="Weight trend, last 4 weeks">${goal ? `<defs><pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.4" height="6" style="fill:var(--dim)"/></pattern></defs><rect x="0" y="${(gy - 6).toFixed(1)}" width="${W}" height="12" fill="url(#hz)" opacity=".45"/><line x1="0" y1="${gy.toFixed(1)}" x2="${W}" y2="${gy.toFixed(1)}" style="stroke:var(--dim)" stroke-dasharray="4 4"/><text x="${W - 2}" y="${Math.max(10, gy - 8).toFixed(1)}" text-anchor="end" style="fill:var(--dim);font:600 11px var(--mono)">GOAL ${esc(String(r1(dw(goal))))}</text>` : ''}${pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="1.8" style="fill:var(--dim)"/>`).join('')}<polyline points="${ma.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" style="stroke:var(--acct)" stroke-width="2.5"/></svg>`;
   }
-  return `${head}<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="m" style="margin:0">BODY, 7-DAY AVERAGE</span><span class="otg">${rtag}</span></div>
-  <div class="row" style="align-items:flex-end;margin-top:8px;flex-wrap:nowrap"><span class="n" style="font-size:2.25rem;line-height:1">${r1(dw(now != null ? now : pts[pts.length - 1][1]))} <small class="dim" style="font-size:0.9375rem;font-weight:500">${UW()}</small></span>${goal ? `<span class="dim" style="font-size:0.8125rem;text-align:right">Goal ${esc(String(r1(dw(goal))))} ${UW()}${eta ? '<br>' + eta : ''}</span>` : ''}</div>${chart}</div>`;
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="m" style="margin:0">BODY, 7-DAY AVERAGE</span><span class="otg">${rtag}</span></div>
+  <div class="row" style="align-items:flex-end;justify-content:space-between;margin-top:8px;flex-wrap:nowrap"><span class="n" style="font-size:2.25rem;line-height:1">${r1(dw(now != null ? now : pts[pts.length - 1][1]))} <small class="dim" style="font-size:0.9375rem;font-weight:500">${UW()}</small></span>${goal ? `<span class="dim" style="font-size:max(12px,0.8125rem);text-align:right">Goal ${esc(String(r1(dw(goal))))} ${UW()}${eta ? '<br>' + eta : ''}</span>` : ''}</div>${chart}</div>`;
 }
 function dailyChips() {
   const d = dayD(todayKey()), l = suppList(), tk = d.supp || {}, c = d.ci ? CI.filter(([f]) => d.ci[f]).length : 0;
@@ -174,10 +175,10 @@ function nextStep() {
 }
 function ghostRow(e) {
   const pv = prevFor(e), sg = suggest(e, pv), rng = e.lo === e.hi ? e.lo : e.lo + '-' + e.hi;
-  let last = 'FIRST TIME', right = '<span class="gtry"></span>';
+  let last = 'First time', right = '<span class="gtry"></span>';
   if (pv) {
     const top = pv.sets.reduce((b, t) => (t.w > b.w || (t.w === b.w && t.r > b.r)) ? t : b, pv.sets[0]);
-    last = 'LAST TIME ' + (e.noWeight ? top.r + ' REPS' : r1(dw(top.w)) + ' x ' + top.r + ' ' + UW().toUpperCase());
+    last = 'Last ' + (e.noWeight ? top.r + ' reps' : r1(dw(top.w)) + ' \u00d7 ' + top.r + (exOpt(e.name).ps ? ' each side' : ' ' + UW()));
     const tw = sg.apply || top.w;
     if (!e.noWeight) right = `<span class="gtry">TRY<br><b>${r1(dw(tw))}</b></span>`;
   }
@@ -246,14 +247,14 @@ function deloadLine() {
 }
 function logTiles() {
   const t = daily[todayKey()] || {};
-  const tile = (f, lab, val, sub) => `<button class="lt" data-act="log-tile" data-f="${f}"><span class="m">${lab}</span><b>${val}</b><span class="${val === '-' ? 'tag dash' : 'dim sm'}">${sub}</span></button>`;
-  return `<div class="dl"><b></b><span class="m">LOG</span><b></b></div><div class="lts" id="logcard">${tile('weight', 'WEIGH-IN', t.weight > 0 ? r1(dw(t.weight)) + ' ' + UW() : '-', t.weight > 0 ? 'Tap to edit' : 'NOT LOGGED')}${tile('steps', 'STEPS', t.steps != null ? Number(t.steps).toLocaleString() : '-', t.steps != null ? 'Tap to edit' : 'NOT LOGGED')}${tile('sleep', 'SLEEP', t.sleep != null ? sleepTxt(t.sleep) : '-', t.sleep != null ? 'Tap to edit' : 'NOT LOGGED')}</div>`;
+  const tile = (f, lab, val, sub) => `<button class="lt" data-act="log-tile" data-f="${f}"><span class="m">${lab}</span><b>${val}</b><span class="${val === '-' ? 'tag dash' : sub === 'LOGGED' ? 'tag fill' : 'dim sm'}">${sub}</span></button>`;
+  return `<div class="dl"><b></b><span class="m">LOG</span><b></b></div><div class="lts" id="logcard">${tile('weight', 'WEIGH-IN', t.weight > 0 ? r1(dw(t.weight)) + ' ' + UW() : '-', t.weight > 0 ? 'LOGGED' : 'NOT LOGGED')}${tile('steps', 'STEPS', t.steps != null ? Number(t.steps).toLocaleString() : '-', t.steps != null ? 'Tap to edit' : 'NOT LOGGED')}${tile('sleep', 'SLEEP', t.sleep != null ? sleepTxt(t.sleep) : '-', t.sleep != null ? (t.bed ? 'Bed ' + esc(t.bed) : 'Tap to edit') : 'NOT LOGGED')}</div>`;
 }
 views.home = () => {
   const dt = new Date(), wd = dt.toLocaleDateString(undefined, { weekday: 'long' }), dm = dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   let wk = ''; try { const n = nextWorkout(); wk = 'Week ' + Math.min(n.week, P.weeks) + ' of ' + P.weeks; } catch (e) {}
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div><h2 style="margin:0">${esc(wd)}</h2><div class="dim" style="margin-top:4px">${esc(dm)}${wk ? ' &middot; ' + wk : ''}</div></div>
-  <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
+  ${avBtn()}</div>
   ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:0.875rem;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${(h => { const dl = deloadLine(); if (!dl) return h; const k = h.indexOf('<button class="btn"'); return k > 0 ? h.slice(0, k) + dl + h.slice(k) : h + dl; })(tapeBlock())}
   <div class="dl"><b></b><span class="m">TODAY, ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><b></b></div><div id="tg">${todayGauges()}</div>
   ${nextUpCard()}${logTiles()}${bodyStrip()}${dailyChips()}${coachNoteCard()}`;
@@ -283,6 +284,7 @@ function homeAct(a, el) {
     case 'food-rm': { const k = fuelK(); markFoodDel(el.dataset.id); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id); if (!food[k].length) delete food[k]; saveFood(); closeModal(); toast('Entry removed'); render(); return true; }
     case 'fd-quick': revealNums(); setTimeout(() => { const i = $('#fd-kcal'); if (i) i.focus(); }, 50); return true;
     case 'fd-nums': case 'fd-mealtog': { const box = $(a === 'fd-nums' ? '#fd-numbers' : '#fd-mealbox'); if (box) { box.hidden = !box.hidden; el.setAttribute('aria-expanded', !box.hidden); el.innerHTML = el.innerHTML.replace(/[\u25BE\u25B4]|&#9662;|&#9652;/, box.hidden ? '\u25BE' : '\u25B4'); } return true; }
+    case 'train-more': trainAll = !trainAll; render(); return true;
     case 'sess-toggle': sessOpen = !sessOpen; render(); return true;
     case 'start-day': if (active && !confirm('You have a workout in progress. Replace it?')) return true; startSession({ week: nextWorkout().week, dayKey: el.dataset.k }); tapeSel = null; return true;
     case 'start': tapeSel = null; return false;
@@ -302,7 +304,9 @@ function recentList() {
   const l = sortedDesc().slice(0, 3); if (!l.length) return '<p>No workouts logged yet. Your first one sets the baseline.</p>';
   return l.map(s => `<button class="card rcw" data-act="view-sum" data-id="${esc(s.id)}"><div><b>${esc(s.name)}</b><br><small class="dim">${esc(fd(s.finishedAt))} &middot; ${doneCount(s)} sets, ${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</small></div><span class="dim">&rsaquo;</span></button>`).join('');
 }
-let trainSeg = 'plan', trainSel = null;
+let trainSeg = 'plan', trainSel = null, trainAll = false;
+/* "Mon 23" inside this calendar week, the full date before it, so an old week never reads as this one. */
+const fdWk = t => mondayOf(dkey(t)) === mondayOf(todayKey()) ? new Date(t).toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + new Date(t).getDate() : fd(t);
 function lastTry(e) {
   const pv = prevFor(e); if (!pv || e.noWeight) return pv ? (pv.sets.reduce((b, t) => t.r > b.r ? t : b, pv.sets[0]).r + ' reps') : 'first time';
   const top = pv.sets.reduce((b, t) => (t.w > b.w || (t.w === b.w && t.r > b.r)) ? t : b, pv.sets[0]), sg = suggest(e, pv), tw = sg.apply || top.w;
@@ -322,13 +326,13 @@ views.train = p => {
     const sel = trainSel && DAYS.some(d => d.key === trainSel) && !done[trainSel] ? trainSel : n.dayKey;
     const rows = DAYS.map(d => {
       const s = done[d.key];
-      if (s) return `<button class="li2" data-act="open-session" data-id="${esc(s.id)}"><div><b>${esc(d.name)}</b><div class="dim sm">${esc(fd(s.finishedAt))} &middot; ${doneCount(s)} sets &middot; ${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</div></div><span class="tag fill"><span aria-hidden="true">&#10003;</span> DONE</span></button>`;
+      if (s) return `<button class="li2" data-act="open-session" data-id="${esc(s.id)}"><div><b>${esc(d.name)}</b><div class="dim sm">${esc(fdWk(s.finishedAt))} &middot; ${doneCount(s)} sets &middot; ${Math.round(dw(volume(s))).toLocaleString()} ${UW()}</div></div><span class="tag dn2"><span class="ck2" aria-hidden="true">${CK_S}</span>DONE</span></button>`;
       if (d.key === sel && !active) {
-        const ex = d.exercises, sets = ex.reduce((a, e) => a + e.sets, 0);
+        const ex = d.exercises;
         return `<div class="card hero2"><div class="row" style="justify-content:space-between"><b style="font-size:1.375rem">${esc(d.name)}</b><span class="tag fill">${d.key === n.dayKey ? (dtd ? 'NEXT' : 'NEXT, TODAY') : 'PICKED'}</span></div>
         <div class="row m" style="justify-content:space-between;margin:12px 0 4px"><span>EXERCISE</span><span>LAST &rarr; TRY</span></div>
-        ${ex.slice(0, 3).map(e => `<div class="li2 st"><span><button class="exlink" data-act="ex-open" data-n="${esc(e.name)}">${esc(e.name)}</button> <span class="dim sm">${e.sets} &times; ${e.lo === e.hi ? e.lo : e.lo + '-' + e.hi}</span></span><b class="nw">${lastTry(e)}</b></div>`).join('')}
-        ${ex.length > 3 ? `<div class="li2 st"><span class="dim">and ${ex.length - 3} more, ${sets} sets</span></div>` : ''}
+        ${(trainAll ? ex : ex.slice(0, 3)).map(e => `<div class="li2 st"><span><button class="exlink" data-act="ex-open" data-n="${esc(e.name)}">${esc(e.name)}</button> <span class="dim sm nw">${e.sets} &times; ${e.lo === e.hi ? e.lo : e.lo + '-' + e.hi}</span></span><b class="nw">${lastTry(e)}</b></div>`).join('')}
+        ${ex.length > 3 ? `<button class="li2 st" data-act="train-more" aria-expanded="${trainAll}"><span class="dim">${trainAll ? 'Show less' : 'and ' + (ex.length - 3) + ' more'}</span><span class="chev" aria-hidden="true">${trainAll ? '&#9652;' : '&rsaquo;'}</span></button>` : ''}
         <button class="btn" style="margin-top:10px" data-act="start" data-k="${d.key}">Start ${esc(d.name)} &#8594;</button></div>`;
       }
       return `<button class="li2" data-act="train-pick" data-k="${d.key}"><div><b>${esc(d.name)}</b><div class="dim sm">${d.exercises.length} exercises &middot; ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets</div></div><span class="tag dash">TO DO</span></button>`;
@@ -342,7 +346,7 @@ views.train = p => {
     const names = [...new Set([...DAYS.flatMap(d => d.exercises.map(e => e.name)), ...sessions.flatMap(s => s.exercises.map(x => x.name))])];
     body = `<div class="card list2">${names.map(nm => { const b = bestSet(nm); return `<button class="li2" data-act="ex-open" data-n="${esc(nm)}"><span>${esc(nm)}</span><span class="dim sm" style="white-space:nowrap">${b ? (isNW(nm) ? b.r + ' reps' : r1(dw(b.w)) + ' &times; ' + b.r) : 'not logged'} <span class="chev">&rsaquo;</span></span></button>`; }).join('')}</div>`;
   }
-  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2 style="margin:0">Train</h2><div class="dim" style="margin-top:4px">${esc(P.name || 'Program')} &middot; week ${cw} of ${W}</div></div><button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h2 style="margin:0">Train</h2><div class="dim" style="margin-top:4px">${esc((P.name || 'Program').replace(/ program$/i, ''))} &middot; week ${cw} of ${W}</div></div>${avBtn()}</div>
   ${bar}${seg}${body}`;
 };
 
@@ -394,7 +398,7 @@ function fuelStatus(t, g, k0) {
   <div class="row" style="align-items:baseline;justify-content:flex-start;gap:8px;margin-top:6px;flex-wrap:nowrap"><span class="n" style="font-size:3.25rem;line-height:1">${Math.round(t.p)}</span><span class="dim">${g.protein > 0 ? 'of ' + g.protein + ' g' : 'g'}</span><span style="margin-left:auto">${ptag}</span></div>
   ${g.protein > 0 ? `<div class="gbar" style="margin:14px 0 4px;height:12px"><i style="width:${pp.toFixed(0)}%;background:var(--prot)"></i><b style="left:${(TOL() * 100).toFixed(0)}%"></b></div><div style="position:relative;height:18px"><span class="m" style="position:absolute;margin:0;left:${(TOL() * 100).toFixed(0)}%;transform:translateX(-60%);white-space:nowrap">MET FROM ${tolP}</span></div>` : ''}</div>`;
   const ktag = !(g.calories > 0) ? '' : !t.kcal ? '' : t.kcal > g.calories * 1.1 ? otag('HIGH', false) : t.kcal >= g.calories * 0.9 ? '<span class="otg fill">MET</span>' : new Date().getHours() < 21 && k0 === todayKey() ? otag('SO FAR', false) : otag('LOW', false);
-  const en = `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px" role="img" aria-label="Energy ${Math.round(t.kcal)} kilocalories${g.calories > 0 ? ' of ' + g.calories : ''}"><div class="row" style="flex-wrap:nowrap"><span style="font-weight:600">Energy</span><span style="white-space:nowrap"><b>${Math.round(t.kcal).toLocaleString()}</b> <span class="dim">${g.calories > 0 ? '/ ' + g.calories.toLocaleString() + ' ' : ''}kcal</span> ${ktag}</span></div>${g.calories > 0 ? `<div class="gbar" style="margin-top:8px"><i style="width:${Math.min(100, t.kcal / g.calories * 100).toFixed(0)}%;background:var(--kcal)"></i></div>` : ''}</div>`;
+  const en = `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px" role="img" aria-label="Energy ${Math.round(t.kcal)} kilocalories${g.calories > 0 ? ' of ' + g.calories : ''}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="font-weight:600">Energy</span><span style="white-space:nowrap"><b>${Math.round(t.kcal).toLocaleString()}</b> <span class="dim">${g.calories > 0 ? '/ ' + g.calories.toLocaleString() + ' ' : ''}kcal</span> ${ktag}</span></div>${g.calories > 0 ? `<div class="gbar" style="margin-top:8px"><i style="width:${Math.min(100, t.kcal / g.calories * 100).toFixed(0)}%;background:var(--kcal)"></i></div>` : ''}</div>`;
   const mrow = (l, v, goalTxt, pct) => `<span>${l}</span><div class="gbar" style="height:6px"><i style="width:${Math.min(100, pct).toFixed(0)}%;background:var(--ink2)"></i></div><span style="white-space:nowrap"><b>${Math.round(v)}</b> <span class="dim">${goalTxt}</span></span>`;
   const fr = fatR(g);
   const macros = `<div class="mgrid">${mrow('Carbs', t.c, g.carbs > 0 ? '/ ' + g.carbs : 'g', g.carbs > 0 ? t.c / g.carbs * 100 : 0)}${mrow('Fat', t.f, fr ? fr[0] + '-' + fr[1] : (g.fat > 0 ? '/ ' + g.fat : 'g'), fr ? t.f / fr[1] * 100 : g.fat > 0 ? t.f / g.fat * 100 : 0)}${mrow('Fiber', t.fi || 0, g.fiber > 0 ? '/ ' + g.fiber : 'g', g.fiber > 0 ? (t.fi || 0) / g.fiber * 100 : 0)}</div>`;
@@ -428,11 +432,11 @@ views.fuel = () => {
     ? `<div style="display:flex;align-items:center;gap:18px;margin-top:10px">${tickRing(150, t.kcal / g.calories, 'var(--kcal)', `<div class="n" style="font-size:2.25rem">${Math.round(t.kcal).toLocaleString()}</div><div class="m">KCAL</div>`, 60, 3, 12)}<div style="flex:1"><div class="m">${g.calories - t.kcal >= 0 ? 'REMAINING' : 'OVER BY'}</div><div class="n" style="font-size:2.5rem;margin:4px 0 8px">${Math.abs(Math.round(g.calories - t.kcal)).toLocaleString()}</div><span class="t" style="color:var(--kcal)">${Math.round(t.kcal / g.calories * 100)}% OF GOAL</span></div></div>`
     : `<div class="n" style="font-size:3.5rem;margin:8px 0 4px">${Math.round(t.kcal).toLocaleString()} <span style="font-size:1.125rem;color:var(--dim)">kcal</span></div><small>Set an energy goal in Me, Goals and targets, to see a ring here.</small>`;
   const kmin = kAdd(todayKey(), -7), prevK = kAdd(k, -1), nextK = kAdd(k, 1), lbl = (past ? '' : 'Today, ') + kDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">Fuel</h2><button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">Fuel</h2>${avBtn()}</div>
   <div class="dstep"><button class="mini" data-act="fuel-day" data-k="${prevK}" ${prevK < kmin ? 'disabled' : ''} aria-label="Previous day">&lsaquo;</button><b>${esc(lbl)}</b><button class="mini" data-act="fuel-day" data-k="${nextK}" ${past ? '' : 'disabled'} aria-label="Next day">&rsaquo;</button></div>
   <div class="p"></div>
   ${past ? `<div class="card" style="border-color:var(--acct);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div><span class="m" style="margin:0">EDITING A PAST DAY</span><div style="font-weight:700;margin-top:2px">${esc(date)}</div></div><button class="mini" style="min-height:44px" data-act="fuel-today">Back to today</button></div>` : fuelStatus(t, g, k)}
-  <div class="card foodbox2" style="margin-top:12px;padding:12px"><div class="fin"><textarea id="fd-name" rows="1" placeholder="Search or describe a meal" autocomplete="off" aria-label="Search or describe a meal"></textarea><button class="mini" data-act="scan-open" aria-label="Scan barcode">${SVG_SCAN}</button><button class="mini fai" data-act="food-ai" id="fd-ai" aria-label="Estimate with AI">AI</button></div>
+  <div class="foodbox2" style="margin-top:12px"><div class="fin"><textarea id="fd-name" rows="1" placeholder="Search or describe a meal" autocomplete="off" aria-label="Search or describe a meal"></textarea><button class="mini" data-act="scan-open" aria-label="Scan barcode">${SVG_SCAN}</button><button class="mini fai" data-act="food-ai" id="fd-ai" aria-label="Estimate with AI">AI</button></div>
   <div class="qchips">${myfoods.slice().sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 2).map(f => `<button class="chip" data-act="nu-add" data-id="${esc(f.id)}" data-m="${mealByTime(Date.now())}">+ ${esc(f.name.length > 22 ? f.name.slice(0, 21) + '...' : f.name)}, ${Math.round(f.kcal || 0)} kcal</button>`).join('')}<button class="chip" data-act="foods-toggle" aria-expanded="${foodsOpen}" ${myfoods.length ? '' : 'disabled'}>Saved (${myfoods.length})</button><button class="chip" data-act="food-db" id="fd-db">Search database</button><button class="chip" data-act="fd-quick">Quick macros</button></div>
   <p id="fd-aimsg" style="margin:8px 2px 0;min-height:0"><small></small></p><div id="fd-res"></div>
   <div class="sugs" id="fd-sug"></div>
@@ -445,7 +449,7 @@ views.fuel = () => {
     const es = list.filter(e => mealOf(e) === mk).sort((x, y) => x.t - y.t);
     if (!es.length) return '';
     const kc = es.reduce((a, e) => a + (e.kcal || 0), 0);
-    return `<div class="mealsec"><div class="row" style="justify-content:space-between"><span class="m">${ml.toUpperCase()}</span><span class="n kc" style="font-size:1.25rem">${Math.round(kc)}<span style="font-size:max(12px,0.6875rem);color:var(--dim)"> kcal</span></span></div>${es.map(e => `<button class="frow" data-act="food-edit" data-id="${e.id}" aria-label="Edit ${esc(e.name || 'entry')}" style="width:100%;text-align:left;background:none"><div style="min-width:0"><div class="fname">${esc(e.name || 'Food')}</div><small><span style="color:var(--prot)">P ${r1(e.p || 0)}</span> &nbsp;<span style="color:var(--carb)">C ${r1(e.c || 0)}</span> &nbsp;<span style="color:var(--fat)">F ${r1(e.f || 0)}</span> &nbsp;<span style="color:var(--fib)">Fi ${r1(e.fi || 0)}</span></small></div><span class="dim" style="font-size:1.25rem;flex:none" aria-hidden="true">&rsaquo;</span></button>`).join('')}</div>`;
-  }).join('')}${list.length ? '</div>' : ''}${(em => em.length ? `<p class="dim" style="font-size:0.875rem;margin:12px 4px 0">Nothing logged yet: ${esc(em.join(', '))}.</p>` : '')(MEALS.filter(([mk]) => !list.some(e => mealOf(e) === mk)).map(([, ml]) => ml))}${fuelWeek()}`;
+    return `<div class="mealsec"><div class="row" style="justify-content:space-between"><span class="m">${ml.toUpperCase()}</span><span class="n kc" style="font-size:1.25rem">${Math.round(kc)}<span style="font-size:max(12px,0.6875rem);color:var(--dim)"> kcal</span></span></div>${es.map(e => `<button class="frow" data-act="food-edit" data-id="${e.id}" aria-label="Edit ${esc(e.name || 'entry')}" style="width:100%;text-align:left;background:none"><div style="min-width:0"><div class="fname">${esc(e.name || 'Food')}</div><small>P ${r1(e.p || 0)} &nbsp;C ${r1(e.c || 0)} &nbsp;F ${r1(e.f || 0)} &nbsp;Fi ${r1(e.fi || 0)}</small></div><span class="dim" style="font-size:1.25rem;flex:none" aria-hidden="true">&rsaquo;</span></button>`).join('')}</div>`;
+  }).join('')}${list.length ? '</div>' : ''}${(em => em.length ? `<p class="dim" style="font-size:0.875rem;margin:12px 4px 0">${esc(em.map((x, n) => n ? x.charAt(0).toLowerCase() + x.slice(1) : x).join(', ').replace(/, ([^,]*)$/, ' and $1'))}: nothing yet.</p>` : '')(MEALS.filter(([mk]) => !list.some(e => mealOf(e) === mk)).map(([, ml]) => ml))}${fuelWeek()}`;
 };
 

@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.35.0';
+const VERSION = '3.36.0';
 const CHANGELOG = [
+  { v: '3.36.0', items: ['Train matches its sample: dates like Mon 23, quieter DONE tags, and tap "and 3 more" to see the whole workout', 'Progress matches its sample: the finding now covers your lifts, weight and energy, then the scorecard, then strength. Training reads TO GO until every session is done', 'Strength compares weights on the same each side basis, even if you turned EACH SIDE on later', 'Workout: the Log button says which set it logs, and the title is smaller than the exercise name', 'Dark mode: cards stand out more from the background', 'Small fixes on Today, Fuel and Me: a LOGGED tag on the weigh-in, plain ring tracks, the date of your last backup in days, and your targets on one line'] },
   { v: '3.35.0', items: ['Fixed: Estimate with AI works again from the new AI button in Fuel, and its messages show right under the input']  },
   { v: '3.34.0', items: ['Today matches its sample: rings say MET or how much is left, the body card shows your 7-day average, weekly rate and goal ETA, and supplements are one-tap chips', 'Workout matches its sample: End and the set count on top, rest time and each side under the exercise name, a Note button, and the rest of the workout as a simple Up next list', 'Me: back to Today on top, Sync and File backup with their status, About at the bottom', 'Weights logged before you turned on EACH SIDE are converted, so last time, Try and new bests compare like with like (80 total shows as 40 each side)']  },
   { v: '3.33.0', items: ['Fuel now matches the approved sample: protein with a tick where it counts as met, a compact energy row with its tag, and carbs, fat and fiber as thin bars on one line each', 'The meal and numbers options appear only once you type or pick something', 'Meals sit in one list']  },
@@ -319,7 +320,7 @@ function tick() {
   if (rb) {
     rb.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
     const mx = Math.max(timer.max, timer.min), f = $('#rb-fill'); if (f) f.style.width = (st === 'idle' ? 0 : Math.min(100, s / mx * 100)) + '%';
-    const lb = $('#rb-lab'); if (lb) lb.textContent = (st === 'idle' ? 'REST, TAP START' : st === 'pause' ? 'PAUSED' : ready ? (s >= mx ? 'REST IS OVER' : 'READY') : 'REST') + (timer.next ? ', NEXT ' + timer.next.replace(/,.*$/, '').toUpperCase() : '');
+    const lb = $('#rb-lab'); if (lb) lb.textContent = (st === 'idle' ? 'REST, TAP START' : st === 'pause' ? 'PAUSED' : ready ? (s >= mx ? 'REST IS OVER' : 'READY') : 'REST') + (timer.next ? (st === 'run' && !ready ? ', THEN ' : ', NEXT ') + timer.next.replace(/,.*$/, '').toUpperCase() : '');
     const bar = $('#rbar'); if (bar) bar.classList.toggle('rdy', ready && st === 'run');
   }
   const ir = $('#ir-time'); if (ir) { ir.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000); const f = $('#ir-fill'); if (f) f.style.width = (st === 'idle' ? 0 : Math.min(100, s / timer.max * 100)) + '%'; }
