@@ -91,10 +91,20 @@
   }
 
   /* merge when both sides changed since the last sync */
-  function merge(k, L, R, B) {
+  const isO = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  /* field by field against the last synced copy: the side that changed a field wins, this phone wins if both did */
+  function merge3(l, r, b) {
+    const o = {}; b = isO(b) ? b : {};
+    new Set([...Object.keys(r), ...Object.keys(l)]).forEach(f => {
+      const v = isO(l[f]) && isO(r[f]) ? merge3(l[f], r[f], b[f]) : b[f] !== undefined && canon(l[f]) === canon(b[f]) ? r[f] : b[f] !== undefined && canon(r[f]) === canon(b[f]) ? l[f] : l[f] !== undefined ? l[f] : r[f];
+      if (v !== undefined && !(isO(v) && !Object.keys(v).length)) o[f] = v;
+    });
+    return o;
+  }
+  function merge(k, L, R, B, bd) {
     if (k[0] === 'd') {
-      const f = new Map(); [...(R.food || []), ...(L.food || [])].forEach(e => { if (!(e.id && TOMB[e.id])) f.set(e.id || JSON.stringify(e), e); });
-      const food = [...f.values()].sort((a, b) => (a.t || 0) - (b.t || 0)), daily = Object.assign({}, R.daily || {}, L.daily || {});
+      const f = new Map(); [...(R.food || []), ...(L.food || [])].forEach(e => { const id = e.id || JSON.stringify(e), o = f.get(id); if (!(e.id && TOMB[e.id]) && !(o && (o.u || 0) > (e.u || 0))) f.set(id, e); });
+      const food = [...f.values()].sort((a, b) => (a.t || 0) - (b.t || 0)), daily = merge3(L.daily || {}, R.daily || {}, bd);
       return { daily: Object.keys(daily).length ? daily : null, food: food.length ? food : null };
     }
     if (k === 'k:feedback') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + (n.sid || ''), n)); return [...m.values()].sort((a, b) => a.t - b.t); }
@@ -115,21 +125,25 @@
     rk.forEach(r => { RM['k:' + r.key] = r.value; });
     TOMB = Object.assign({}, RM['k:fooddel'] || {}, rdj(P + 'fooddel') || {});
     const base = rdj(P + 'sync') || {}, L = local(P), nb = {}, up = {}, del = [], app = {};
-    const hasActive = !!LS.getItem(P + 'active');
+    const dayBase = rdj(P + 'syncday') || {}, NONE = { daily: null, food: null };   // dayBase: daily numbers as last synced, for merge3
+    const hasActive = !!rdj(P + 'active');   // parsed, because a finished workout is stored as the text null
     for (const k of new Set([...Object.keys(L), ...Object.keys(RM), ...Object.keys(base)])) {
       const l = L[k], r = RM[k], B = base[k], hl = l !== undefined ? hash(l) : null, hr = r !== undefined ? hash(r) : null;
       const pull = v => { if (hasActive) { if (B !== undefined) nb[k] = B; } else { app[k] = v; nb[k] = v === undefined ? undefined : hash(v); } };
+      const both = () => { const m = merge(k, l || NONE, r || NONE, B, B === undefined ? null : dayBase[k.slice(2)]), hm = hash(m); if (hm !== hr) up[k] = m; if (hm !== hl) pull(m); else nb[k] = hm; };
       if (l !== undefined && r === undefined) {
         if (B !== undefined && hl === B) pull(undefined);       // deleted in the cloud, unchanged here
+        else if (k[0] === 'd') both();                           // day emptied in the cloud, changed here
         else { up[k] = l; nb[k] = hl; }                          // new or changed here
       } else if (l === undefined && r !== undefined) {
         if (B !== undefined && hr === B) { del.push(k); }        // deleted here, unchanged in the cloud
+        else if (k[0] === 'd') both();                           // day emptied here, changed in the cloud
         else pull(r);                                            // new in the cloud
       } else if (l !== undefined && r !== undefined) {
         if (hl === hr) nb[k] = hl;
         else if (hl === B) pull(r);
         else if (hr === B) { up[k] = l; nb[k] = hl; }
-        else { const m = merge(k, l, r, B), hm = hash(m); if (hm !== hr) up[k] = m; if (hm !== hl) pull(m); else nb[k] = hm; }
+        else both();
       }
     }
     /* push */
@@ -174,13 +188,19 @@
       } finally { busy = false; }
       if (ok.length) { if (window.mxReloadData) { try { window.mxReloadData(); } catch (e) { reloadSoon(0); } } else reloadSoon(0); }
     }
-    busy = true; try { LS.setItem(P + 'sync', JSON.stringify(Object.fromEntries(Object.entries(nb).filter(e => e[1] !== undefined)))); } finally { busy = false; }
+    const nd = {};
+    Object.keys(nb).forEach(k => {
+      if (k[0] !== 'd' || nb[k] === undefined) return;
+      const d = k.slice(2), v = [L[k], RM[k], up[k], app[k]].find(x => x !== undefined && hash(x) === nb[k]), c = v ? v.daily : dayBase[d];
+      if (c) nd[d] = c;
+    });
+    busy = true; try { LS.setItem(P + 'syncday', JSON.stringify(nd)); LS.setItem(P + 'sync', JSON.stringify(Object.fromEntries(Object.entries(nb).filter(e => e[1] !== undefined)))); } finally { busy = false; }
   }
   function reloadSoon(n) {
     if (n > 20) return;
     setTimeout(() => {
       const ae = document.activeElement, typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
-      if (LS.getItem(pfx() + 'active') || typing) return reloadSoon(n + 1);
+      if (rdj(pfx() + 'active') || typing) return reloadSoon(n + 1);
       location.reload();
     }, n ? 3000 : 400);
   }

@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.35.0';
+const VERSION = '3.35.1';
 const CHANGELOG = [
+  { v: '3.35.1', items: ['Fixed: after you finished a workout, that phone stopped receiving data from your other devices. It now catches up on the next sync', 'Fixed: when two devices change the same day, the newer steps, sleep, weight, supplement ticks and corrected meals are kept', 'Fixed: a deleted food no longer comes back when it was the only one that day and your other device added food']  },
   { v: '3.35.0', items: ['Fixed: Estimate with AI works again from the new AI button in Fuel, and its messages show right under the input']  },
   { v: '3.34.0', items: ['Today matches its sample: rings say MET or how much is left, the body card shows your 7-day average, weekly rate and goal ETA, and supplements are one-tap chips', 'Workout matches its sample: End and the set count on top, rest time and each side under the exercise name, a Note button, and the rest of the workout as a simple Up next list', 'Me: back to Today on top, Sync and File backup with their status, About at the bottom', 'Weights logged before you turned on EACH SIDE are converted, so last time, Try and new bests compare like with like (80 total shows as 40 each side)']  },
   { v: '3.33.0', items: ['Fuel now matches the approved sample: protein with a tick where it counts as met, a compact energy row with its tag, and carbs, fat and fiber as thin bars on one line each', 'The meal and numbers options appear only once you type or pick something', 'Meals sit in one list']  },
