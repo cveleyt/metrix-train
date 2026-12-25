@@ -7,10 +7,14 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 - Any workout can be picked or switched to at any time (`startPicked`).
 - Sync merges days and settings field by field. App errors sync to kv key `errs`.
 
-## Waiting for the owner's decision (samples in `docs/samples`)
-1. `workout-screen.html`: new workout screen. One exercise at a time, big numbers, rest never blocks logging, strip to jump anywhere, rare options under More. Not approved yet.
-2. `air-look.html`: light, elegant look, thin type over a sky that follows the time of day. Not approved yet. If approved, start as one more choice in Board looks, not as a replacement.
-3. Pull request 1 (automatic checks on GitHub) is open.
+## Waiting for the owner's decision
+1. `docs/samples/looks-and-workout-list.html` is the current sample. It holds two open questions:
+   - Workout screen: all exercises in one scrolling list, tap any to open it in place, dock with rest and Log at the bottom. "Change" on the open exercise offers Do it later, Skip it today, or Swap for the same muscle. He asked for this list on 2026-12-25.
+   - Look: Color, Carbon or Dusk. Semi-bold text, a small chart in every widget.
+2. Pull request 1 (automatic checks on GitHub) is open.
+
+Rejected: `air-look.html` (thin text is not readable, feels empty). Replaced: `workout-screen.html` (he liked one exercise at a time but wants the list to pick from).
+Ship nothing from these until he picks a look and approves the workout list.
 
 ## Next, agreed order
 Workout screen, then the Android APK (Capacitor: steps and sleep from Health Connect, rest alarm on the lock screen, later real home screen widgets), then saved meals, then coach tips from strength data. Testers last.
