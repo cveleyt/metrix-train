@@ -267,3 +267,7 @@ h3+.rw,.big+.rw,.sub+.rw{border-top:0}
 @media(max-width:375px){.hx .sg button{padding:0 6px}.fd2{margin-left:-20px;margin-right:-20px}}
 @media(prefers-reduced-motion:reduce){.bk u{transition:none}}
 .pb .ln2{display:block;text-align:left}
+/* the bar has a weight of its own: its button sits under the plates */
+#barb{display:none;position:absolute;right:26px;bottom:8px;height:44px;padding:0 12px 0 17px;border-radius:22px;align-items:center;gap:4px;font-size:15px;font-weight:600;background:var(--pf2);color:inherit;z-index:3;transition:transform .12s}.k-bar #barb{display:flex}#barb:active{transform:scale(.94)}#barb svg{width:18px;height:18px}
+.ks small{display:block;font-size:13px;font-weight:500;opacity:.8}.ks button:has(small){height:58px}
+.hu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}.hu button{height:62px;border-radius:16px;color:#14100f;font-weight:600;font-size:15px;transition:transform .12s}.hu button:active{transform:scale(.94)}.hu small{display:block;font-size:13px;font-weight:500;min-height:16px}.hu [aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px #14100f}

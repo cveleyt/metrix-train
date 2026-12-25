@@ -27,6 +27,7 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
   - Colors: black page, one color per workout. Flat, no 3D buttons, no blue and white. The background is the filled rings.
   - Food is deleted only by a real long press and the bin (or Delete on its page). A swipe never deletes.
   - Coach: the AI only turns words into facts, fixed rules change the workout, today only. A lift made lighter is saved with `adj` and never sets the next weights (`prevFor` skips it). What was said is in `settings.fx`.
+  - Bar: `barOf(name)` in js-core.js (picked in `settings.exOpts[name].bar`, `nb` for no bar, else a guess). Logged weights stay per side; `loadOf` adds the bar. `gearOf` tells the equipment from the name. Workout colors: `settings.wcol` over the defaults, choices in `HUES`.
   - Week plan `settings.wplan`, equipment type per exercise `settings.exKind`. A new page goes in `SX.PG` and in `MAP`. Run `tools/stack-test.js` after any change (`flow`, `pages 360`, `pages 412` run apart).
 - Quick protein: `daily[day].pq` {b,l,d,s} 0 none to 3 high, grams from `pqG`; `roughP` skips meals that have real food. Use `hasPro` for protein averages and leave calories out on those days.
 - Starting or changing a workout always goes through `startPicked(dayKey)`; never start one with confirm().
