@@ -12,8 +12,8 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
 
-## Stack, the new direction (3.42.0, pull request 9, not live)
-- 2026-12-25: Elie approved the whole sample (57 pages plus the coach). It is built on real data as a look, so the other looks stay and one tap goes back. Do not merge or switch the default without Elie's word.
+## Stack, the new direction (3.42.0, live as an optional look since 2026-12-25)
+- 2026-12-25: Elie approved the whole sample (57 pages plus the coach). It is built on real data as a look, so the other looks stay and one tap goes back. Elie said "Put it live" the same day. Do not make it the default without a separate yes.
 - Goal: Stack becomes the main design once it holds up in the gym. Then decide with Elie which old looks to retire.
 - Heart rate widget: not built, the app has no source for it yet.
 - Voice uses the browser's speech recognition. In the Android app it points to the microphone on the keyboard.
