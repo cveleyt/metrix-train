@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.35.1';
+const VERSION = '3.35.2';
 const CHANGELOG = [
+  { v: '3.35.2', items: ['Do your workouts in any order: tap a day in Train and Start now opens that day, not the next one in line', 'Missed workouts come back: next is the first one you have not done this week, and a new week starts when all are done', 'Fixed: after a finished workout, that phone stopped receiving data from your other devices', 'Fixed: when two devices change the same day, both changes are kept, and a deleted food stays deleted'] },
   { v: '3.35.1', items: ['A workout you finish hours or days late now keeps the day and time you really trained', 'A busy server no longer signs you out of sync', 'The app now keeps a short list of its own errors and syncs it, so bugs can be found without a screenshot', 'Messages no longer cover the Done button after a workout, and light mode text is easier to read'] },
   { v: '3.35.0', items: ['Fixed: Estimate with AI works again from the new AI button in Fuel, and its messages show right under the input']  },
   { v: '3.34.0', items: ['Today matches its sample: rings say MET or how much is left, the body card shows your 7-day average, weekly rate and goal ETA, and supplements are one-tap chips', 'Workout matches its sample: End and the set count on top, rest time and each side under the exercise name, a Note button, and the rest of the workout as a simple Up next list', 'Me: back to Today on top, Sync and File backup with their status, About at the bottom', 'Weights logged before you turned on EACH SIDE are converted, so last time, Try and new bests compare like with like (80 total shows as 40 each side)']  },
@@ -187,14 +188,14 @@ const restTxt = r => ((r[0] >= 120 && r[0] % 60 === 0 && r[1] % 60 === 0)
 const fmtSets = (ex, sets) => sets.map(t => (ex.noWeight ? t.r : r1(dw(t.w)) + 'x' + t.r)).join(', ');
 
 /* ---------- progression ---------- */
+/* Workouts can be done in any order. Next is the first one not done yet in the current week,
+   and a new week starts only when all of them are done (or when picked in Change what is next). */
 function nextWorkout() {
   if (settings.override) return settings.override;
   const l = sortedDesc()[0];
   if (!l) return { week: 1, dayKey: DAYS[0].key };
-  const i = DAYS.findIndex(d => d.key === l.dayKey);
-  return i >= 0 && i < DAYS.length - 1
-    ? { week: l.week, dayKey: DAYS[i + 1].key }
-    : { week: l.week + 1, dayKey: DAYS[0].key };
+  const did = new Set(sessions.filter(s => s.week === l.week).map(s => s.dayKey)), d = DAYS.find(x => !did.has(x.key));
+  return d ? { week: l.week, dayKey: d.key } : { week: l.week + 1, dayKey: DAYS[0].key };
 }
 
 /* Weights logged before EACH SIDE was turned on (or after it was turned off) are converted to the

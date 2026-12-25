@@ -34,9 +34,10 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 ## Test before shipping
 1. `python3 -m http.server 8123` in the repo root.
 2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
-   Also run `tools/late-finish.js`: a workout finished days late must keep the day it was trained.
-3. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
-4. A fix is only confirmed after the owner tries it on his phone. Say so.
+   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order).
+3. After any change to `sync.js` or to how data is saved, also run `NODE_PATH=$(npm root -g) node tools/sync-test.js` (same server, about 15 seconds). It runs two phones on one account against a mock Supabase and prints PASS or FAIL per case, with what was lost. It never contacts the real Supabase. New synced data needs a new case there.
+4. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
+5. A fix is only confirmed after the owner tries it on his phone. Say so.
 
 ## Docs
 - `docs/DECISIONS.md`: every feature and its verdict (KEPT, CHANGED, DROPPED, PARKED, ON HOLD).

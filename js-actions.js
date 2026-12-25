@@ -57,7 +57,7 @@ async function act(a, el) {
   switch (a) {
     case 'start':
       if (active && !confirm('You have a workout in progress. Replace it?')) return;
-      startSession(nextWorkout()); break;
+      { const n = nextWorkout(), k = el && el.dataset && el.dataset.k; trainSel = null; startSession(k && dayOf(k) ? { week: n.week, dayKey: k } : n); } break;
     case 'resume': closeModal(); open = firstIncomplete(active); go('workout'); break;
     case 'discard': if (confirm('Discard the workout in progress?')) { active = null; LSset('mx.active', null); render(); } break;
     case 'picker': go('train', { picker: true }, true); break;
