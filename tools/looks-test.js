@@ -56,7 +56,7 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
     for (let n = 0; n < 9; n++) {
       await ev(n => {
         settings.supps = [{ id: 'a', name: 'Creatine monohydrate' }, { id: 'b', name: 'Whey' }, { id: 'c', name: 'Vitamin D3' }, { id: 'd', name: 'Omega 3' }]; settings.review = { at: todayKey(), text: 'Good week. Keep the sleep up.' };
-        settings.home = { gym: Object.keys(WG).map(k => ({ w: k, z: WG[k][2][n % WG[k][2].length], c: 'plain', d: 'solid', s: ['num', 'bar', 'ring'][n / 3 | 0] })), rest: [] }; wBd = 'gym'; go('home');
+        settings.home = { gym: Object.keys(WG).map(k => ({ w: k, z: WG[k][2][n % WG[k][2].length], c: 'plain', d: 'solid', s: ['num', 'bar', 'ring'][n / 3 | 0] })), rest: [] }; wBd = 'gym'; go('home', { board: 1 });
       }, n); await p.waitForTimeout(20);
       const r = await chk(); if (r.length) { bad += r.length; console.log(look, w, 'widgets', n, r.join(' | ')); }
       if (w === 384 && n < 3) await p.screenshot({ path: `/tmp/looks_${look}_${n}.png`, fullPage: true });

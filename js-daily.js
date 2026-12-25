@@ -97,17 +97,22 @@ function suppModal(i, dr) {
 const suppMg = (s, re) => { const m = (s.facts || []).map(x => String(x).match(re)).find(Boolean); return m ? parseFloat(m[1]) : 0; };
 const CAFF = /caffeine\D{0,12}(\d+(?:\.\d+)?)\s*mg/i;
 const caffToday = () => { const t = dayD(todayKey()).supp || {}; return suppList().filter(s => t[s.id]).reduce((a, s) => a + suppMg(s, CAFF), 0); };
+/* what one dose holds, from the label. Null when the AI cannot find the product */
+async function suppAsk(name, dose) {
+  const prompt = 'Find the supplement facts label for this product: "' + name + '". The person takes this much per dose: "' + (dose || '1 serving') + '". Work out the TOTAL active amounts in that dose (for example caffeine, creatine, citrulline, beta-alanine, taurine, vitamins). Reply in exactly this format and nothing else. Lines 1 to 8: "Ingredient amount unit" one per line, totals for the whole dose, numbers only with mg, g, mcg or IU. Last line: "SOURCE: " then one short sentence naming the label or serving size you used. If you cannot find the product, reply only "UNKNOWN". Never use em dashes.';
+  const t = await aiText(prompt, true); if (!t || /^UNKNOWN/i.test(t)) return null;
+  const lines = t.split('\n').map(x => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), src = lines.find(x => /^SOURCE:/i.test(x)) || '';
+  return { facts: lines.filter(x => !/^SOURCE:/i.test(x)), src: src.replace(/^SOURCE:\s*/i, 'Based on: ') + ' Estimate, compare with your tub.' };
+}
 async function suppLook(i) {
   const name = ($('#sp-name').value || '').trim(), dose = ($('#sp-dose').value || '').trim(), msg = $('#sp-msg'), btn = $('#sp-look');
   if (!name) { msg.innerHTML = '<small>Type the product name first.</small>'; return; }
   if (!settings.ai.key) { msg.innerHTML = '<small>Add your free Gemini key in Me, under Nutrition and AI.</small>'; return; }
   btn.disabled = true; btn.textContent = 'Looking it up...'; msg.innerHTML = '<small>Searching for the label...</small>';
-  const prompt = 'Find the supplement facts label for this product: "' + name + '". The person takes this much per dose: "' + (dose || '1 serving') + '". Work out the TOTAL active amounts in that dose (for example caffeine, creatine, citrulline, beta-alanine, taurine, vitamins). Reply in exactly this format and nothing else. Lines 1 to 8: "Ingredient amount unit" one per line, totals for the whole dose, numbers only with mg, g, mcg or IU. Last line: "SOURCE: " then one short sentence naming the label or serving size you used. If you cannot find the product, reply only "UNKNOWN". Never use em dashes.';
-  const t = await aiText(prompt, true);
+  const r = await suppAsk(name, dose);
   btn.disabled = false; btn.textContent = 'Look it up with AI';
-  if (!t || /^UNKNOWN/i.test(t)) { msg.innerHTML = '<small>Could not find it. Check the name, or type the amounts yourself below.</small>'; $('#sp-facts-box').hidden = false; return; }
-  const lines = t.split('\n').map(x => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), src = lines.find(x => /^SOURCE:/i.test(x)) || '';
-  $('#sp-facts').value = lines.filter(x => !/^SOURCE:/i.test(x)).join('\n'); $('#sp-src').innerHTML = '<small>' + esc(src.replace(/^SOURCE:\s*/i, 'Based on: ')) + ' Estimate, compare with your tub.</small>';
+  if (!r) { msg.innerHTML = '<small>Could not find it. Check the name, or type the amounts yourself below.</small>'; $('#sp-facts-box').hidden = false; return; }
+  $('#sp-facts').value = r.facts.join('\n'); $('#sp-src').innerHTML = '<small>' + esc(r.src) + '</small>';
   $('#sp-facts-box').hidden = false; msg.innerHTML = '<small>Check the numbers, edit if needed, then Save.</small>';
 }
 /* ---------- actions (return true when handled) ---------- */
