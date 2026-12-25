@@ -10,6 +10,7 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 - 2026-12-25, 10:43 his time: after he allowed Samsung Health to share, steps arrive (two writers: Samsung Health and the phone itself). MetriX showed 94, Samsung Health 182. Cause not proven: late writing by Samsung Health, or the Health Connect total letting the phone win over Samsung Health. 1.0.2 never shows less than the best single app (`Tally.kt`, tested in `TallyTest`), and the list in Me names today's steps per app. Sleep: Samsung Health had nothing recorded, only a suggestion with a Record this time button.
 - Rest: a countdown on the lock screen, an alarm at the minimum and at the maximum rest. The alarm uses the alarm volume, so it also rings when the phone is on silent, unless Rest timer sound is off in Me.
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
+- With the next APK update, not before (his decision, 2026-12-25): a notice in MetriX when a new APK is out, with a button to download it. The page already knows the installed version (`NX.st.version`). Android still asks him to tap Install.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
 
 ## Live since 3.38.0 and 3.39.0
