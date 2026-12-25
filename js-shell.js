@@ -35,12 +35,13 @@ function render() {
   const app = $('#app');
   if (ALIAS[view.name]) view.name = ALIAS[view.name];
   if (!views[view.name]) view.name = 'home';
-  if (!isAuthed()) { app.innerHTML = loginHTML(false); $('#tabs').style.display = 'none'; return; }
+  if (!isAuthed()) { app.innerHTML = loginHTML(false); $('#tabs').style.display = 'none'; skPaint(); return; }
+  if (skOn()) { app.innerHTML = ''; $('#tabs').style.display = 'none'; wake(); skPaint(); return; }
   try {
     app.innerHTML = views[view.name](view.params); track('v:' + view.name);
     $('#tabs').style.display = (view.name === 'workout' || view.name === 'summary') ? 'none' : 'flex';
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === tabOf(view.name)));
-    wake(); tick(); hzPaint(); if (view.name === 'trends' && hist.mode === 'body') phFill();
+    wake(); tick(); hzPaint(); skPaint(); if (view.name === 'trends' && hist.mode === 'body') phFill();
   } catch (e) {
     console.error(e);
     app.innerHTML = '<div class="card"><h3>Something broke</h3><p>' + esc(e.message) + '</p><button class="btn" data-act="reload">Reload</button></div>';

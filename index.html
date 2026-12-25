@@ -494,6 +494,12 @@ html.nx[data-look=horizon] body::after{background:var(--sky);backdrop-filter:non
 @keyframes hz-in{from{transform:translateY(-100%)}}@keyframes hz-hit{from{transform:scale(1.35);opacity:0}}
 @media (prefers-reduced-motion:reduce){[data-look=horizon] :is(body,.wx,.wl-x,.wl-o)::before,[data-look=horizon] :is(.dock,#toast,.hz-pb b){animation:none!important;transition:none!important}}
 .lk-horizon{background:linear-gradient(#0a1730 30%,#1459dc)}.lk-horizon u{background:#bcdcff}.lk-horizon u+u{background:rgba(3,9,26,.42);border:1px solid rgba(255,255,255,.3)}
+/* ---------- Stack: its own layer in a shadow root, styles in stack.css. Here only what the app still draws outside it: login and a few messages ---------- */
+:root[data-look=stack]{--bg:#0d0d0c;--g1:#1d1c1a;--g2:#1d1c1a;--hero:#1d1c1a;--g3:rgba(255,255,255,.12);--bar:rgba(255,255,255,.16);--solid:#1d1c1a;--line:rgba(255,255,255,.14);--ink:#fff;--ink2:#fff;--dim:#cfcac1;--acc:#fff;--acc2:#fff;--accf:#fff;--acct:#fff;--prot:#fff;--kcal:#fff;--move:#fff;--rest:#fff;--body:#fff;--dtx:#ffb3a8;--fd:Figtree;--fm:Figtree}
+[data-look=stack] body,[data-look=stack] body::before{background:#0d0d0c}[data-look=stack] #tabs{display:none!important}.sx-on body{overflow:hidden;padding:0}
+[data-look=stack] :is(#app,#mdl) *{font-family:Figtree,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}[data-look=stack] .btn{background:#fff;color:#0d0d0c;border-radius:30px;font-weight:700}[data-look=stack] .btn.ghost{background:rgba(255,255,255,.12);color:#fff}
+[data-look=stack] #mdl{align-items:flex-end;padding:0}[data-look=stack] .mdl-box{background:#1d1c1a;color:#fff;border:0;border-radius:30px 30px 0 0;width:100%;max-width:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}[data-look=stack] .mdl-bg{background:rgba(5,5,4,.7)}
+.lk-stack{background:#0d0d0c}.lk-stack u{background:#ff8a4c}.lk-stack u+u{background:#b9a0ff}.lk-stack u+u+u{background:#6fd392}
 /* Android app: the page also sits under the status bar */
 html.nx body{padding-top:env(safe-area-inset-top)}html.nx .wh{top:env(safe-area-inset-top)}html.nx body::after{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);z-index:25;background:var(--tab);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .nx-d{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -509,25 +515,29 @@ html.nx #mdl{padding-top:calc(20px + env(safe-area-inset-top))}
   <button data-go="fuel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z"/></svg> Fuel</button>
   <button data-go="trends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9"/></svg> Progress</button>
 </nav>
-<script src="program.js?v=3.41.1"></script>
-<script src="users.js?v=3.41.1"></script>
-<script src="sync.js?v=3.41.1"></script>
-<script src="js-core.js?v=3.41.1"></script>
-<script src="js-native.js?v=3.41.1"></script>
-<script src="js-shell.js?v=3.41.1"></script>
-<script src="js-today.js?v=3.41.1"></script>
-<script src="js-workout.js?v=3.41.1"></script>
-<script src="js-history.js?v=3.41.1"></script>
-<script src="js-me.js?v=3.41.1"></script>
-<script src="js-extras.js?v=3.41.1"></script>
-<script src="js-notes.js?v=3.41.1"></script>
-<script src="js-daily.js?v=3.41.1"></script>
-<script src="js-usage.js?v=3.41.1"></script>
-<script src="js-program.js?v=3.41.1"></script>
-<script src="js-home.js?v=3.41.1"></script>
-<script src="js-looks.js?v=3.41.1"></script>
-<script src="js-horizon.js?v=3.41.1"></script>
-<script src="js-actions.js?v=3.41.1"></script>
-<script src="js-boot.js?v=3.41.1"></script>
+<script src="program.js?v=3.42.0"></script>
+<script src="users.js?v=3.42.0"></script>
+<script src="sync.js?v=3.42.0"></script>
+<script src="js-core.js?v=3.42.0"></script>
+<script src="js-native.js?v=3.42.0"></script>
+<script src="js-shell.js?v=3.42.0"></script>
+<script src="js-today.js?v=3.42.0"></script>
+<script src="js-workout.js?v=3.42.0"></script>
+<script src="js-history.js?v=3.42.0"></script>
+<script src="js-me.js?v=3.42.0"></script>
+<script src="js-extras.js?v=3.42.0"></script>
+<script src="js-notes.js?v=3.42.0"></script>
+<script src="js-daily.js?v=3.42.0"></script>
+<script src="js-usage.js?v=3.42.0"></script>
+<script src="js-program.js?v=3.42.0"></script>
+<script src="js-home.js?v=3.42.0"></script>
+<script src="js-looks.js?v=3.42.0"></script>
+<script src="js-horizon.js?v=3.42.0"></script>
+<script src="js-stack.js?v=3.42.0"></script>
+<script src="js-stack-pages.js?v=3.42.0"></script>
+<script src="js-stack-food.js?v=3.42.0"></script>
+<script src="js-stack-coach.js?v=3.42.0"></script>
+<script src="js-actions.js?v=3.42.0"></script>
+<script src="js-boot.js?v=3.42.0"></script>
 </body>
 </html>

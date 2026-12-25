@@ -2,9 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.41.1';
+const VERSION = '3.42.0';
 const CHANGELOG = [
-  { v: '3.41.1', items: ['Rest: when the countdown ends, the next set counts as started by itself. No tap needed, and the rest is written down for you', 'The phone vibrates at 10 seconds left, at 5, and when the set starts', 'Android app 1.1.0: with the phone locked you see a large countdown, the next set with its weight, and what comes after the last set', 'MetriX tells you when a new Android app is out, with a download button'] },
+  { v: '3.42.0', items: ['New look: Stack. Up to four widgets you choose on top, the whole app as a stack below: Train, Food, Body and Weeks. Each workout has its own color', 'In a workout you hold the weight: a stack with a pin, a barbell, dumbbells, or a belt with plates for pull-ups. Rings behind it react to every set. Logging is still one tap', 'Say or type that something is off, like my knee hurts or I only have 30 minutes, and today changes with you. Your program stays as it is', 'Food by text, voice, photo or barcode. Hold a plate until it lifts, then drop it in the bin to delete it', 'Every page of the app is in the new style. In You, Where everything went lists them all. Turn Stack on in Me, Look and units. The other looks did not change'] },
   { v: '3.41.0', items: ['New look: Horizon. The sky follows the time of day, blue rises and brightens with every set, and tiles fill toward their goal', 'In Horizon one light tile shows what matters now: your next set, a late weigh-in, or the target you are furthest behind on', 'In Horizon the rest timer is the whole bar at the bottom. It drains, says Get ready for the last 10 seconds, then Go. A new best takes over the top of the screen', 'Turn it on in Me, Look and units, or on Today: Edit, then Board looks. Classic, Carbon and Dusk did not change'] },
   { v: '3.40.3', items: ['Android app: Steps and sleep in Me lists today\'s steps from each health app', 'Android app 1.0.2: steps are never lower than what one health app counted'] },
   { v: '3.40.2', items: ['Android app: steps and sleep always follow Health Connect. A number you type stays only on a day Health Connect has none', 'Android app: when Health Connect is empty, Steps and sleep in Me says what to switch on in Samsung Health'] },
@@ -106,6 +106,7 @@ function LSset(k, v) {
   catch (e) { toast('Could not save. Storage may be full or blocked.'); return false; }
 }
 function toast(m) {
+  if (skUp()) { SX.toast(m); return; }
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
   const tb = document.querySelector('.dock') || document.querySelector('.tbar') || document.querySelector('.sumbar'), nav = document.querySelector('.nav, nav'); t.style.bottom = ((tb ? tb.offsetHeight : 0) + (nav && !tb ? nav.offsetHeight : 0) + 16) + 'px';
@@ -151,12 +152,12 @@ function reloadData() {
 window.mxReloadData = () => {
   reloadData();
   const ae = document.activeElement, typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
-  if (typing || wDrag) { window.mxNeedRender = true; return; }
+  if (typing || wDrag || skUp() && SX.busy()) { window.mxNeedRender = true; return; }
   try { applyTheme(); render(); } catch (e) {}
 };
 document.addEventListener('focusout', () => setTimeout(() => {
   if (!window.mxNeedRender) return; const ae = document.activeElement;
-  if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+  if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) || skUp() && SX.busy()) return;
   window.mxNeedRender = false; try { applyTheme(); render(); } catch (e) {}
 }, 350));
 /* Keep the last 20 app errors and sync them, so bugs can be found without a screenshot. No personal data. */
@@ -214,17 +215,18 @@ function sideConv(x, ds, name) {
   const f = (x.ps ? 2 : 1) / (exOpt(name).ps ? 2 : 1);
   return f === 1 ? ds : ds.map(t => Object.assign({}, t, { w: Math.round(t.w * f * 4) / 4 }));
 }
-function prevFor(ex, excludeId) {
+/* a lift made lighter for one day (adj) never sets the next weights. If there is nothing else, it is better than no history */
+function prevFor(ex, excludeId, any) {
   const list = sortedDesc().filter(s => s.id !== excludeId);
   for (const s of list) {
-    const x = s.exercises.find(y => y.slotId === ex.id && y.name === ex.name), ds = x && x.sets.filter(t => t.done);
+    const x = s.exercises.find(y => y.slotId === ex.id && y.name === ex.name && (any || !y.adj)), ds = x && x.sets.filter(t => t.done);
     if (ds && ds.length) return { s, sets: sideConv(x, ds, ex.name), same: true };
   }
   for (const s of list) {
-    const x = s.exercises.find(y => y.name === ex.name), ds = x && x.sets.filter(t => t.done);
+    const x = s.exercises.find(y => y.name === ex.name && (any || !y.adj)), ds = x && x.sets.filter(t => t.done);
     if (ds && ds.length) return { s, sets: sideConv(x, ds, ex.name), same: false };
   }
-  return null;
+  return any ? null : prevFor(ex, excludeId, true);
 }
 
 function suggest(ex, prev) {
@@ -240,9 +242,10 @@ function suggest(ex, prev) {
   return { tag: 'BEAT LAST TIME', text: `Match last time, then add a rep. Goal: every set at ${ex.hi} reps.${src}` };
 }
 
-function startSession(sel) {
+/* a workout not started yet, with the numbers of last time in every set */
+function newSession(sel) {
   const day = dayOf(sel.dayKey) || DAYS[0];
-  active = {
+  return {
     id: uid(), week: sel.week, dayKey: day.key, name: day.name, startedAt: Date.now(), deload: deloadOn() || undefined,
     exercises: day.exercises.map(ex => {
       const prev = prevFor(ex);
@@ -253,6 +256,10 @@ function startSession(sel) {
       return { slotId: ex.id, name: ex.name, sets };
     })
   };
+}
+/* `made` is one from newSession that already has its first weights picked */
+function startSession(sel, made) {
+  active = made ? Object.assign(made, { startedAt: Date.now() }) : newSession(sel);
   settings.override = null; saveSettings(); LSset('mx.active', active);
   open = 0; go('workout');
 }
@@ -271,8 +278,8 @@ function workoutTimes(c, now) {
 function finishWorkout(quiet) {
   const c = active, wt = workoutTimes(c, Date.now()), late = dkey(wt.end) !== todayKey();
   const s = {
-    id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
-    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps && exOpt(x.name).bar ? exOpt(x.name).bar : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
+    id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, adj: c.fx ? 1 : undefined, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
+    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, adj: x.low ? 1 : undefined, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps && exOpt(x.name).bar ? exOpt(x.name).bar : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
   };
   sessions.push(s); saveSessions();
   active = null; LSset('mx.active', null);
@@ -347,7 +354,7 @@ function alertUser(left) {
 function tick() {
   const c = cur(), el = $('#elapsed');
   if (el && c) el.textContent = fdur(Date.now() - c.startedAt);
-  restRow(); if (hzOn()) hzTick();
+  restRow(); if (hzOn()) hzTick(); if (skOn()) skTick();
   if (!timer) return;
   const st = timer.state || 'run', s = tel(timer);
   if (st === 'run') {
@@ -380,7 +387,7 @@ function tick() {
 /* ---------- wake lock ---------- */
 let wl = null;
 async function wake() {
-  const need = view.name === 'workout';
+  const need = skUp() ? SX.open === 'train' && !!active : view.name === 'workout';
   if (NX.on) { NX.awake(need); return; }
   try {
     if (need && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
@@ -390,7 +397,7 @@ async function wake() {
 
 /* ---------- theme ---------- */
 /* Carbon, Dusk and Horizon are dark looks: they ignore the Light and System themes, which come back with Classic. */
-const LOOKS = { classic: ['Classic', 'Solid colors, one per widget'], carbon: ['Carbon', 'Near black, one accent color per widget'], dusk: ['Dusk', 'Evening sky with see-through cards'], horizon: ['Horizon', 'Blue that moves with your day and your sets'] };
+const LOOKS = { classic: ['Classic', 'Solid colors, one per widget'], carbon: ['Carbon', 'Near black, one accent color per widget'], dusk: ['Dusk', 'Evening sky with see-through cards'], horizon: ['Horizon', 'Blue that moves with your day and your sets'], stack: ['Stack', 'Your widgets over one stack, and weights you hold'] };
 const lookOf = () => LOOKS[settings.look] ? settings.look : 'classic', lookOn = () => lookOf() !== 'classic';
 function applyTheme() {
   const t = lookOn() ? 'dark' : settings.theme || 'system', r = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
@@ -399,7 +406,7 @@ function applyTheme() {
   document.documentElement.style.zoom = '';
   document.documentElement.style.fontSize = ({ 0.82: 14, 0.9: 15, 1: 16 }[settings.scale || 0.9] || 15) + 'px';
   if (typeof NX !== 'undefined') NX.bars(r === 'light');
-  const tc = $('#tc'); if (tc) tc.content = { carbon: '#08090b', dusk: '#262463' }[lookOf()] || (r === 'light' ? '#f1f2f7' : '#07080c');
+  const tc = $('#tc'); if (tc) tc.content = { carbon: '#08090b', dusk: '#262463', stack: '#0d0d0c' }[lookOf()] || (r === 'light' ? '#f1f2f7' : '#07080c');
   hzTheme();
 }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if ((settings.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
@@ -408,13 +415,14 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () 
 function go(name, params, replace) {
   { const sm = document.querySelector('#mdl.sheet'); if (sm) closeModal(); }
   if (name !== 'home') { wEd = false; }
+  if (skHere()) { view = { name: 'home', params: {} }; SX.route(name, params || {}); return; }
   view = { name, params: params || {} };
   const st = { name: view.name, params: view.params };
   try { replace ? history.replaceState(st, '') : history.pushState(st, ''); } catch (e) {}
   try { window.scrollTo(0, 0); } catch (e) {}
   render();
 }
-window.addEventListener('popstate', e => { view = e.state || { name: 'home', params: {} }; render(); });
+window.addEventListener('popstate', e => { if (skUp()) { SX.pop(); return; } view = e.state || { name: 'home', params: {} }; render(); });
 const ALIAS = { history: 'trends', progress: 'trends', settings: 'me' };
 const tabOf = n => ({ exsheet: 'trends', workout: 'train', summary: 'train', info: 'train', session: 'trends', day: 'trends', goals: 'me', profile: 'me', usage: 'me', prog: 'me', progday: 'me', nutai: 'me', datasync: 'me' }[n] || n);
 

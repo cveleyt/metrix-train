@@ -2,7 +2,7 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
-## Android app 1.1.0, with 3.41.1 (his request from the gym, 2026-12-25)
+## Android app 1.1.0, with 3.43.0 (his request from the gym, 2026-12-25)
 - Rest with the phone locked: a big countdown with the next set, its weight and reps, and on a last set what comes after. Vibrates at 10 and 5 seconds left and when the set starts. Without a tap the next set counts as started and the clock counts up.
 - Rest ends at the minimum of the exercise. The second alarm at the maximum is gone.
 - Two forms. Android 16 and later, when the phone allows live notifications (by reports One UI 8.5 and later): pinned to the lock screen and status bar, with an undocumented mark One UI needs. Otherwise a card with large digits. On a Samsung the lock screen must show notifications as cards, not icons.
@@ -18,6 +18,17 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 - Rest: the sound uses the alarm volume, so it also rings when the phone is on silent, unless Rest timer sound is off in Me.
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
+
+## Stack, the new direction (3.42.0, live as an optional look since 2026-12-25)
+- 2026-12-25: Elie approved the whole sample (57 pages plus the coach). It is built on real data as a look, so the other looks stay and one tap goes back. Elie said "Put it live" the same day. Do not make it the default without a separate yes.
+- Goal: Stack becomes the main design once it holds up in the gym. Then decide with Elie which old looks to retire.
+- Heart rate widget: not built, the app has no source for it yet.
+- Voice uses the browser's speech recognition. In the Android app it points to the microphone on the keyboard.
+- The percentages of the coach (70, 50, 90, 80) are starting values, not from a study.
+- Plain food list (`FOOD` in js-stack-food.js) holds rounded numbers per 100 g. Saved and list foods go straight in with Undo; AI, photo and label numbers are shown for a check first.
+- Pull request 10 (3.41.1, rest on the lock screen) changes the rest timer. When it is live, merge main here and check `restNow` and `SX.rest` against `setOn()` and `restNext()`.
+- Not confirmed on a phone: dragging with a real thumb, vibration, smoothness in a 90 minute workout, the keyboard over the box in the Android app, camera and microphone.
+- Later, not started: live follow-up during the workout, links between food and performance, AI changing the whole program.
 
 ## Horizon, the fourth look (3.41.0)
 - He asked for a look that feels alive and smart. Path: Forge, Waterline, First Light, then one mix on Dusk's font and feel. He disliked it in blue and orange and chose the palette "Ice" (2026-12-25). Samples: `docs/samples/alive-look`.

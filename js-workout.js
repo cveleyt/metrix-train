@@ -13,8 +13,8 @@ function setRow(ex, t, i, j) {
 }
 function exOf(x) {
   const b = slot[x.slotId] || { name: x.name, sets: x.sets.length, lo: x.extra ? 8 : 0, hi: x.extra ? 12 : 0, rest: [90, 120], cue: '', noWeight: isNW(x.name) };
-  if (!x.orig && x.nw == null) return b;
-  return Object.assign({}, b, { name: x.name, id: null, noWeight: x.nw != null ? x.nw : b.noWeight, side: x.orig ? false : b.side, cue: x.orig ? '' : b.cue, note: x.orig ? 'replaced for today' : b.note });
+  if (!x.orig && x.nw == null && !x.rt) return b;
+  return Object.assign({}, b, { name: x.name, id: x.orig || x.nw != null ? null : b.id, rest: x.rt ? [x.rt, x.rt] : b.rest, noWeight: x.nw != null ? x.nw : b.noWeight, side: x.orig ? false : b.side, cue: x.orig ? '' : b.cue, note: x.orig ? 'replaced for today' : b.note });
 }
 function resetSets(x) {
   const ex = exOf(x), prev = prevFor(ex, active && active.id), n = x.sets.length;
@@ -115,7 +115,7 @@ const wlJump = () => setTimeout(() => { const e = $('.wl-o'); if (e) e.scrollInt
 
 /* ---------- Change: do it later, skip it, swap it ---------- */
 const SWAPS = ['Smith Bench Press', 'Flat Dumbbell Press', 'Push-up', 'Cable Fly', 'Seated Cable Row', 'Lat Pulldown', 'Pull-up', 'Hack Squat', 'Leg Extension', 'Walking Lunge', 'Lying Leg Curl', 'Dumbbell Romanian Deadlift', 'Back Extension', 'Hip Thrust', 'Cable Pull-through', 'Dumbbell Lateral Raise', 'Machine Lateral Raise', 'Machine Shoulder Press', 'Cable Rear Delt Fly', 'Dumbbell Curl', 'Cable Curl', 'Preacher Curl', 'Overhead Triceps Extension', 'Triceps Pushdown', 'Dips', 'Seated Calf Raise', 'Smith Calf Raise', 'Cable Crunch', 'Plank', 'Hanging Leg Raise', 'Tibialis Raise'];
-const wlNW = n => isNW(n) || /push-?up|pull-?up|plank|^dips$|leg raise|back extension/i.test(n) && !sessions.some(s => s.exercises.some(e => e.name === n && e.sets.some(t => t.done && t.w > 0)));
+const wlNW = n => isNW(n) || !/weighted/i.test(n) && /push-?up|pull-?up|plank|^dips$|leg raise|back extension/i.test(n) && !sessions.some(s => s.exercises.some(e => e.name === n && e.sets.some(t => t.done && t.w > 0)));
 function wlNames() { const h = sessions.flatMap(s => s.exercises.map(e => e.name)), p = DAYS.flatMap(d => d.exercises.map(e => e.name)); return [...new Set([...p, ...h, ...SWAPS])]; }
 function wlLast(n) { const lt = wlTop(prevFor({ name: n, id: null })); return lt ? 'Last time ' + (lt.w ? r1(dw(lt.w)) + ' &times; ' + lt.r : lt.r + ' reps') : 'Not done yet'; }
 /* same main muscle, not in today's workout: ones done before first, then the same kind of movement */
