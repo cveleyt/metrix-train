@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.37.0';
+const VERSION = '3.38.0';
 const CHANGELOG = [
+  { v: '3.38.0', items: ['Two new looks for the whole app: Carbon (near black, one accent color per widget) and Dusk (evening sky with see-through cards). Today\'s look stays as Classic', 'Pick the look in Me, Look and units, or on Today: Edit, then Board looks. It changes every page and follows you to your other devices', 'In Carbon and Dusk every main widget has a small chart: protein by meal, your last weigh-ins, steps and sleep for 7 days, weight moved this week', 'Your widgets keep their order and size in every look. Your own widget colors are kept for Classic'] },
   { v: '3.37.0', items: ['Train: dates like Mon 23, quieter DONE tags, and tap and 3 more to see the whole workout', 'Progress: a clearer finding on top, then the scorecard, then strength on the same each side basis', 'Workout: the Log button says which set it logs', 'Dark mode: cards stand out more from the background', 'Sync: settings changed on two devices are now both kept, including your widget boards'] },
   { v: '3.36.0', items: ['Today is now a widget home you design: two boards, Gym day and Rest day. Hold a widget or tap Edit to move, resize, add or remove', 'Style each widget: 10 colors, 3 designs, and a number, bar or ring where it fits. Board looks recolors everything at once', 'Quick protein: tap Low, OK or High per meal, no typing. Real food you log replaces the answer', 'Do another workout any time: if Upper is open, tap Switch and pick Push. The app asks whether to save or drop the sets you already logged', 'Pick any day from Today with the arrows', 'Weight, steps and sleep log with one tap. Tap the number for the exact value'] },
   { v: '3.35.2', items: ['Do your workouts in any order: tap a day in Train and Start now opens that day, not the next one in line', 'Missed workouts come back: next is the first one you have not done this week, and a new week starts when all are done', 'Fixed: after a finished workout, that phone stopped receiving data from your other devices', 'Fixed: when two devices change the same day, both changes are kept, and a deleted food stays deleted'] },
@@ -149,7 +150,7 @@ window.mxReloadData = () => {
 document.addEventListener('focusout', () => setTimeout(() => {
   if (!window.mxNeedRender) return; const ae = document.activeElement;
   if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
-  window.mxNeedRender = false; try { render(); } catch (e) {}
+  window.mxNeedRender = false; try { applyTheme(); render(); } catch (e) {}
 }, 350));
 /* Keep the last 20 app errors and sync them, so bugs can be found without a screenshot. No personal data. */
 function logErr(m, src) {
@@ -371,12 +372,16 @@ async function wake() {
 }
 
 /* ---------- theme ---------- */
+/* Carbon and Dusk are dark looks: they ignore the Light and System themes, which come back with Classic. */
+const LOOKS = { classic: ['Classic', 'Solid colors, one per widget'], carbon: ['Carbon', 'Near black, one accent color per widget'], dusk: ['Dusk', 'Evening sky with see-through cards'] };
+const lookOf = () => LOOKS[settings.look] ? settings.look : 'classic', lookOn = () => lookOf() !== 'classic';
 function applyTheme() {
-  const t = settings.theme || 'system', r = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
+  const t = lookOn() ? 'dark' : settings.theme || 'system', r = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
   document.documentElement.dataset.theme = r; document.documentElement.dataset.cs = settings.cs || '';
+  if (lookOn()) document.documentElement.dataset.look = lookOf(); else delete document.documentElement.dataset.look;
   document.documentElement.style.zoom = '';
   document.documentElement.style.fontSize = ({ 0.82: 14, 0.9: 15, 1: 16 }[settings.scale || 0.9] || 15) + 'px';
-  const tc = $('#tc'); if (tc) tc.content = r === 'light' ? '#f1f2f7' : '#07080c';
+  const tc = $('#tc'); if (tc) tc.content = { carbon: '#08090b', dusk: '#262463' }[lookOf()] || (r === 'light' ? '#f1f2f7' : '#07080c');
 }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if ((settings.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
 

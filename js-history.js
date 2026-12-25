@@ -68,7 +68,7 @@ function calView() {
     if (i.logged && i.of && i.hit === i.of) full++;
     if (i.d.steps != null) { stepsSum += i.d.steps; stepsN++; }
     const a = r < 0 ? 0 : r >= 1 ? 0.9 : r >= 0.75 ? 0.5 : 0.26;
-    cells.push(`<button class="cal${k === today ? ' tod' : ''}" data-act="open-day" data-k="${k}" aria-label="${kLong(k)}${i.logged ? ', ' + i.hit + ' of ' + i.of + ' targets' : ', nothing logged'}" style="${r >= 0 ? 'background:rgba(143,139,255,' + a + ');' : ''}${r >= 1 ? 'color:#fff' : ''}"><span>${d}</span><small>${scoreTxt(i) || (k === today ? 'TODAY' : '')}</small></button>`);
+    cells.push(`<button class="cal${k === today ? ' tod' : ''}" data-act="open-day" data-k="${k}" aria-label="${kLong(k)}${i.logged ? ', ' + i.hit + ' of ' + i.of + ' targets' : ', nothing logged'}" style="${r >= 0 ? 'background:rgba(var(--cal),' + a + ');' : ''}${r >= 1 ? 'color:var(--calx)' : ''}"><span>${d}</span><small>${scoreTxt(i) || (k === today ? 'TODAY' : '')}</small></button>`);
   }
   const title = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:10px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="cal-nav" data-n="-1" aria-label="Previous month">&lsaquo;</button><div class="n" style="font-size:1.875rem;white-space:nowrap">${title}</div><button class="mini" style="width:44px;height:44px;flex:none" data-act="cal-nav" data-n="1" aria-label="Next month">&rsaquo;</button></div>

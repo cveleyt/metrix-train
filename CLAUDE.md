@@ -16,9 +16,10 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 
 ## How the code works
 - Vanilla JS, no build step, no framework. Classic scripts sharing one global scope, loaded by `index.html` with `?v=<VERSION>` in this order:
-  program.js, users.js, sync.js, js-core.js, js-shell.js, js-today.js, js-workout.js, js-history.js, js-me.js, js-extras.js, js-notes.js, js-daily.js, js-usage.js, js-program.js, js-home.js, js-actions.js, js-boot.js.
+  program.js, users.js, sync.js, js-core.js, js-shell.js, js-today.js, js-workout.js, js-history.js, js-me.js, js-extras.js, js-notes.js, js-daily.js, js-usage.js, js-program.js, js-home.js, js-looks.js, js-actions.js, js-boot.js.
 - `js-core.js`: `VERSION`, `CHANGELOG` (newest first, shown as "what's new"), storage, `go(view)`, theme and size, `sideConv`, `prevFor`, `suggest`, `reloadData` (called by sync after a pull).
 - `js-home.js`: the widget home (Today). Catalog `WG`, renderers `WV`, boards in `settings.home` {gym, rest} of {w, z size, c color, d design, s show, x lift}. Class prefix `wx-`, sizes `z-`, colors `c-`, designs `d-` (short names like `.mini` and `.big` are already used elsewhere). Every new widget must pass `tools/home-test.js` in all sizes. Only Today uses widgets.
+- Looks: `settings.look` classic (default), carbon or dusk. Colors are tokens under `:root[data-look]` at the end of the CSS; `js-looks.js` holds the widget drawings with small charts (`WVL`, falls back to `WV`), sentence case labels (`sc`) and the switch. Classic must stay pixel for pixel the same: put look changes behind `[data-look]` or `lookOn()`. Carbon and Dusk are always dark. Never write to `settings.home` when the look changes. New text or widgets must pass `tools/looks-test.js`.
 - Quick protein: `daily[day].pq` {b,l,d,s} 0 none to 3 high, grams from `pqG`; `roughP` skips meals that have real food. Use `hasPro` for protein averages and leave calories out on those days.
 - Starting or changing a workout always goes through `startPicked(dayKey)`; never start one with confirm().
 - Views live in `views.<name>`: home (Today), train, fuel, trends (Progress), me, goals, prog, datasync, summary, exsheet, day.
@@ -37,7 +38,7 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 ## Test before shipping
 1. `python3 -m http.server 8123` in the repo root.
 2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
-   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home).
+   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon and Dusk on every page, layout untouched).
 3. After any change to `sync.js` or to how data is saved, also run `NODE_PATH=$(npm root -g) node tools/sync-test.js` (same server, about 15 seconds). It runs two phones on one account against a mock Supabase and prints PASS or FAIL per case, with what was lost. It never contacts the real Supabase. New synced data needs a new case there.
 4. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
 5. A fix is only confirmed after the owner tries it on his phone. Say so.

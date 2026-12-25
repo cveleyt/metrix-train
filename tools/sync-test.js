@@ -167,6 +167,14 @@ const CASES = [
     const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.goals.protein, s.home && s.home.gym[0].c]; });
     eq('phone A', await get(A), [155, 'amber']); eq('phone B', await get(B), [155, 'amber']);
   }],
+  ['Settings: the look picked on one device, a widget moved on the other', async (A, B, cloud) => {
+    await settle(A, B, cloud);
+    await A.p.evaluate(() => act('look-set', { dataset: { v: 'dusk' } }));
+    await B.p.evaluate(() => { const b = wBoards(); b.gym.unshift(b.gym.pop()); wSave(b); });
+    await settle(A, B, cloud); await settle(A, B, cloud);
+    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.look, s.home && s.home.gym[0].w, document.documentElement.dataset.look]; });
+    eq('phone A', await get(A), ['dusk', 'coach', 'dusk']); eq('phone B', await get(B), ['dusk', 'coach', 'dusk']);
+  }],
   ['Same day: one device corrects a meal, the other adds a meal', async (A, B, cloud) => {
     await addFood(A, TODAY, 'oats', 400); await settle(A, B, cloud);
     await editFood(A, 'oats', 550); await addFood(B, TODAY, 'rice', 300);

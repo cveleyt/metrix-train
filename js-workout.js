@@ -24,7 +24,7 @@ function replacePanel(x, i) {
   <label style="margin:8px 0">New exercise<input id="rep-in" list="exlist" placeholder="Type or pick a name" autocomplete="off"></label>
   <datalist id="exlist">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="rep-nw" ${x.nw ? 'checked' : ''}> Reps only, no weight</label>
-  <div class="row" style="margin:0"><button class="mini" data-act="rep-apply" data-i="${i}" style="margin:0;display:inline-block;background:var(--accf);border-color:var(--accf);color:#fff">Replace</button><button class="mini" data-act="rep-cancel" data-i="${i}" style="margin:0;display:inline-block">Cancel</button></div></div>`;
+  <div class="row" style="margin:0"><button class="mini" data-act="rep-apply" data-i="${i}" style="margin:0;display:inline-block;background:var(--accf);border-color:var(--accf);color:var(--onacc)">Replace</button><button class="mini" data-act="rep-cancel" data-i="${i}" style="margin:0;display:inline-block">Cancel</button></div></div>`;
 }
 function resetSets(x) {
   const ex = exOf(x), prev = prevFor(ex, active && active.id), n = x.sets.length;
@@ -165,9 +165,10 @@ function popupHTML() {
   <div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="t-30" style="font-size:1.125rem;padding:11px">- 30 s</button><button class="btn ghost" data-act="t+30" style="font-size:1.125rem;padding:11px">+ 30 s</button></div>
   ${main}<p style="margin:10px 0 0"><small>${hint}</small></p></div>`;
 }
-/* Dock label, also used when weight or reps change: "Log set 2 · 26 each × 12". */
+/* Dock label, also used when weight or reps change: "Log set 2 · 26 each × 12", or "Log set 2: 26 × 12" in Carbon and Dusk. */
 function logTxt(x, j) {
   const t = x.sets[j], ex = exOf(x);
+  if (lookOn()) return 'Log set ' + (j + 1) + ': ' + (ex.noWeight ? (t.r || 0) + ' reps' : r1(dw(t.w || 0)) + ' \u00d7 ' + (t.r || 0));
   return 'Log set ' + (j + 1) + ' \u00b7 ' + (ex.noWeight ? (t.r || 0) + ' reps' : r1(dw(t.w || 0)) + ' ' + (exOpt(x.name).ps ? 'each' : UW()) + ' \u00d7 ' + (t.r || 0));
 }
 function dockHTML(c) {

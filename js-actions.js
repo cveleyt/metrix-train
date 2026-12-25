@@ -488,6 +488,7 @@ async function act(a, el) {
       f.n = (f.n || 0) + 1; f.last = Date.now(); saveMy(); saveFood(); toast('Added ' + f.name); render(); break;
     }
     case 'cs-set': settings.cs = el.dataset.v; saveSettings(); applyTheme(); render(); break;
+    case 'look-set': settings.look = el.dataset.v; saveSettings(); applyTheme(); render(); if (el.dataset.w === 'board') act('w-looks', el); break;
     case 'theme-set': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
     case 'score-in': settings.score = Object.assign({}, settings.score || {}, { [el.dataset.k]: el.checked }); saveSettings(); break;
     case 'goal-step': {
