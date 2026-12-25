@@ -12,6 +12,12 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
 
+## Horizon, the fourth look (3.41.0)
+- He asked for a look that feels alive and smart. Path: Forge, Waterline, First Light, then one mix on Dusk's font and feel. He disliked it in blue and orange and chose the palette "Ice" (2026-12-25). Samples: `docs/samples/alive-look`.
+- Optional: Me, Look and units, or Board looks. Classic, Carbon and Dusk are unchanged (44 screens compared pixel by pixel).
+- Not confirmed on his phone yet: colors in the gym, battery in a 90 minute workout, status bar in the Android app.
+- When the rework of the other pages is built, Horizon must be in it too.
+
 ## Live since 3.38.0 and 3.39.0
 - Looks (3.38.0): Classic, Carbon and Dusk on every page, switch in Me and in Board looks. Carbon and Dusk are always dark; Theme and Metric colors belong to Classic. His widget layout is never touched.
 - Workout list (3.39.0): every exercise in one list, the open one in place, dock with rest and Log. Change offers later, skip, swap, search and the tools. How hard is off until he turns it on in Me.

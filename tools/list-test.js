@@ -37,7 +37,7 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
   for (let i = 0; i < 3; i++) await p.click(log); eq('after the last exercise it goes back to the first open one', await op(), 0);
   // layout in every look, theme and size
   let bad = 0;
-  for (const [look, th] of [['classic', 'dark'], ['classic', 'light'], ['carbon', 'dark'], ['dusk', 'dark']]) for (const [w, z] of [[360, 0.82], [384, 0.82], [412, 1], [360, 1]]) {
+  for (const [look, th] of [['classic', 'dark'], ['classic', 'light'], ['carbon', 'dark'], ['dusk', 'dark'], ['horizon', 'dark']]) for (const [w, z] of [[360, 0.82], [384, 0.82], [412, 1], [360, 1]]) {
     await p.setViewportSize({ width: w, height: 832 }); await ev(([l, t, z]) => { settings.look = l; settings.theme = t; settings.scale = z; applyTheme(); }, [look, th, z]);
     for (const s of ['open', 'done', 'warm', 'sheet']) {
       const r = await ev(s => {
