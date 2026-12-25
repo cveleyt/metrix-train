@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.42.1';
+const VERSION = '3.43.0';
 const CHANGELOG = [
+  { v: '3.43.0', items: ['Supersets: pair two exercises and they take turns. Log the first and the second one comes up right away, rest starts after both. It works in every look', 'Pair them for today under Change, Make a superset. To keep a pair, open Program, the day, then the exercise', 'Skip, swap, do it later and undo know about pairs. If one of the two is finished, the other goes on as a normal exercise'] },
   { v: '3.42.1', items: ['Barbells have a weight now: 20 kg for the big bar, 10 kg for the EZ bar, picked from the exercise. In Stack, tap the bar button under the plates to change it. The total for both sides and the bar shows under the number', 'Kilos moved now count the bar, also in old workouts, so they compare fairly. Your logged weights and bests did not change', 'Stack: pick a color for each workout. Tap the workout name, then Color'] },
   { v: '3.42.0', items: ['New look: Stack. Up to four widgets you choose on top, the whole app as a stack below: Train, Food, Body and Weeks. Each workout has its own color', 'In a workout you hold the weight: a stack with a pin, a barbell, dumbbells, or a belt with plates for pull-ups. Rings behind it react to every set. Logging is still one tap', 'Say or type that something is off, like my knee hurts or I only have 30 minutes, and today changes with you. Your program stays as it is', 'Food by text, voice, photo or barcode. Hold a plate until it lifts, then drop it in the bin to delete it', 'Every page of the app is in the new style. In You, Where everything went lists them all. Turn Stack on in Me, Look and units. The other looks did not change'] },
   { v: '3.41.0', items: ['New look: Horizon. The sky follows the time of day, blue rises and brightens with every set, and tiles fill toward their goal', 'In Horizon one light tile shows what matters now: your next set, a late weigh-in, or the target you are furthest behind on', 'In Horizon the rest timer is the whole bar at the bottom. It drains, says Get ready for the last 10 seconds, then Go. A new best takes over the top of the screen', 'Turn it on in Me, Look and units, or on Today: Edit, then Board looks. Classic, Carbon and Dusk did not change'] },
@@ -276,7 +277,7 @@ function newSession(sel) {
         const p = prev ? (prev.sets[i] || prev.sets[prev.sets.length - 1]) : null;
         return { w: ex.noWeight ? 0 : (p ? p.w : 0), r: p ? p.r : ex.lo, done: false };
       });
-      return { slotId: ex.id, name: ex.name, sets };
+      return { slotId: ex.id, name: ex.name, pair: ex.pair, sets };
     })
   };
 }
@@ -302,7 +303,7 @@ function finishWorkout(quiet) {
   const c = active, wt = workoutTimes(c, Date.now()), late = dkey(wt.end) !== todayKey();
   const s = {
     id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, adj: c.fx ? 1 : undefined, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
-    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, adj: x.low ? 1 : undefined, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps ? barOf(x.name) || (exOpt(x.name).nb ? 0 : undefined) : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
+    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, pair: x.pair, adj: x.low ? 1 : undefined, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps ? barOf(x.name) || (exOpt(x.name).nb ? 0 : undefined) : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
   };
   sessions.push(s); saveSessions();
   active = null; LSset('mx.active', null);
