@@ -10,6 +10,10 @@ function applyProg(src) {
   Object.keys(slot).forEach(k => delete slot[k]);
   DAYS.forEach(d => d.exercises.forEach((e, n) => { e.id = e.id || (d.key + '-' + n); slot[e.id] = e; }));
 }
+/* one rest time for the whole plan: writes it into every exercise, so a single one can still be changed after */
+const RESTS = [60, 90, 120, 150, 180];
+const restAll = () => { const a = new Set(DAYS.flatMap(d => d.exercises.map(e => (e.rest || [90])[0]))); return a.size === 1 ? [...a][0] : 0; };
+function setRestAll(v) { DAYS.forEach(d => d.exercises.forEach(e => { e.rest = [v, v + 30]; })); settings.prog = PROG_NOW(); saveSettings(); }
 function progWarn() {
   const bad = []; pdraft.days.forEach(d => pairsOk(d.exercises));
   pdraft.days.forEach(d => { if (!d.name.trim()) bad.push('A day has no name'); if (!d.exercises.length) bad.push(d.name + ' has no exercises'); d.exercises.forEach(e => { if (!e.name.trim()) bad.push('An exercise in ' + d.name + ' has no name'); if (!(e.sets >= 1)) bad.push(e.name + ' needs at least 1 set'); if (e.hi && e.lo > e.hi) bad.push(e.name + ': low reps is above high reps'); }); });
@@ -50,6 +54,11 @@ function progAct(a, el) {
   const i = +el.dataset.i, d = pdraft && pdraft.days[pdi];
   const mv = (arr, i, n) => { const k = i + n; if (k < 0 || k >= arr.length) return false; [arr[i], arr[k]] = [arr[k], arr[i]]; return true; };
   switch (a) {
+    case 'rest-all': {
+      const v = +el.dataset.v; if (restAll() === v) return true;
+      if (!restAll() && !confirm('Your exercises have different rest times now. Use ' + v + ' seconds for all of them?')) return true;
+      setRestAll(v); toast('Rest is ' + v + ' seconds for every exercise'); render(); return true;
+    }
     case 'prog-open': pdraft = PROG_NOW(); go('prog'); return true;
     case 'prog-cancel': pdraft = null; go('me'); return true;
     case 'prog-back': go(view.name === 'progday' ? 'prog' : 'me'); return true;

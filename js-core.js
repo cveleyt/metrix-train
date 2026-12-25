@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.44.0';
+const VERSION = '3.45.0';
 const CHANGELOG = [
+  { v: '3.45.0', items: ['One rest time for every exercise, in Me (or You in Stack). A single exercise can still differ, in Program', 'Friends who test the app can sign in with their own program and choose their own password. Nobody sees your data', 'Long workout names fit on the home widget'] },
   { v: '3.44.0', items: ['Rest: when the countdown ends, the next set counts as started by itself. No tap needed, and the rest is written down for you', 'The phone vibrates at 10 seconds left, at 5, and when the set starts', 'Android app 1.1.0: with the phone locked you see a large countdown, the next set with its weight, and what comes after the last set', 'MetriX tells you when a new Android app is out, with a download button'] },
   { v: '3.43.0', items: ['Supersets: pair two exercises and they take turns. Log the first and the second one comes up right away, rest starts after both. It works in every look', 'Pair them for today under Change, Make a superset. To keep a pair, open Program, the day, then the exercise', 'Skip, swap, do it later and undo know about pairs. If one of the two is finished, the other goes on as a normal exercise'] },
   { v: '3.42.1', items: ['Barbells have a weight now: 20 kg for the big bar, 10 kg for the EZ bar, picked from the exercise. In Stack, tap the bar button under the plates to change it. The total for both sides and the bar shows under the number', 'Kilos moved now count the bar, also in old workouts, so they compare fairly. Your logged weights and bests did not change', 'Stack: pick a color for each workout. Tap the workout name, then Color'] },

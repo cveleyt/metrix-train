@@ -10,6 +10,31 @@ const loginHTML = (err, msg) => `<form id="login" autocomplete="on" style="paddi
   <label>Password<input id="lg-p" name="password" type="password" autocomplete="current-password" required style="height:54px"></label>
   ${err ? '<p role="alert" class="tg" style="color:var(--rest);margin:8px 0 12px">' + ({ net: 'NO CONNECTION, TRY AGAIN', noprog: 'NO PROGRAM ASSIGNED TO THIS USER YET' }[err] || 'WRONG USERNAME OR PASSWORD') + '</p>' + (msg && !/invalid login credentials/i.test(msg) ? '<p style="margin:0 0 10px"><small>' + esc(msg) + '</small></p>' : '') : ''}</div>
   <button class="btn" type="submit">Log in</button></form>`;
+/* First sign in of a tester: the temporary password is replaced before anything else opens. */
+let firstIn = null;
+const newPwHTML = msg => `<form id="newpw" autocomplete="on" style="padding-top:8vh">
+  <h2 style="margin:0 0 4px;font-size:2.875rem">Choose your password</h2><p>It replaces the one you were given. Nobody else can see it, so keep it somewhere safe.</p>
+  <input type="text" name="username" autocomplete="username" value="${esc(firstIn.t.user)}" hidden>
+  <label>New password<input id="np-1" type="password" autocomplete="new-password" minlength="8" required style="height:54px"></label>
+  <label>Same password again<input id="np-2" type="password" autocomplete="new-password" minlength="8" required style="height:54px"></label>
+  <p><small>At least 8 characters.</small></p>
+  ${msg ? '<p role="alert"><b>' + esc(msg) + '</b></p>' : ''}
+  <button class="btn" type="submit">Save and start</button></form>`;
+function enter(t, who) {
+  if (who) { localStorage.setItem('mx.who', JSON.stringify(who)); if (!localStorage.getItem('mx.seenVer')) localStorage.setItem('mx.seenVer', VERSION); }   // a new tester has no old version to compare with
+  localStorage.setItem('mx.auth', 'cloud'); localStorage.setItem('mx.user', t.user); localStorage.setItem('mx.pfx', who ? 'mx.' + t.user + '.' : 'mx.');
+  window.MXSYNC.keep(t);   // last, so sync never runs without the right prefix
+  location.replace(location.pathname);
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'newpw') return;
+  e.preventDefault();
+  const a = $('#np-1').value, b = $('#np-2').value;
+  if (a !== b) { $('#app').innerHTML = newPwHTML('The two passwords are not the same'); return; }
+  const s = e.target.querySelector('button[type=submit]'); s.disabled = true; s.textContent = 'Saving...';
+  try { await window.MXSYNC.setPassword(firstIn.t, a); enter(firstIn.t, firstIn.who); }
+  catch (x) { $('#app').innerHTML = newPwHTML(x && x.net ? 'No connection, try again' : (x && x.message) || 'Could not save, try again'); }
+});
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'login') return;
   e.preventDefault();
@@ -17,11 +42,12 @@ document.addEventListener('submit', async e => {
   if (window.MXSYNC) {
     const b = e.target.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Logging in...'; }
     try {
-      await window.MXSYNC.login(u, p);
-      const u2 = USERS.find(x => x.id === u);
-      if (!u2) { window.MXSYNC.logout(); $('#app').innerHTML = loginHTML('noprog'); return; }
-      localStorage.setItem('mx.auth', 'cloud'); localStorage.setItem('mx.user', u2.id); localStorage.setItem('mx.pfx', u2.legacy ? 'mx.' : 'mx.' + u2.id + '.');
-      location.replace(location.pathname);
+      const t = await window.MXSYNC.signIn(u, p), own = USERS.find(x => x.id === u && x.owner);
+      if (own) { enter(t); return; }
+      const who = /^[a-z0-9_-]+$/.test(u) ? await window.MXSYNC.profile(t) : null;
+      if (!who) { $('#app').innerHTML = loginHTML('noprog'); return; }
+      if (!t.meta.pw_set) { firstIn = { t, who }; $('#app').innerHTML = newPwHTML(); return; }
+      enter(t, who);
     } catch (x) { $('#app').innerHTML = loginHTML(x && x.net ? 'net' : 'bad', x && x.message); }
     return;
   }

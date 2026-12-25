@@ -44,19 +44,36 @@
     const r = await fetchT(C.url + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.error_description || j.msg || j.message || 'Login failed'); e.status = r.status; throw e; }
-    return { access: j.access_token, refresh: j.refresh_token, exp: now() + Math.max(60, (j.expires_in || 3600) - 60) * 1000, uid: j.user && j.user.id };
+    return { access: j.access_token, refresh: j.refresh_token, exp: now() + Math.max(60, (j.expires_in || 3600) - 60) * 1000, uid: j.user && j.user.id, meta: (j.user && j.user.user_metadata) || {} };
   }
-  async function login(u, p) {
+  /* signIn only asks the cloud. Nothing is kept on the phone until keep(), because a stored login
+     without its user prefix would sync the owner's data into the other person's account. */
+  async function signIn(u, p) {
     const user = String(u || '').trim().toLowerCase();
     const t = await authCall('password', { email: user + '@mx.app', password: p });
-    t.user = user; LS.setItem('mx.cloud', JSON.stringify(t)); return t;
+    t.user = user; return t;
   }
+  function keep(t) { const c = Object.assign({}, t); delete c.meta; LS.setItem('mx.cloud', JSON.stringify(c)); return c; }
+  async function login(u, p) { return keep(await signIn(u, p)); }
+  async function as(t, method, path, body) {
+    const r = await fetchT(C.url + path, { method, headers: { apikey: C.key, Authorization: 'Bearer ' + t.access, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((j && (j.msg || j.message || j.error_description)) || 'Server error ' + r.status);
+    return j;
+  }
+  /* a tester's name and program live in the database (profiles, programs), never in this public code */
+  async function profile(t) {
+    const p = ((await as(t, 'GET', '/rest/v1/profiles?select=display_name,program_id')) || [])[0];
+    const g = p && ((await as(t, 'GET', '/rest/v1/programs?select=id,name,data')) || [])[0];
+    return g && g.data && Array.isArray(g.data.days) && g.data.days.length ? { id: t.user, name: p.display_name || t.user, program: Object.assign({}, g.data, { name: g.name }) } : null;
+  }
+  const setPassword = (t, p) => as(t, 'PUT', '/auth/v1/user', { password: p, data: { pw_set: true } });
   function logout() { LS.removeItem('mx.cloud'); S.state = 'idle'; }
   async function token() {
     const t = tok(); if (!t) throw new Error('Not signed in');
     if (t.dead) { S.state = 'login'; const e = new Error('Sign in again to sync'); throw e; }
     if (now() < t.exp) return t;
-    try { const n = await authCall('refresh_token', { refresh_token: t.refresh }); n.user = t.user; LS.setItem('mx.cloud', JSON.stringify(n)); return n; }
+    try { const n = await authCall('refresh_token', { refresh_token: t.refresh }); n.user = t.user; return keep(n); }
     catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) { t.dead = true; LS.setItem('mx.cloud', JSON.stringify(t)); S.state = 'login'; emit(); } throw e; }
   }
   async function rest(method, path, body, extra) {
@@ -232,7 +249,7 @@
   if (tok()) setTimeout(run, 1200);
 
   window.MXSYNC = {
-    login, logout, has: () => !!tok(), user: () => (tok() || {}).user || '', now: () => run(),
+    login, logout, signIn, keep, profile, setPassword, has: () => !!tok(), user: () => (tok() || {}).user || '', now: () => run(),
     status: () => S,
     label() {
       const hm = S.at ? new Date(S.at).toTimeString().slice(0, 5) : '';

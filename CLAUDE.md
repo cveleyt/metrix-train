@@ -40,6 +40,7 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 - Color tokens: `--acc`, `--accf` (filled buttons, white text), `--kcal`, `--prot`, `--move`, `--rest`, macros mono (`--carb`, `--fat`, `--fib`), `--dtx` danger.
 - Data in localStorage with prefix `mx.` (or the user prefix in `mx.pfx`): settings, daily, food, sessions, myfoods, notes, feedback, fooddel (food tombstones).
 - App errors: last 20 are kept in `mx.errs` and synced (kv key `errs`). Read them with the Supabase connector before asking for screenshots.
+- Users: only the owner is in `users.js`. A tester's name and program come from Supabase (`profiles`, `programs`) at sign in and are kept on the phone in `mx.who`; the first sign in makes them choose a password. Nothing may store the login (`MXSYNC.keep`) before the user prefix is set. How to add one: `docs/TESTERS.md`. This repo is public: never write a tester's name or program in it.
 - Workout times come from `workoutTimes` in js-core.js (set `at` stamps), not from when Finish is tapped.
 - PR rule: one function, `beats` / `bestSet` / `isPR` in js-workout.js. Weights can be per side or total; always compare through `sideConv`.
 
@@ -50,7 +51,7 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 ## Test before shipping
 1. `python3 -m http.server 8123` in the repo root.
 2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
-   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon, Dusk and Horizon on every page, layout untouched) and `tools/list-test.js` (workout list: log, undo, later, skip, swap, finish) and `tools/native-test.js` (Android app side with a fake phone) and `tools/superset-test.js` (supersets, Classic and Stack) and `tools/stack-test.js` (Stack look).
+   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon, Dusk and Horizon on every page, layout untouched) and `tools/list-test.js` (workout list: log, undo, later, skip, swap, finish) and `tools/native-test.js` (Android app side with a fake phone) and `tools/superset-test.js` (supersets, Classic and Stack) and `tools/stack-test.js` (Stack look) and `tools/users-test.js` (owner and tester on one phone, first sign in).
 3. After any change to `sync.js` or to how data is saved, also run `NODE_PATH=$(npm root -g) node tools/sync-test.js` (same server, about 15 seconds). It runs two phones on one account against a mock Supabase and prints PASS or FAIL per case, with what was lost. It never contacts the real Supabase. New synced data needs a new case there.
 4. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
 5. A fix is only confirmed after the owner tries it on his phone. Say so.

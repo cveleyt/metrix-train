@@ -98,3 +98,4 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.42.1 | Color of each workout picked from the workout page, 12 choices that read well on black | KEPT | User idea |
 | 3.43.0 | Supersets: two exercises take turns, rest after both, paired for today or in the program, in every look | KEPT | User asked for it before the first tester gets an account |
 | 3.44.0 | Android app 1.1.0: large rest countdown on the lock screen with what is next, vibration at 10, 5 and 0 seconds, the next set starts by itself (all looks, Stack too), notice when a new APK is out. Rest ends at the minimum, the alarm at the maximum is gone | KEPT | User, from the gym: I should see the timer very clear, and it should auto assume I started |
+| 3.45.0 | Testers sign in with their own program from the database and choose their own password, one rest time for the whole plan, long workout names fit | KEPT | User wants a first test user, kept apart from his data |

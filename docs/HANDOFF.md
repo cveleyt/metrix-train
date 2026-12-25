@@ -2,6 +2,11 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
+## Testers (3.45.0)
+- A tester signs in with a name and temporary password, then chooses their own. Steps for adding one: `docs/TESTERS.md`. Names and programs live only in Supabase.
+- Rest for every exercise is one setting in Me and in You (Stack). It writes into the program, so one exercise can still differ.
+- Not confirmed on a real phone: the first sign in, and changing the password against the real Supabase (tests use a mock).
+
 ## Android app 1.1.0, with 3.44.0 (his request from the gym, 2026-12-25)
 - Rest with the phone locked: a big countdown with the next set, its weight and reps, and on a last set what comes after. Vibrates at 10 and 5 seconds left and when the set starts. Without a tap the next set counts as started and the clock counts up.
 - Rest ends at the minimum of the exercise. The second alarm at the maximum is gone.
