@@ -244,7 +244,7 @@ function widgetAct(a, el) {
     case 'w-kg': { const t = (daily[k] || {}).weight, lk = Object.keys(daily).filter(x => daily[x].weight > 0).sort().pop(), v = t > 0 ? t : lk && daily[lk].weight; if (!(v > 0)) break; const s = Math.round((dw(v) + 0.1 * +D.d) * 10) / 10; put('weight', +D.d ? (UW() === 'lb' ? rnd(fw(s)) : r1(s)) : v); break; }
     case 'w-kgu': put('weight', null); break;
     case 'w-set': put(D.f, (daily[k] || {})[D.f] === +D.v ? null : +D.v); break;
-    case 'w-cyc': { const o = D.f === 'steps' ? wStepO() : wSleepO(), c = o.indexOf((daily[k] || {})[D.f]); put(D.f, c === o.length - 1 ? null : o[c + 1]); NX.pull(); break; }
+    case 'w-cyc': { const o = D.f === 'steps' ? wStepO() : wSleepO(), c = o.indexOf((daily[k] || {})[D.f]); put(D.f, c === o.length - 1 ? null : o[c + 1]); break; }
     case 'w-supps': wSheet(stackCard()); break;
     case 'w-rt': unlockAudio(); startTimer(+D.s, +D.s, '', null, true); render(); break;
     case 'w-rx': stopTimer(false); render(); break;

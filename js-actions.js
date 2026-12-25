@@ -520,7 +520,6 @@ async function act(a, el) {
     case 'nx-later': NX.later(); break;
     case 'nx-health': NX.askHealth().then(render); break;
     case 'nx-open': NX.open(); break;
-    case 'nx-use': NX.use(); break;
     case 'nx-alarm': NX.askAlarm().then(render); break;
     case 'mdl-close': closeModal(); break;
     case 'whatsnew-ok': try { localStorage.setItem('mx.seenVer', VERSION); localStorage.removeItem('mx.fromVer'); } catch (e) {} closeModal(); break;
