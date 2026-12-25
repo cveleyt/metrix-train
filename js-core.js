@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.39.0';
+const VERSION = '3.40.0';
 const CHANGELOG = [
+  { v: '3.40.0', items: ['Ready for the new Android app: steps and sleep fill in by themselves from Health Connect, and a number you type always wins', 'In the Android app the rest timer counts down on the lock screen and rings when it is time for the next set', 'Nothing changes in the browser version'] },
   { v: '3.39.0', items: ['Workout screen: every exercise in one list. Tap any to open it, Log is always at the bottom', 'Change on an exercise: do it later, skip it, swap for the same muscle, notes and history', 'Every log, skip and swap has an Undo. Small bars show your last top sets', 'How hard is off by default. Turn it on in Me'] },
   { v: '3.38.0', items: ['Two new looks for the whole app: Carbon (near black, one accent color per widget) and Dusk (evening sky with see-through cards). Today\'s look stays as Classic', 'Pick the look in Me, Look and units, or on Today: Edit, then Board looks. It changes every page and follows you to your other devices', 'In Carbon and Dusk every main widget has a small chart: protein by meal, your last weigh-ins, steps and sleep for 7 days, weight moved this week', 'Your widgets keep their order and size in every look. Your own widget colors are kept for Classic'] },
   { v: '3.37.0', items: ['Train: dates like Mon 23, quieter DONE tags, and tap and 3 more to see the whole workout', 'Progress: a clearer finding on top, then the scorecard, then strength on the same each side basis', 'Workout: the Log button says which set it logs', 'Dark mode: cards stand out more from the background', 'Sync: settings changed on two devices are now both kept, including your widget boards'] },
@@ -175,7 +176,7 @@ const dayOf = k => DAYS.find(d => d.key === k);
 const isNW = name => DAYS.some(d => d.exercises.some(e => e.name === name && e.noWeight));
 const saveSessions = () => LSset('mx.sessions', sessions);
 const saveSettings = () => LSset('mx.settings', settings);
-const saveTimer = () => LSset('mx.timer', timer);
+const saveTimer = () => { LSset('mx.timer', timer); NX.rest(); };
 const cur = () => (view.params.edit ? editing : active);
 const persist = () => { if (!view.params.edit) LSset('mx.active', active); };
 
@@ -321,6 +322,7 @@ function beep(n) {
 }
 function buzz(p) { if (settings.vibrate && navigator.vibrate) navigator.vibrate(p); }
 function alertUser(level) {
+  if (NX.rang(level)) return;
   if (level === 1) { beep(2); buzz([200, 100, 200]); } else { beep(3); buzz([300, 100, 300, 100, 300]); }
 }
 function tick() {
@@ -359,6 +361,7 @@ function tick() {
 let wl = null;
 async function wake() {
   const need = view.name === 'workout';
+  if (NX.on) { NX.awake(need); return; }
   try {
     if (need && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); }
     else if (!need && wl) { await wl.release(); wl = null; }
@@ -375,6 +378,7 @@ function applyTheme() {
   if (lookOn()) document.documentElement.dataset.look = lookOf(); else delete document.documentElement.dataset.look;
   document.documentElement.style.zoom = '';
   document.documentElement.style.fontSize = ({ 0.82: 14, 0.9: 15, 1: 16 }[settings.scale || 0.9] || 15) + 'px';
+  if (typeof NX !== 'undefined') NX.bars(r === 'light');
   const tc = $('#tc'); if (tc) tc.content = { carbon: '#08090b', dusk: '#262463' }[lookOf()] || (r === 'light' ? '#f1f2f7' : '#07080c');
 }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if ((settings.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}

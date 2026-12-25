@@ -223,11 +223,12 @@ let scanStream = null, scanTimer = null;
 function stopScan() { clearInterval(scanTimer); scanTimer = null; if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; } }
 const scMsg = h => { const e = $('#sc-msg'); if (e) e.innerHTML = '<small>' + h + '</small>'; };
 async function openScan() {
-  const sup = 'BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+  const sup = !NX.on && 'BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
   showModal(`<div class="m" style="color:var(--acct)">SCAN BARCODE</div>${sup ? '<video id="sc-v" playsinline muted style="width:100%;border-radius:14px;margin:10px 0;background:#000;aspect-ratio:4/3;object-fit:cover"></video>' : ''}
-  <p id="sc-msg" role="status" style="margin:6px 0"><small>${sup ? 'Starting the camera...' : 'This browser cannot scan. Type the number under the barcode.'}</small></p>
+  <p id="sc-msg" role="status" style="margin:6px 0"><small>${sup ? 'Starting the camera...' : NX.on ? 'Opening the scanner...' : 'This browser cannot scan. Type the number under the barcode.'}</small></p>
   <label>Or type the barcode number<input id="sc-num" type="number" inputmode="numeric" placeholder="for example 5449000000996"></label>
   <div class="mrow"><button class="btn ghost" data-act="mdl-close">Close</button><button class="btn" data-act="scan-go">Look up</button></div>`);
+  if (NX.on) { NX.scan(); return; }
   if (!sup) return;
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
@@ -312,6 +313,7 @@ function csvRows(kind) {
   return rows;
 }
 async function shareFile(blob, name, mime, title) {
+  if (NX.on) return NX.share(blob, name, mime);
   try {
     const f = new File([blob], name, { type: mime });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title }); return; }

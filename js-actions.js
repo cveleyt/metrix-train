@@ -8,6 +8,7 @@ async function exportData() {
   const data = { app: 'metrix-train', schema: 1, exportedAt: new Date().toISOString(), sessions, daily, food, myfoods, meas, notes, notelog, feedback, settings: Object.assign({}, settings, { ai: undefined }) };
   const name = 'metrix-train-' + new Date().toISOString().slice(0, 10) + '.json';
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  if (NX.on) return NX.share(blob, name, 'application/json');
   try {
     const f = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'MetriX Train backup' }); return; }
@@ -515,6 +516,10 @@ async function act(a, el) {
       } catch (e) {}
       location.replace(location.pathname + '?r=' + Date.now()); break;
     }
+    case 'nx-setup': NX.setup(); break;
+    case 'nx-later': NX.later(); break;
+    case 'nx-health': NX.askHealth().then(render); break;
+    case 'nx-alarm': NX.askAlarm().then(render); break;
     case 'mdl-close': closeModal(); break;
     case 'whatsnew-ok': try { localStorage.setItem('mx.seenVer', VERSION); localStorage.removeItem('mx.fromVer'); } catch (e) {} closeModal(); break;
     case 'reset':

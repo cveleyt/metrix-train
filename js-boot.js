@@ -32,7 +32,7 @@ function whatsNew() {
 
 /* ---------- init ---------- */
 (function init() {
-  applyTheme(); applyCal();
+  applyTheme(); applyCal(); NX.boot();
   if (LSget('mx.schema', 0) < 1) LSset('mx.schema', 1);
   if (!settings.lastBackup) { settings.lastBackup = Date.now(); saveSettings(); }
   if (timer) {
