@@ -184,7 +184,7 @@ function wToast(m, un) {
   toast(m); const t = $('#toast'); if (!un || !t) return;
   const b = document.createElement('button'); b.textContent = 'Undo'; b.className = 'wx-un'; b.onclick = e => { e.stopPropagation(); un(); t.className = ''; }; t.append(b);
   clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, 5000);
-  if (hzOn() && active && /NEW BEST/.test(m)) hzBest(un);
+  if ((hzOn() || skOn()) && active && /NEW BEST/.test(m)) hzBest(un);
 }
 const wSheet = html => { showModal(html); const m = $('#mdl'); if (m) m.classList.add('sheet'); };
 function wStyle(w) {

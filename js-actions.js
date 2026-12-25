@@ -3,6 +3,13 @@
 /* ---------- actions ---------- */
 function firstIncomplete(c) { const i = c.exercises.findIndex(x => !x.skipped && x.sets.some(t => !t.done)); return i < 0 ? 0 : i; }
 
+/* remember a food for next time, with its latest numbers */
+function keepFood(e) {
+  const m = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase());
+  if (m) { m.kcal = e.kcal; m.p = e.p; m.c = e.c; m.f = e.f; m.fi = e.fi; m.n++; m.last = Date.now(); }
+  else { myfoods.push({ id: uid(), name: e.name, kcal: e.kcal, p: e.p, c: e.c, f: e.f, fi: e.fi, n: 1, last: Date.now() }); if (myfoods.length > 300) myfoods.sort((a, b) => b.last - a.last).length = 300; }
+}
+
 async function exportData() {
   settings.lastBackup = Date.now(); saveSettings();
   const data = { app: 'metrix-train', schema: 1, exportedAt: new Date().toISOString(), sessions, daily, food, myfoods, meas, notes, notelog, feedback, settings: Object.assign({}, settings, { ai: undefined }) };
@@ -54,7 +61,7 @@ function importData(file) {
 async function act(a, el) {
   const i = +el.dataset.i, j = +el.dataset.j;
   track('a:' + a);
-  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || listAct(a, el, i, j)) return;
+  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || skAct(a, el) || listAct(a, el, i, j)) return;
   switch (a) {
     case 'start':
       { const k = el && el.dataset && el.dataset.k; startPicked(k && dayOf(k) ? k : nextWorkout().dayKey); } break;
@@ -396,9 +403,7 @@ async function act(a, el) {
       if (!e.kcal && !e.p && !e.c && !e.f && !e.fi) { toast('Enter calories or a nutrient.'); break; }
       const k = fuelK(); if (k !== todayKey()) e.t = tOnDay(k); food[k] = food[k] || []; food[k].push(e); saveFood();
       if (e.name) {
-        const m = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase());
-        if (m) { m.kcal = e.kcal; m.p = e.p; m.c = e.c; m.f = e.f; m.fi = e.fi; m.n++; m.last = Date.now(); }
-        else { myfoods.push({ id: uid(), name: e.name, kcal: e.kcal, p: e.p, c: e.c, f: e.f, fi: e.fi, n: 1, last: Date.now() }); if (myfoods.length > 300) myfoods.sort((a, b) => b.last - a.last).length = 300; }
+        keepFood(e);
         if (scanBC) { const s = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase()); if (s) s.bc = scanBC; scanBC = null; }
         saveMy();
       }
@@ -549,7 +554,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'fd-name') { const b = $('#fd-sug'); if (b) b.innerHTML = sugHTML(e.target.value); if (e.target.value.trim()) showMore(); }
   else if (e.target.id === 'fd-g') applyDb();
   else if (e.target.id === 'fd-fq') { $('#fd-fl').innerHTML = foodsList(e.target.value); }
-  else if (e.target.id === 'wl-w' || e.target.id === 'wl-r') { const { i, j } = e.target.dataset, g = $('#r1go-t-' + i), w = $('#wl-w'), n = q => r1(Math.max(0, parseFloat(q.value) || 0)); if (w) w.classList.toggle('lg', w.value.length > 4); if (g) g.textContent = 'Log set ' + (+j + 1) + ': ' + (w ? n(w) + ' \u00d7 ' + n($('#wl-r')) : n($('#wl-r')) + ' reps'); } // label follows typing, saved on change
+  else if (e.target.id === 'wl-w' || e.target.id === 'wl-r') { const { i, j } = e.target.dataset, g = $('#r1go-t-' + i), w = $('#wl-w'), n = q => q ? r1(Math.max(0, parseFloat(q.value) || 0)) : active.exercises[i].sets[j].r || 0; if (w) w.classList.toggle('lg', w.value.length > 4); if (g) g.textContent = 'Log set ' + (+j + 1) + ': ' + (w ? n(w) + ' \u00d7 ' + n($('#wl-r')) : n($('#wl-r')) + ' reps'); } // label follows typing, saved on change
   else if (e.target.id === 'wl-q') $('#wl-ql').innerHTML = wlFindList(+e.target.dataset.i, e.target.value);
   else if (e.target.id === 'nt-q') act('nq-in', e.target);
   else if (e.target.id === 'tol-r') act('tol-in', e.target);

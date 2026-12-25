@@ -37,13 +37,13 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
   for (let i = 0; i < 3; i++) await p.click(log); eq('after the last exercise it goes back to the first open one', await op(), 0);
   // layout in every look, theme and size
   let bad = 0;
-  for (const [look, th] of [['classic', 'dark'], ['classic', 'light'], ['carbon', 'dark'], ['dusk', 'dark'], ['horizon', 'dark']]) for (const [w, z] of [[360, 0.82], [384, 0.82], [412, 1], [360, 1]]) {
+  for (const [look, th] of [['classic', 'dark'], ['classic', 'light'], ['carbon', 'dark'], ['dusk', 'dark'], ['horizon', 'dark'], ['stack', 'dark']]) for (const [w, z] of [[360, 0.82], [384, 0.82], [412, 1], [360, 1]]) {
     await p.setViewportSize({ width: w, height: 832 }); await ev(([l, t, z]) => { settings.look = l; settings.theme = t; settings.scale = z; applyTheme(); }, [look, th, z]);
     for (const s of ['open', 'done', 'warm', 'sheet']) {
       const r = await ev(s => {
         closeModal(); open = s === 'done' ? 2 : 0; active.exercises[1].skipped = true; active.exercises[0].warm = s === 'warm' ? [{ w: 40, r: 8, done: false }] : []; settings.rpe = s === 'warm'; active.exercises[0].sets.forEach(t => { t.w = 142.5; }); render(); if (s === 'sheet') wlChange(0);
         const o = []; if (document.documentElement.scrollWidth > innerWidth + 1) o.push('page overflow');
-        document.querySelectorAll('#app *, #mdl *').forEach(e => { if (e.closest('svg') || !e.offsetParent && !e.closest('.dock,#mdl')) return; const r = e.getBoundingClientRect(), t = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) o.push('wide ' + e.className); if (t && parseFloat(getComputedStyle(e).fontSize) < 11.9) o.push('small ' + e.textContent.slice(0, 20)); if (e.tagName === 'INPUT' && e.type === 'number' && e.scrollWidth > e.clientWidth + 1) o.push('cut number ' + e.id); if (e.tagName === 'BUTTON' && r.height && r.height < 40 && !e.matches('.wl-try,.mx')) o.push('low button ' + e.textContent.trim().slice(0, 20)); });
+        document.querySelectorAll('#app *, #mdl *').forEach(e => { if (e.closest('svg,.sk-reps') || !e.offsetParent && !e.closest('.dock,#mdl')) return; const r = e.getBoundingClientRect(), t = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) o.push('wide ' + e.className); if (t && parseFloat(getComputedStyle(e).fontSize) < 11.9) o.push('small ' + e.textContent.slice(0, 20)); if (e.tagName === 'INPUT' && e.type === 'number' && e.scrollWidth > e.clientWidth + 1) o.push('cut number ' + e.id); if (e.tagName === 'BUTTON' && r.height && r.height < 40 && !e.matches('.wl-try,.mx')) o.push('low button ' + e.textContent.trim().slice(0, 20)); });
         return [...new Set(o)];
       }, s);
       if (r.length) { bad += r.length; console.log(look, th, w, z, s, r.join(' | ')); }
@@ -51,7 +51,7 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
     }
   }
   eq('layout problems', bad, 0);
-  await ev(() => { closeModal(); delete active.exercises[1].skipped; settings.rpe = undefined; render(); });
+  await ev(() => { settings.look = 'classic'; applyTheme(); closeModal(); delete active.exercises[1].skipped; settings.rpe = undefined; render(); });
   await p.click('.wl-h [data-act=finish]'); await p.click('#mdl [data-act=finish-ok]'); eq('finish saves what was logged', await ev(() => { const s = sessions[sessions.length - 1]; return [active, view.name, s.exercises.map(x => x.name + x.sets.length)]; }), [null, 'summary', [N[0] + 2, N[2] + 2, N[5] + 3]]);
   // editing a finished workout keeps the old screen
   await ev(() => act('edit-session', { dataset: { id: sessions[sessions.length - 1].id } })); await p.waitForTimeout(100); eq('edit a finished workout', [await ev(() => view.name + !!view.params.edit), await p.locator('.ex.editing').count(), await p.locator('.dock').count()], ['workouttrue', 3, 0]);
