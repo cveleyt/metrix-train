@@ -75,8 +75,9 @@ async function phone(cloud, name) {
 const idle = d => d.p.waitForFunction(() => MXSYNC.status().state !== 'syncing');
 async function sync(d, want = 'ok') {
   await idle(d); d.net = true;
-  const st = await d.p.evaluate(async () => { await MXSYNC.now(); return Object.assign({}, MXSYNC.status()); });
-  await idle(d); d.net = false;
+  await d.p.evaluate(() => MXSYNC.now());
+  await idle(d);   // a background sync can start right behind this one, so read the result when both are done
+  const st = await d.p.evaluate(() => Object.assign({}, MXSYNC.status())); d.net = false;
   if (st.state !== want) throw new Error(`${d.name}: sync ended as ${st.state} (${st.err}), expected ${want}`);
 }
 /* Reads storage and checks the app's memory agrees with it. */
