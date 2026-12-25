@@ -197,7 +197,7 @@ function words() {
   $('#wk').innerHTML = `<div class="cols">${wk.l.map(([w, c]) => `<div class="${w === wk.w ? 'cur' : ''}"><span>${w}</span>${Array.from({ length: wk.of }, (_, j) => `<i class="${j < c ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`; wkSel = clamp(wk.l.findIndex(x => x[0] === wk.w), 0, 7);
 }
 /* estimated one rep max of a lift, one number per workout, oldest first */
-const liftLine = nm => sessions.slice().sort((a, b) => a.finishedAt - b.finishedAt).map(s => { const x = s.exercises.find(e => e.name === nm && !e.skipped), d = x && x.sets.filter(t => t.done); return d && d.length ? Math.max(...sideConv(x, d, nm).map(t => score(t.w, t.r))) : null; }).filter(x => x != null);
+const liftLine = nm => sessions.slice().sort((a, b) => a.finishedAt - b.finishedAt).map(s => { const x = s.exercises.find(e => e.name === nm && !e.skipped && !e.adj), d = x && x.sets.filter(t => t.done); return d && d.length ? Math.max(...sideConv(x, d, nm).map(t => score(t.w, t.r))) : null; }).filter(x => x != null);
 
 /* ---------- food plates ---------- */
 function drawPlates() {
@@ -335,7 +335,7 @@ function finish(yes) {
   sheet(); const c = active; restK = ''; ex0 = 0; finishWorkout(); buzz([20, 60, 20]); if (SX.after) setTimeout(() => SX.after(c), 900);
 }
 function typeSheet() {
-  const l = L(); if (l.none || curJ() < 0) return; sheet(`<h2>${esc(l.n)}</h2>${l.nw ? '' : `<label class="fl2">${esc(l.unit || UW() + ' added')}<input class="fi" id="tw" type="number" inputmode="decimal" step="any" min="0" value="${kgAt(st.w) || ''}" placeholder="0"></label>`}<label class="fl2">Reps<input class="fi" id="tr" type="number" inputmode="numeric" min="1" value="${rep}"></label><button class="act" data-a="type-ok">Use these</button>`); const f = $(l.nw ? '#tr' : '#tw'); f.focus(); f.select();
+  const l = L(); if (l.none || curJ() < 0) return; sheet(`<h2>${esc(l.n)}</h2>${l.nw ? '' : `<label class="fl2">${esc(l.unit || UW() + ' added')}<input class="fi" id="tw" type="number" inputmode="decimal" step="any" min="0" value="${kgAt(st.w) || ''}" placeholder="0"></label>`}<label class="fl2">Reps<input class="fi" id="tr" type="number" inputmode="numeric" min="1" value="${rep}"></label><button class="act" data-a="type-ok">Use these</button>`); const f = $(l.nw ? '#tr' : '#tw'); f.focus({ preventScroll: true }); f.select();
 }
 function typeOk() { const a = $('#tw'), v = a ? Math.max(0, parseFloat(String(a.value).replace(',', '.')) || 0) : 0, r = clamp(parseInt($('#tr').value, 10) || rep, 1, 50), j = curJ(); if (a) setW(C, st.ex, j, rnd(fw(v))); curX().sets[j].r = r; if (active) persist(); sheet(); sync(); loadSet(true); }
 
@@ -748,10 +748,10 @@ class Field {
 const FD = { home: new Field('home', phone), train: new Field('train', el.train), food: new Field('food', el.food), body: new Field('body', el.body), week: new Field('week', el.week), pg: new Field('pg', document.createElement('div')) }, stir = j => { for (const k in FD) FD[k].poke(j); };
 
 /* ---------- the phone's back button: one entry in the history stands for everything that is open ---------- */
-let kept = false, skip = false;
-const deep = () => $('#sheet').classList.contains('on') || !!SX.top || !!open || editing || phone.classList.contains('asking');
-function guard() { if (!SX.ready) return; if (deep()) { if (!kept) { kept = true; try { history.pushState({ sx: 1 }, ''); } catch (e) {} } } else if (kept) { kept = false; skip = true; try { history.back(); } catch (e) {} setTimeout(() => { skip = false; }, 400); } }
-SX.pop = () => { if (skip) { skip = false; return; } if ($('#mdl', document)) closeModal(); kept = false; if ($('#sheet').classList.contains('on')) sheet(); else if (phone.classList.contains('asking')) { say.blur(); ask(false); } else if (SX.top) SX.back(); else if (editing) editOff(); else if (open) shut(); guard(); };
+/* settles once per tick, and never while a step back is still on its way, so closing one thing and opening the next cannot walk out of the app */
+let skip = 0, gT; const deep = () => $('#sheet').classList.contains('on') || !!SX.top || !!open || editing || phone.classList.contains('asking'), ours = () => { try { return !!(history.state && history.state.sx); } catch (e) { return false; } };
+function guard() { clearTimeout(gT); gT = setTimeout(() => { if (!SX.ready || host.hidden || skip) return; try { if (deep()) { if (!ours()) history.pushState({ sx: 1 }, ''); } else if (ours()) { skip = 1; history.back(); setTimeout(() => { if (skip) { skip = 0; guard(); } }, 600); } } catch (e) {} }, 0); }
+SX.pop = () => { if (skip) { skip = 0; return guard(); } if ($('#mdl', document)) closeModal(); if ($('#sheet').classList.contains('on')) sheet(); else if (phone.classList.contains('asking')) { say.blur(); ask(false); } else if (SX.top) SX.back(); else if (editing) editOff(); else if (open) shut(); guard(); };
 
 /* ---------- the app asks for a page or a repaint ---------- */
 SX.route = (name, p) => {

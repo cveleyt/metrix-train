@@ -215,17 +215,18 @@ function sideConv(x, ds, name) {
   const f = (x.ps ? 2 : 1) / (exOpt(name).ps ? 2 : 1);
   return f === 1 ? ds : ds.map(t => Object.assign({}, t, { w: Math.round(t.w * f * 4) / 4 }));
 }
-function prevFor(ex, excludeId) {
+/* a lift made lighter for one day (adj) never sets the next weights. If there is nothing else, it is better than no history */
+function prevFor(ex, excludeId, any) {
   const list = sortedDesc().filter(s => s.id !== excludeId);
   for (const s of list) {
-    const x = s.exercises.find(y => y.slotId === ex.id && y.name === ex.name), ds = x && x.sets.filter(t => t.done);
+    const x = s.exercises.find(y => y.slotId === ex.id && y.name === ex.name && (any || !y.adj)), ds = x && x.sets.filter(t => t.done);
     if (ds && ds.length) return { s, sets: sideConv(x, ds, ex.name), same: true };
   }
   for (const s of list) {
-    const x = s.exercises.find(y => y.name === ex.name), ds = x && x.sets.filter(t => t.done);
+    const x = s.exercises.find(y => y.name === ex.name && (any || !y.adj)), ds = x && x.sets.filter(t => t.done);
     if (ds && ds.length) return { s, sets: sideConv(x, ds, ex.name), same: false };
   }
-  return null;
+  return any ? null : prevFor(ex, excludeId, true);
 }
 
 function suggest(ex, prev) {
@@ -277,8 +278,8 @@ function workoutTimes(c, now) {
 function finishWorkout(quiet) {
   const c = active, wt = workoutTimes(c, Date.now()), late = dkey(wt.end) !== todayKey();
   const s = {
-    id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
-    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps && exOpt(x.name).bar ? exOpt(x.name).bar : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
+    id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, adj: c.fx ? 1 : undefined, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
+    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, adj: x.low ? 1 : undefined, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps && exOpt(x.name).bar ? exOpt(x.name).bar : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
   };
   sessions.push(s); saveSessions();
   active = null; LSset('mx.active', null);

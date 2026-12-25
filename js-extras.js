@@ -196,7 +196,7 @@ function deloadSuggest() {
   const cnt = o => sessions.filter(s => inWeek(s, kAdd(mon, 7 * o))).length;
   for (let o = -1; o >= -4; o--) if (cnt(o) < need) return null;
   if (settings.deload && settings.deload.week >= kAdd(mon, -28)) return null;
-  const best = (o, n) => sessions.filter(s => inWeek(s, kAdd(mon, 7 * o))).reduce((m, s) => s.exercises.filter(x => x.name === n).reduce((m2, x) => x.sets.reduce((m3, t) => t.done ? Math.max(m3, score(t.w, t.r)) : m3, m2), m), 0);
+  const best = (o, n) => sessions.filter(s => inWeek(s, kAdd(mon, 7 * o))).reduce((m, s) => s.exercises.filter(x => x.name === n && !x.adj).reduce((m2, x) => x.sets.reduce((m3, t) => t.done ? Math.max(m3, score(t.w, t.r)) : m3, m2), m), 0);
   const names = [...new Set(DAYS.flatMap(d => d.exercises.map(e => e.name)))];
   const drops = names.filter(n => { const a = best(-1, n), b = best(-2, n); return a > 0 && b > 0 && a < b * 0.97; });
   return { drops };
