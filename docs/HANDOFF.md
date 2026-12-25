@@ -15,6 +15,7 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 ## Stack, the new direction (3.42.0, live as an optional look since 2026-12-25)
 - 2026-12-25: Elie approved the whole sample (57 pages plus the coach). It is built on real data as a look, so the other looks stay and one tap goes back. Elie said "Put it live" the same day. Do not make it the default without a separate yes.
 - Goal: Stack becomes the main design once it holds up in the gym. Then decide with Elie which old looks to retire.
+- 3.42.1 (bar weight, workout colors) is on the branch, waits for Elie's yes.
 - Heart rate widget: not built, the app has no source for it yet.
 - Voice uses the browser's speech recognition. In the Android app it points to the microphone on the keyboard.
 - The percentages of the coach (70, 50, 90, 80) are starting values, not from a study.
