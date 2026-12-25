@@ -114,8 +114,8 @@ async function act(a, el) {
     case 'wdone': { const t = cur().exercises[i].warm[j]; t.done = !t.done; if (t.done) buzz(20); persist(); render(); break; }
     case 'rpe': { const t = cur().exercises[i].sets[j], v = +el.dataset.v; t.rpe = t.rpe === v ? undefined : v; persist(); render(); break; }
     case 'rpe-in': settings.rpe = el.checked; saveSettings(); break;
-    case 'ps-tog': { const n = el.dataset.n, o = exOpt(n); settings.exOpts = settings.exOpts || {}; settings.exOpts[n] = { ps: !o.ps, bar: o.bar || 0 }; saveSettings(); render(); break; }
-    case 'bar-in': { const n = el.dataset.n, v = parseFloat(String(el.value).replace(',', '.')); settings.exOpts = settings.exOpts || {}; settings.exOpts[n] = { ps: exOpt(n).ps, bar: isNaN(v) || v < 0 ? 0 : rnd(fw(v)) }; saveSettings(); render(); break; }
+    case 'ps-tog': { const n = el.dataset.n; setExOpt(n, { ps: !exOpt(n).ps }); render(); break; }
+    case 'bar-in': { const n = el.dataset.n, v = parseFloat(String(el.value).replace(',', '.')); setExOpt(n, { bar: v > 0 ? rnd(fw(v)) : 0, nb: v === 0 ? 1 : undefined }); render(); break; }
     case 'unit-set': settings.units = Object.assign({}, settings.units, { [el.dataset.f]: el.dataset.v }); saveSettings(); render(); break;
     case 'csv': exportCsv(el.dataset.k); break;
     case 'wk-nav':
@@ -208,8 +208,8 @@ async function act(a, el) {
       const oldW = x.sets.map(q => q.w), oldT = timer, ex = exOf(x), nb = beats(t, bestSet(x.name, c.id), !!ex.noWeight);
       t.done = true; t.at = Date.now(); buzz(20);
       if (t.w) x.sets.forEach((q, n) => { if (n > j && !q.done) q.w = t.w; });
-      const n = wlOp(x) ? i : wlNext(c, i), y = c.exercises[n];
-      startTimer(ex.rest[0], ex.rest[1], n < 0 ? 'all sets done, tap Finish' : 'set ' + (y.sets.findIndex(q => !q.done) + 1) + ', ' + y.name, { i, j });
+      const { n, rest } = wlAfter(c, i), y = c.exercises[n], m = wlMate(c, i), mr = m >= 0 ? exOf(c.exercises[m]).rest : ex.rest;
+      if (!rest) { timer = null; saveTimer(); } else startTimer(Math.max(ex.rest[0], mr[0]), Math.max(ex.rest[1], mr[1]), n < 0 ? 'all sets done, tap Finish' : 'set ' + (y.sets.findIndex(q => !q.done) + 1) + ', ' + y.name, { i, j });
       if (n >= 0) open = n;
       persist(); render(); if (n !== i && n >= 0) wlJump();
       wToast('Set ' + (j + 1) + ' logged' + (nb ? '. NEW BEST' : ''), () => {
@@ -259,7 +259,7 @@ async function act(a, el) {
     case 'finish-ok': closeModal(); if (active && doneCount(active)) finishWorkout(); break;
     case 'save-edit': {
       const e = editing;
-      const ex = e.exercises.map(x => ({ slotId: x.slotId, name: x.name, nw: x.nw, ps: x.ps, bar: x.bar, sets: x.sets.filter(t => t.done).map(t => Object.assign({}, t, { done: true })), warm: x.warm })).filter(x => x.sets.length);
+      const ex = e.exercises.map(x => ({ slotId: x.slotId, name: x.name, nw: x.nw, adj: x.adj, pair: x.pair, ps: x.ps, bar: x.bar, sets: x.sets.filter(t => t.done).map(t => Object.assign({}, t, { done: true })), warm: x.warm })).filter(x => x.sets.length);
       if (!ex.length) { toast('A workout needs at least one done set. Use Delete in History instead.'); break; }
       const k = sessions.findIndex(s => s.id === e.id);
       if (k >= 0) sessions[k] = Object.assign({}, sessions[k], { exercises: ex, updatedAt: Date.now() });

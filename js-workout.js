@@ -62,6 +62,28 @@ function exCard(c, x, i) {
 const wlOp = x => !x.skipped && x.sets.some(t => !t.done);
 /* the next exercise with sets left, looking down the list first and then from the top */
 function wlNext(c, from) { const n = c.exercises.length; for (let k = 1; k <= n; k++) { const i = (from + k) % n; if (wlOp(c.exercises[i])) return i; } return -1; }
+/* ---------- supersets ----------
+   Two exercises of one workout that carry the same `pair` text, in the program and in the workout. They take turns set by set, with rest only after both.
+   The other one is still in play while it has sets left. Skipped, finished or removed, the one that is left goes on as a normal exercise. */
+const wlMate = (c, i) => { const p = c.exercises[i] && c.exercises[i].pair; return p ? c.exercises.findIndex((y, k) => k !== i && y.pair === p) : -1; };
+/* after a set on i: which exercise is next, and whether to rest first */
+function wlAfter(c, i) {
+  const dn = k => c.exercises[k].sets.filter(t => t.done).length, m = wlMate(c, i), x = c.exercises[i];
+  if (m < 0 || !wlOp(c.exercises[m])) return { n: wlOp(x) ? i : wlNext(c, i), rest: true };
+  if (dn(m) < dn(i)) return { n: m, rest: false };
+  return { n: wlOp(x) && (dn(i) < dn(m) || i < m) ? i : m, rest: true };
+}
+const wlPairTxt = (c, i) => { const m = wlMate(c, i); return m < 0 ? '' : 'Superset with ' + c.exercises[m].name; };
+function wlUnpair(l, p) { l.forEach(e => { if (e.pair === p) delete e.pair; }); }
+/* puts b right after a and joins them. Works on a workout and on a day of the program */
+function wlPair(l, a, b) { [a, b].forEach(e => e.pair && wlUnpair(l, e.pair)); a.pair = b.pair = 'p' + uid(); l.splice(l.indexOf(b), 1); l.splice(l.indexOf(a) + 1, 0, b); }
+/* a pair that lost one of its two is no pair */
+const pairsOk = l => l.forEach(e => { if (e.pair && l.filter(y => y.pair === e.pair).length !== 2) wlUnpair(l, e.pair); });
+/* today only. Undo gives both back as they were */
+function wlPairDo(i, j) {
+  const c = active, x = c.exercises[i], y = c.exercises[j], was = c.exercises.map(e => [e, e.pair]), un = wlEdit(x, () => { if (y) wlPair(c.exercises, x, y); else wlUnpair(c.exercises, x.pair); open = c.exercises.indexOf(x); });
+  return () => { un(); was.forEach(([e, q]) => { if (q) e.pair = q; else delete e.pair; }); persist(); render(); };
+}
 const wlSet = (ex, t) => (ex.noWeight || !t.w ? '' : r1(dw(t.w)) + ' &times; ') + t.r;
 /* top set of the last times this exercise was done, oldest first */
 function wlHist(name, nw, n) {
@@ -75,7 +97,7 @@ function wlBars(v) {
 }
 function wlRow(c, x, i) {
   const ex = exOf(x), d = x.sets.filter(t => t.done), n = x.sets.length, lt = wlTop(prevFor(ex, c.id)), ts = topSet(x), nb = !!ts && !x.skipped && beats(ts, bestSet(x.name, c.id), !!ex.noWeight), st = x.skipped ? 'Skipped' : !wlOp(x) ? 'Done' : d.length ? d.length + ' of ' + n : 'To do';
-  return `<button class="wl-x${wlOp(x) ? '' : ' off'}" data-act="wl-go" data-i="${i}"><span><b>${esc(x.name)}</b><span class="wl-s">${d.length ? d.map(t => wlSet(ex, t)).join(', ') : n + (n === 1 ? ' set, ' : ' sets, ') + (lt ? 'last ' + wlSet(ex, lt) : 'first time')}${nb ? ' <b class="wl-nb">NEW BEST</b>' : ''}</span></span>${wlBars(wlHist(x.name, ex.noWeight, 5))}<em>${st}</em></button>`;
+  return `<button class="wl-x${wlOp(x) ? '' : ' off'}" data-act="wl-go" data-i="${i}"><span><b>${esc(x.name)}</b><span class="wl-s">${d.length ? d.map(t => wlSet(ex, t)).join(', ') : n + (n === 1 ? ' set, ' : ' sets, ') + (lt ? 'last ' + wlSet(ex, lt) : 'first time')}${x.pair && wlMate(c, i) >= 0 ? '<br>' + esc(wlPairTxt(c, i)) : ''}${nb ? ' <b class="wl-nb">NEW BEST</b>' : ''}</span></span>${wlBars(wlHist(x.name, ex.noWeight, 5))}<em>${st}</em></button>`;
 }
 function wlOpen(c, x, i) {
   const ex = exOf(x), chg = `<button class="wl-b" data-act="wl-chg" data-i="${i}" aria-label="Change ${esc(x.name)}">Change</button>`, nt = notes[x.name];
@@ -83,7 +105,7 @@ function wlOpen(c, x, i) {
   const pv = prevFor(ex, c.id), lt = wlTop(pv), j = x.sets.findIndex(t => !t.done), t = x.sets[j < 0 ? x.sets.length - 1 : j], k = j < 0 ? x.sets.length - 1 : j, sg = j < 0 || ex.noWeight ? null : suggest(ex, pv), dis = j < 0 ? ' disabled' : '';
   const last = x.sets.reduce((m, q, n) => q.done ? n : m, -1), at = `data-i="${i}" data-j="${k}"${dis}`;
   const pm = (a, w) => `<div class="wl-r"><button class="wl-b" data-act="${a}" ${at} data-d="-" aria-label="Less ${w}">&minus;</button><button class="wl-b" data-act="${a}" ${at} data-d="+" aria-label="More ${w}">+</button></div>`;
-  return `<section class="wl-o" id="wl-o"><div class="wl-t"><div><h3>${esc(x.name)}</h3><div class="wl-s">${ex.lo ? ex.lo + ' to ' + ex.hi + ' reps' + (ex.side ? ' per side' : '') + '. ' : ''}${lt ? 'Last time ' + wlSet(ex, lt) : 'First time'}</div>${nt && (nt.machine || nt.note) ? `<div class="wl-s">Note: ${esc([nt.machine, nt.note].filter(Boolean).join('. '))}</div>` : ''}</div>${chg}</div>
+  return `<section class="wl-o" id="wl-o"><div class="wl-t"><div><h3>${esc(x.name)}</h3><div class="wl-s">${ex.lo ? ex.lo + ' to ' + ex.hi + ' reps' + (ex.side ? ' per side' : '') + '. ' : ''}${lt ? 'Last time ' + wlSet(ex, lt) : 'First time'}</div>${x.pair && wlMate(c, i) >= 0 ? `<div class="wl-s">${esc(wlPairTxt(c, i))}, rest after both</div>` : ''}${nt && (nt.machine || nt.note) ? `<div class="wl-s">Note: ${esc([nt.machine, nt.note].filter(Boolean).join('. '))}</div>` : ''}</div>${chg}</div>
   <div class="wl-p" role="group" aria-label="Sets">${x.sets.map((q, n) => q.done ? `<button class="d" data-act="wl-un" data-i="${i}" data-j="${n}" aria-label="Set ${n + 1} logged, ${wlSet(ex, q)}. Tap to undo">${wlSet(ex, q)}</button>` : `<span class="${n === j ? 'q' : 'z'}" aria-label="Set ${n + 1}, ${n === j ? 'now' : 'to do'}" role="img">${n === j ? 'Set ' + (n + 1) : n + 1}</span>`).join('')}</div>
   ${rpeOn() && last >= 0 ? rpeRow(i, last, x.sets[last]).replace('HOW HARD', 'HOW HARD WAS SET ' + (last + 1) + '?') : ''}${(x.warm || []).map((q, n) => warmRow(ex, q, i, n)).join('')}
   <div class="wl-2${ex.noWeight ? ' one' : ''}">${ex.noWeight ? '' : `<div><div class="wl-lb"><label for="wl-w">${esc(ex.wlabel || UW() + (exOpt(x.name).ps ? ' each side' : ''))}</label>${sg && sg.apply && sg.apply !== t.w ? `<button class="wl-try" data-act="wchip" ${at} data-w="${sg.apply}">Try ${r1(dw(sg.apply))}</button>` : ''}</div><input id="wl-w"${String(r1(dw(t.w || 0))).length > 4 ? ' class="lg"' : ''} data-act="w-in" ${at} type="number" inputmode="decimal" step="any" min="0" value="${t.w ? r1(dw(t.w)) : ''}" placeholder="0">${pm('wchip', 'weight')}</div>`}
@@ -128,9 +150,9 @@ const wlLi = (a, t, s, at, em) => `<button class="wl-li" data-act="${a}" ${at}><
 function wlChange(i) {
   const c = active, x = c.exercises[i], ex = exOf(x), po = exOpt(x.name), dn = x.sets.filter(t => t.done).length, at = `data-i="${i}"`, pv = prevFor(ex, c.id), sg = suggest(ex, pv), sw = wlSwaps(c, x), box = $('#mdl .wl-tools') && $('#mdl .mdl-box'), y0 = box ? box.scrollTop : 0, tl = (a, t, keep) => `<button class="wl-b" data-act="wl-do" data-a="${a}" ${at} data-n="${esc(x.name)}" ${keep ? 'data-k="1"' : ''}>${t}</button>`;
   wSheet(`<h3 class="wl-q">${wlOp(x) ? 'Not ' + esc(x.name) + '?' : esc(x.name)}</h3>${wlOp(x) ? wlLi('wl-later', 'Do it later', 'Moves to the end of today', at) + (dn ? wlLi('wl-skip', 'Skip the rest', 'Keeps the ' + dn + (dn === 1 ? ' set' : ' sets') + ' you logged', at) : wlLi('wl-skip', 'Skip it today', 'Not counted as missed', at))
-    + `<h4>${sw.length ? 'Swap for the same muscle, today only' : 'Swap, today only'}</h4>${sw.map(n => wlLi('wl-swap', esc(n), wlLast(n), `${at} data-n="${esc(n)}"`, n === x.orig ? 'Go back' : 'Swap')).join('')}${wlLi('wl-find', 'Search all exercises', '', at)}` : ''}
+    + `<h4>${sw.length ? 'Swap for the same muscle, today only' : 'Swap, today only'}</h4>${sw.map(n => wlLi('wl-swap', esc(n), wlLast(n), `${at} data-n="${esc(n)}"`, n === x.orig ? 'Go back' : 'Swap')).join('')}${wlLi('wl-find', 'Search all exercises', '', at)}${wlMate(c, i) >= 0 ? wlLi('wl-unpair', 'Take the superset apart', esc(wlPairTxt(c, i)), at) : c.exercises.some((y, k) => k !== i && wlOp(y)) ? wlLi('wl-pairs', 'Make a superset', 'Take turns with another exercise, today only', at) : ''}` : ''}
   <h4>This exercise</h4><div class="wl-tools">${tl('note-open', notes[x.name] ? 'Edit note' : '+ Note')}${tl('ex-open', 'History')}${tl('addset', '+ Set')}${tl('rmset', '&minus; Set')}${tl('warm-add', '+ Warm-up')}${(x.warm || []).length ? tl('warm-rm', '&minus; Warm-up') : ''}${ex.noWeight ? '' : tl('inc', 'Step ' + incD(ex) + ' ' + UW(), 1) + tl('ps-tog', 'Each side: ' + (po.ps ? 'on' : 'off'), 1)}</div>
-  ${!ex.noWeight && po.ps ? `<label style="margin:12px 0 0">Bar weight, ${UW()}<input data-act="bar-in" data-n="${esc(x.name)}" type="number" inputmode="decimal" step="any" min="0" value="${po.bar ? r1(dw(po.bar)) : ''}" placeholder="0"></label>` : ''}
+  ${!ex.noWeight && po.ps ? `<label style="margin:12px 0 0">Bar weight, ${UW()}<input data-act="bar-in" data-n="${esc(x.name)}" type="number" inputmode="decimal" step="any" min="0" value="${barOf(x.name) ? r1(dw(barOf(x.name))) : ''}" placeholder="0"></label>` : ''}
   <p class="wl-s" style="margin:14px 0 0">${esc([sg.text, ex.cue, ex.note].filter(Boolean).join(' '))}</p><button class="btn" style="margin-top:16px" data-act="mdl-close">Keep it</button>`);
   if (y0) $('#mdl .mdl-box').scrollTop = y0;
 }
@@ -148,7 +170,7 @@ function wlSwap(i, name, nw) {
   return wlEdit(x, c => {
     if (!dn) { if (name === x.orig) { x.name = x.orig; delete x.orig; delete x.nw; } else { if (!x.orig) x.orig = x.name; x.name = name; x.nw = nw; } resetSets(x); open = i; return; }
     /* sets already logged stay with the exercise they were done on, the rest goes to the new one */
-    x.sets = x.sets.filter(t => t.done); const y = { slotId: null, name, sets: [...Array(left)].map(() => ({})), extra: true, nw: nw || undefined }; resetSets(y); c.exercises.splice(i + 1, 0, y); open = i + 1;
+    x.sets = x.sets.filter(t => t.done); const y = { slotId: null, name, sets: [...Array(left)].map(() => ({})), extra: true, nw: nw || undefined }; if (x.pair) { y.pair = x.pair; delete x.pair; } resetSets(y); c.exercises.splice(i + 1, 0, y); open = i + 1;
   });
 }
 function listAct(a, el, i, j) {
@@ -158,8 +180,11 @@ function listAct(a, el, i, j) {
     case 'wl-chg': wlChange(i); break;
     case 'wl-find': wlFind(i); break;
     case 'wl-do': if (!D.k) closeModal(); act(D.a, el); if (D.k) wlChange(i); break;
+    case 'wl-pairs': wSheet(`<h3 class="wl-q">Superset with</h3>${c.exercises.map((y, k) => k !== i && wlOp(y) ? wlLi('wl-pair', esc(y.name), y.pair ? esc(wlPairTxt(c, k)) : '', `data-i="${i}" data-j="${k}"`) : '').join('')}`); break;
+    case 'wl-pair': closeModal(); wToast('Superset with ' + c.exercises[j].name, wlPairDo(i, j)); break;
+    case 'wl-unpair': closeModal(); wToast('Superset taken apart', wlPairDo(i, -1)); break;
     case 'wl-un': { const t = x.sets[j], at = t.at; t.done = false; delete t.at; persist(); render(); wToast('Set ' + (j + 1) + ' is open again', () => { t.done = true; if (at) t.at = at; persist(); render(); }); break; }
-    case 'wl-later': { closeModal(); if (wlNext(c, i) === i) { toast('This is the last one'); break; } const un = wlEdit(x, () => { const n = c.exercises[wlNext(c, i)]; c.exercises.splice(i, 1); c.exercises.push(x); open = c.exercises.indexOf(n); }); wToast('Moved to the end', un); break; }
+    case 'wl-later': { closeModal(); if (wlNext(c, i) === i) { toast('This is the last one'); break; } const un = wlEdit(x, () => { const m = wlMate(c, i), g = m < 0 ? [x] : [c.exercises[Math.min(i, m)], c.exercises[Math.max(i, m)]]; let n = wlNext(c, i); if (n === m && m >= 0) n = c.exercises.findIndex((e, k) => k > m && !g.includes(e) && wlOp(e)); if (n < 0) n = c.exercises.findIndex(e => !g.includes(e) && wlOp(e)); n = c.exercises[n] || x; c.exercises = c.exercises.filter(e => !g.includes(e)).concat(g); open = c.exercises.indexOf(n); }); wToast(wlMate(c, c.exercises.indexOf(x)) < 0 ? 'Moved to the end' : 'Both moved to the end', un); break; }
     case 'wl-skip': { closeModal(); const part = x.sets.some(t => t.done), un = wlEdit(x, () => { if (part) x.sets = x.sets.filter(t => t.done); else x.skipped = true; const n = wlNext(c, i); if (n >= 0) open = n; }); wToast(x.name + (part ? ', rest skipped' : ' skipped'), un); break; }
     case 'wl-swap': { const n = D.n, b = $('#wl-nw'), nw = D.new ? !!(b && b.checked) : wlNW(n); closeModal(); wToast('Swapped to ' + n, wlSwap(i, n, nw)); break; }
   }

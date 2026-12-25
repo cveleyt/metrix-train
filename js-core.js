@@ -2,8 +2,10 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.42.0';
+const VERSION = '3.43.0';
 const CHANGELOG = [
+  { v: '3.43.0', items: ['Supersets: pair two exercises and they take turns. Log the first and the second one comes up right away, rest starts after both. It works in every look', 'Pair them for today under Change, Make a superset. To keep a pair, open Program, the day, then the exercise', 'Skip, swap, do it later and undo know about pairs. If one of the two is finished, the other goes on as a normal exercise'] },
+  { v: '3.42.1', items: ['Barbells have a weight now: 20 kg for the big bar, 10 kg for the EZ bar, picked from the exercise. In Stack, tap the bar button under the plates to change it. The total for both sides and the bar shows under the number', 'Kilos moved now count the bar, also in old workouts, so they compare fairly. Your logged weights and bests did not change', 'Stack: pick a color for each workout. Tap the workout name, then Color'] },
   { v: '3.42.0', items: ['New look: Stack. Up to four widgets you choose on top, the whole app as a stack below: Train, Food, Body and Weeks. Each workout has its own color', 'In a workout you hold the weight: a stack with a pin, a barbell, dumbbells, or a belt with plates for pull-ups. Rings behind it react to every set. Logging is still one tap', 'Say or type that something is off, like my knee hurts or I only have 30 minutes, and today changes with you. Your program stays as it is', 'Food by text, voice, photo or barcode. Hold a plate until it lifts, then drop it in the bin to delete it', 'Every page of the app is in the new style. In You, Where everything went lists them all. Turn Stack on in Me, Look and units. The other looks did not change'] },
   { v: '3.41.0', items: ['New look: Horizon. The sky follows the time of day, blue rises and brightens with every set, and tiles fill toward their goal', 'In Horizon one light tile shows what matters now: your next set, a late weigh-in, or the target you are furthest behind on', 'In Horizon the rest timer is the whole bar at the bottom. It drains, says Get ready for the last 10 seconds, then Go. A new best takes over the top of the screen', 'Turn it on in Me, Look and units, or on Today: Edit, then Board looks. Classic, Carbon and Dusk did not change'] },
   { v: '3.40.3', items: ['Android app: Steps and sleep in Me lists today\'s steps from each health app', 'Android app 1.0.2: steps are never lower than what one health app counted'] },
@@ -189,7 +191,29 @@ const persist = () => { if (!view.params.edit) LSset('mx.active', active); };
 const doneCount = s => s.exercises.reduce((n, x) => x.skipped ? n : n + x.sets.filter(t => t.done).length, 0);
 const totalCount = s => s.exercises.reduce((n, x) => x.skipped ? n : n + x.sets.length, 0);
 const exOpt = name => { const o = (settings.exOpts || {})[name]; if (o) return o; return /dumbbell|smith|\bdb\b/i.test(name || '') ? { ps: true, bar: 0 } : { ps: false, bar: 0 }; };
-const loadOf = (x, t) => x.ps ? 2 * t.w + (x.bar || 0) : t.w;
+/* what an exercise is done with, worked out from its name: stack, bar, bell, body, or null when the name does not say */
+function gearOf(n) {
+  const t = n.toLowerCase(), has = r => r.test(t);
+  if (has(/smith|landmine|trap.?bar/)) return 'bar';
+  if (has(/dumb|\bdbs?\b|kettle|goblet|arnold|hammer curl|farmer|concentration/)) return 'bell';
+  if (has(/barbell|\bbb\b|ez.?bar/)) return 'bar';
+  if (has(/machine|cable|rope|pull.?down|push.?down|press.?down|pec.?deck|fly|leg (press|ext|curl)|calf|supported|seated row|crossover|hack|adduct|abduct|pallof|face.?pull|preacher|pull.?through|lat raise/)) return 'stack';
+  if (has(/deadlift|\brdl\b|skull|good morning|bench press|overhead press|military|squat|hip thrust|bent.?over|clean|snatch|shrug/)) return 'bar';
+  if (has(/pull.?up|chin.?up|push.?up|press.?up|\bdips?\b|crunch|sit.?up|leg raise|knee raise|tibialis|pistol|nordic|burpee|lunge|step.?up|hanging|body.?weight|back extension/)) return 'body';
+  return null;
+}
+/* The bar has a weight of its own. The one picked for the exercise (exOpts.bar, or nb for no bar), else a guess:
+   10 kg for curls and skull crushers (EZ bar), 20 kg for the rest. A Smith bar differs per machine, so it counts as 0 until it is set. */
+const barList = () => UW() === 'lb' ? [['Big bar', 45], ['Short bar', 35], ['EZ bar', 20], ['No bar', 0]] : [['Big bar', 20], ['Short bar', 15], ['EZ bar', 10], ['No bar', 0]];
+function barOf(name) {
+  const o = (settings.exOpts || {})[name] || {}, n = String(name || ''); if (o.bar > 0 || o.nb) return o.bar || 0;
+  if (((settings.exKind || {})[n] || gearOf(n)) !== 'bar' || /smith|landmine/i.test(n)) return 0;
+  return rnd(fw(barList()[/curl|skull|ez.?bar|tricep/i.test(n) ? 2 : 0][1]));
+}
+/* keeps what is already set for the exercise */
+const setExOpt = (n, o) => { const e = exOpt(n); settings.exOpts = Object.assign({}, settings.exOpts, { [n]: Object.assign({ ps: e.ps, bar: 0 }, (settings.exOpts || {})[n], o) }); saveSettings(); };
+/* workouts saved before a bar was known count the bar of today, so totals compare like with like */
+const loadOf = (x, t) => x.ps ? 2 * t.w + (x.bar != null ? x.bar : barOf(x.name)) : t.w;
 const volume = s => s.exercises.reduce((v, x) => v + x.sets.reduce((a, t) => a + (t.done ? loadOf(x, t) * t.r : 0), 0), 0);
 const score = (w, r) => (w > 0 ? w * (1 + r / 30) : r);   // estimated 1RM, or reps for bodyweight work
 const sortedDesc = () => sessions.slice().sort((a, b) => b.finishedAt - a.finishedAt);
@@ -253,7 +277,7 @@ function newSession(sel) {
         const p = prev ? (prev.sets[i] || prev.sets[prev.sets.length - 1]) : null;
         return { w: ex.noWeight ? 0 : (p ? p.w : 0), r: p ? p.r : ex.lo, done: false };
       });
-      return { slotId: ex.id, name: ex.name, sets };
+      return { slotId: ex.id, name: ex.name, pair: ex.pair, sets };
     })
   };
 }
@@ -279,7 +303,7 @@ function finishWorkout(quiet) {
   const c = active, wt = workoutTimes(c, Date.now()), late = dkey(wt.end) !== todayKey();
   const s = {
     id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, adj: c.fx ? 1 : undefined, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
-    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, adj: x.low ? 1 : undefined, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps && exOpt(x.name).bar ? exOpt(x.name).bar : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
+    exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, pair: x.pair, adj: x.low ? 1 : undefined, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps ? barOf(x.name) || (exOpt(x.name).nb ? 0 : undefined) : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
   };
   sessions.push(s); saveSessions();
   active = null; LSset('mx.active', null);

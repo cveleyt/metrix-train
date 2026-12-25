@@ -53,7 +53,9 @@ Spring.prototype.eps0 = .15;
 
 /* ---------- colors: every workout has its own, the page stays black ---------- */
 const WC = { lowerB: '#ff8a4c', push: '#b9a0ff', pull: '#6fd392', lowerA: '#ffb3d1', upper: '#8fd0ff' }, WCX = ['#ff8a4c', '#b9a0ff', '#6fd392', '#ffb3d1', '#8fd0ff', '#f1d36b', '#e8e2d4'];
-const colorOf = k => WC[k] || WCX[Math.max(0, DAYS.findIndex(d => d.key === k)) % WCX.length];
+/* a color picked by hand is kept in settings.wcol, one per workout. All of them read well on black and carry dark text */
+const HUES = [['Orange', '#ff8a4c'], ['Apricot', '#ffc08a'], ['Yellow', '#f1d36b'], ['Lime', '#c6e36c'], ['Green', '#6fd392'], ['Teal', '#62d5cb'], ['Sky', '#8fd0ff'], ['Violet', '#b9a0ff'], ['Orchid', '#e79bf0'], ['Pink', '#ffb3d1'], ['Coral', '#ff9a94'], ['Sand', '#e8e2d4']];
+const colorOf = k => (settings.wcol || {})[k] || WC[k] || WCX[Math.max(0, DAYS.findIndex(d => d.key === k)) % WCX.length];
 const PAL = { a: '#0d0d0c', b: '#23211f', k: .5 }, COLORS = ['#ff8a4c', '#f1eee6', '#b9a0ff', '#6fd392', '#8fd0ff'];
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lum = a => { const q = a.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; };
 const onC = () => colorOf(dayK), wcol = () => host.style.setProperty('--wc', onC());
@@ -91,7 +93,7 @@ SX.bump = bump;
 const cid = () => active ? active.id : null;
 function liftOf(x) {
   const ex = exOf(x), nw = !!ex.noWeight, pv = prevFor(ex, cid()), po = exOpt(x.name), d = t => [nw ? 0 : r1(dw(t.w || 0)), t.r], b = bestSet(x.name, cid()), j = x.sets.findIndex(t => !t.done), t = x.sets[j < 0 ? x.sets.length - 1 : j] || { w: 0, r: ex.lo || 8 }, kind = nw ? 'body' : (settings.exKind || {})[x.name] || classify(x.name) || 'stack', s = nw ? 0 : incD(ex), v = nw ? 0 : dw(t.w || 0), u = UW();
-  const l = { id: x.name, n: low(x.name), s: x.sets.length, lo: ex.lo, hi: ex.hi, rest: (ex.rest || [90])[0], rest2: (ex.rest || [90, 90])[1], st: s, min: s ? rnd(v % s > s - .01 ? 0 : v % s) : 0, last: pv ? pv.sets.map(d) : [d(t)], best: b ? d(b) : [0, 0], first: !pv, kind, nw, ps: po.ps, bar: r1(dw(po.bar || 0)), side: ex.side, tip: ex.cue || '', note: notes[x.name], skip: !!x.skipped, up: x.up, warm: x.warm || [], off: x.off };
+  const l = { id: x.name, n: low(x.name), s: x.sets.length, lo: ex.lo, hi: ex.hi, rest: (ex.rest || [90])[0], rest2: (ex.rest || [90, 90])[1], st: s, min: s ? rnd(v % s > s - .01 ? 0 : v % s) : 0, last: pv ? pv.sets.map(d) : [d(t)], best: b ? d(b) : [0, 0], first: !pv, kind, nw, ps: po.ps, bar: kind === 'bar' ? r1(dw(barOf(x.name))) : 0, side: ex.side, tip: ex.cue || '', note: notes[x.name], skip: !!x.skipped, up: x.up, warm: x.warm || [], off: x.off };
   l.unit = kind === 'body' ? '' : kind === 'bell' ? po.ps ? u + ' each hand' : u : po.ps ? u + ' each side' : ex.wlabel || u; return l;
 }
 let ex0 = 0;
@@ -119,7 +121,7 @@ const el = {}, Y = {};
 /* At rest the slabs sit low like cards in a wallet, each one behind a little narrower. They square up as the stack comes up */
 const wallet = id => { const i = order.indexOf(id); return 1 - (3 - i) * .034 * clamp(1 - T.v, 0, 1) * (editing ? 0 : clamp(Y[id].v / topY(i), 0, 1)); };
 IDS.forEach(id => { el[id] = $('#' + id); Y[id] = new Spring(900, 260, 27, () => { el[id].style.transform = `translate3d(0,${Y[id].v}px,0) scale(${wallet(id)})`; }); });
-$('#train').insertAdjacentHTML('beforeend', '<div id="stage"><div id="shaft"></div><div id="rod"></div><div id="pin"></div><div id="bar"></div><div id="bells"><i class="shelf"></i></div><svg id="tally"></svg><svg id="belt"></svg><div id="add"><span></span></div><div id="kg"><b></b><span></span></div></div><div id="pr"></div>');
+$('#train').insertAdjacentHTML('beforeend', '<div id="stage"><div id="shaft"></div><div id="rod"></div><div id="pin"></div><div id="bar"></div><div id="bells"><i class="shelf"></i></div><svg id="tally"></svg><svg id="belt"></svg><div id="add"><span></span></div><button id="barb" data-a="bar"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="kg"><b></b><span></span></div></div><div id="pr"></div>');
 $('#food').insertAdjacentHTML('beforeend', '<div class="area" id="plates"></div>');
 $('#body').insertAdjacentHTML('beforeend', '<div class="area" id="wt"></div>');
 $('#week').insertAdjacentHTML('beforeend', '<div class="area" id="wk"></div>');
@@ -184,7 +186,7 @@ function words() {
   const tr = el.train.querySelector('.full'), key = st.done ? 'd' + dn.id + doneCount(dn) : 'w';
   if (st.done && done0 !== key) tr.innerHTML = barTop(name, MB('train')) + `<div class="pad"><div class="big">${num(dw(volume(dn)))} ${UW()} moved.</div><ul class="done-list">${LIFTS.map((l, i) => st.log[i].length ? `<li><button data-pg="ex:${esc(l.id)}"><span>${esc(l.n)}</span><span>${st.log[i].map(s => fs(l, s)).join(', ')}</span></button></li>` : '').join('')}</ul>${lk([['Summary', 'ses:' + dn.id], ['Edit', 'edits:' + dn.id]])}<button class="lnk2" data-a="plan">Train again today</button></div>`;
   else if (!st.done && !$('#log')) {
-    tr.innerHTML = barTop('<button class="day" data-a="plan" id="cnt"></button>', `<div class="hr">${MB('train')}<button class="fin" data-a="finish">Finish</button></div>`) + `<div class="pad"><div class="nm"><button class="name" data-a="list"></button><button class="kind" data-pg="opt">Change</button></div><div class="sets"></div><div class="hardq"></div></div>
+    tr.innerHTML = barTop('<button class="day" data-a="plan" id="cnt"></button>', `<div class="hr">${MB('train')}<button class="fin" data-a="finish">Finish</button></div>`) + `<div class="pad"><div class="nm"><button class="name" data-a="list"></button><button class="kind" data-pg="opt">Change</button></div><div class="pair" role="group" aria-label="Superset"></div><div class="sets"></div><div class="hardq"></div></div>
     <div class="dock"><div id="reps" role="group" aria-label="Reps">${Array.from({ length: 50 }, (_, i) => `<button data-a="rep" data-v="${i + 1}" tabindex="-1" aria-label="${i + 1} reps">${i + 1}</button>`).join('')}</div><button class="cap" data-a="cap"></button><div class="lgr"><button id="log" data-a="log"><i></i><span></span><em aria-hidden="true"></em></button><button id="mic" data-do="talk" aria-label="Something is different today"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button></div></div>`;
     $('#reps').addEventListener('scroll', repScroll, { passive: true });
   }
@@ -248,10 +250,10 @@ const paintStack = () => {
   $('#rod').style.transform = `translate3d(0,${head + Math.max(0, -sc) * pitch + up + 4}px,0)`;
   if (sel !== st.w) { st.w = sel; if (dragW) buzz(6); kgText(); }
 };
-const sideKg = v => L().ps ? v : Math.max(0, (v - (L().bar || (UW() === 'lb' ? 45 : 20))) / 2);
+const sideKg = v => L().ps ? v : Math.max(0, (v - L().bar) / 2);
 const kgText = () => {
   const v = kgAt(st.w), K = kind(), l = L(), x = K === 'body' ? heat(rep, l.best[1]) : heat(v, l.best[0]); el.train.style.setProperty('--glow', `rgb(${x[0]})`); el.train.style.setProperty('--e', clamp(x[1], .15, 1.1).toFixed(2));
-  const b = $('#kg b'); b.textContent = K === 'body' ? rep : v; b.classList.toggle('long', String(v).length > 3); $('#kg span').innerHTML = K === 'body' ? l.side ? 'reps a side' : 'reps' : esc(l.unit) + (K === 'bar' && l.ps && l.bar ? `<br>${r1(v * 2 + l.bar)} with the bar` : ''); $('#add span').textContent = v ? `+${v} ${UW()}` : 'Pull down to add'; logText();
+  const b = $('#kg b'); b.textContent = K === 'body' ? rep : v; b.classList.toggle('long', String(v).length > 3); $('#kg span').innerHTML = K === 'body' ? l.side ? 'reps a side' : 'reps' : esc(l.unit) + (K !== 'bar' ? '' : l.ps ? `<br>${r1(v * 2 + l.bar)} in all` : l.bar ? ' with the bar' : ''); if (K === 'bar') $('#barb').firstChild.textContent = l.bar ? `${l.bar} ${UW()} bar` : 'No bar counted'; $('#add span').textContent = v ? `+${v} ${UW()}` : 'Pull down to add'; logText();
 };
 const pinS = new Spring(0, 420, 32, paintStack), scroll = new Spring(0, 200, 28, paintStack), lift = new Spring(0, 260, 15, paintStack);
 pinS.eps0 = scroll.eps0 = .004;
@@ -297,6 +299,8 @@ function drawEx() {
   if (st.done || !$('#log')) return; const l = L(), x = curX(), j = curJ(), s = x ? x.sets : [];
   $('#cnt').innerHTML = `${esc(D0().n)}, ${st.ex + 1} of ${LIFTS.length}${X}`; $('.kind').setAttribute('aria-label', `Change ${l.n}: swap, skip, sets, rest, type`); $('.name').classList.toggle('lg', l.n.length > 13); $('.sets').classList.toggle('sm', s.length + l.warm.length > 4);
   $('.name').innerHTML = `<span>${esc(l.n).replace(/-/g, '\u2011')}</span>${X}`; $('.name').setAttribute('aria-label', `${l.n}. All exercises of this workout`);
+  const pm = wlMate(C, st.ex), pr2 = pm < 0 ? [] : [Math.min(st.ex, pm), Math.max(st.ex, pm)]; $('.pair').classList.toggle('on', pm >= 0);
+  $('.pair').innerHTML = pr2.map(i => { const q = LIFTS[i], n = st.log[i].length; return `<button data-a="pick" data-v="${i}" aria-pressed="${i === st.ex}"><span>${esc(q.n)}</span><i>${q.skip ? 'Skipped' : n >= q.s ? 'Done' : n + ' of ' + q.s}</i></button>`; }).join('');
   $('.sets').innerHTML = l.warm.map((q, i) => `<button class="wm${q.done ? ' done' : ''}" data-a="warm" data-v="${i}" aria-label="Warm-up ${i + 1}, ${fs(l, [r1(dw(q.w)), q.r])}${q.done ? ', done' : ''}">W ${l.nw ? q.r : r1(dw(q.w)) + '×' + q.r}</button>`).join('') + (l.skip ? '<button data-a="unskip">Skipped. Undo</button>' : s.map((t, i) => t.done ? `<button class="done" data-a="undo" data-v="${i}" aria-label="Set ${i + 1}, ${fs(l, [l.nw ? 0 : r1(dw(t.w)), t.r])}, logged. Tap to open it again">${fs(l, [l.nw ? 0 : r1(dw(t.w)), t.r])}</button>` : `<span class="${i === j ? 'now' : ''}">Set ${i + 1}</span>`).join('') + (j < 0 && !l.none ? '<button data-a="more" aria-label="One more set">+ 1</button>' : ''));
   const lj = s.reduce((m, t, i) => t.done ? i : m, -1), hq = $('.hardq'); hq.innerHTML = active && rpeOn() && lj >= 0 ? `<span>How hard was set ${lj + 1}?</span>${[6, 7, 8, 9, 10].map(v => `<button data-a="hard" data-v="${v}" data-j="${lj}" aria-pressed="${s[lj].rpe === v}">${v}</button>`).join('')}` : '';
   kgText(); restText();
@@ -308,7 +312,7 @@ function restNow() { if (!timer) return { k: '' }; const s = tel(timer), k = tim
 const mmss = v => { const s = Math.ceil(v); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 let restK = '';
 function restText(force) {
-  const c = $('.cap'); if (!c || st.done) return; const q = restNow(), l = L(), nt = l.note && [l.note.machine, l.note.note].filter(Boolean).join('. '), j = curJ(), tip = l.off || (nt ? 'Your note: ' + nt : l.up && j === 0 ? 'Every set was at the top last time, so this is one step up.' : l.first && !st.log[st.ex].length ? 'First time. Find a weight you can move cleanly.' : (l.lo ? `${l.lo} to ${l.hi} reps${l.side ? ' a side' : ''}. ` : '') + l.tip);
+  const c = $('.cap'); if (!c || st.done) return; const q = restNow(), l = L(), nt = l.note && [l.note.machine, l.note.note].filter(Boolean).join('. '), j = curJ(), pm = wlMate(C, st.ex), tn = pm >= 0 && j >= 0 && wlOp(C.exercises[pm]) ? st.log[pm].length <= st.log[st.ex].length ? `Then ${mid(LIFTS[pm].id)}, no rest` : 'Rest comes after this one' : '', tip = l.off || tn || (nt ? 'Your note: ' + nt : l.up && j === 0 ? 'Every set was at the top last time, so this is one step up.' : l.first && !st.log[st.ex].length ? 'First time. Find a weight you can move cleanly.' : (l.lo ? `${l.lo} to ${l.hi} reps${l.side ? ' a side' : ''}. ` : '') + l.tip);
   const t = q.k === 'run' ? 'Rest ' + mmss(q.left) : q.k === 'pause' ? `Rest is paused at ${mmss(q.left)}. Tap to go on` : q.k === 'idle' ? `Rest ${mmss(timer.min)}. Tap to start` : q.k === 'over' && tel(timer) < timer.max + 20 ? 'Rest is over. Go' : tip;
   if (restK === t && !force) return; const was = restK; restK = t; c.textContent = t; c.classList.toggle('on', q.k === 'run'); if (q.k === 'run') { fill(q.p, /^Rest \d/.test(was)); FD.train.tick(); } else fill(q.k === 'pause' ? q.p : 1);
 }
@@ -316,14 +320,14 @@ let logAt = 0;
 function logSet() {
   if (Date.now() - logAt < 300) return; const m = mode(); if (m === 'none') return toast('Add an exercise first'); if (m === 'next') { st.ex = wlNext(C, st.ex); loadSet(true); lift.set(-60); lift.go(0); return; } if (m === 'finish') return finish(); logAt = Date.now();
   keepSet(); if (!active) start(); const l = L(), ex = st.ex, x = active.exercises[ex], j = curJ(); if (j < 0) return; const t = x.sets[j], had = x.sets.filter(q => q.done), nw = l.nw, b = bestSet(x.name, active.id);
-  if (l.kind === 'body') zeroOk = { i: ex, j, t: Date.now() }; quiet = 1; sxAct('done', { i: ex, j }); quiet = 0; if (!t.done) return;
+  if (l.kind === 'body') zeroOk = { i: ex, j, t: Date.now() }; quiet = 1; sxAct('done', { i: ex, j }); quiet = 0; if (!t.done) return; const nx = wlAfter(active, ex).n;
   const pr = beats(t, b, nw) && !had.some(q => !beats(t, q, nw)), set = [nw ? 0 : r1(dw(t.w)), t.r], nj = x.sets.findIndex(q => !q.done), lj = l.last[nj];
   if (nj >= 0 && !nw && !l.first && lj && set[0] < lj[0] && !l.off) { setW(active, ex, nj, rnd(fw(lj[0]))); persist(); }   // last time the next set was heavier, so the pin goes there
   if (belted()) { swing.s += 90; swing.go(0); } let hit = 0; lift.k = 300; lift.c = 30; lift.go(-40);
   setTimeout(() => { lift.k = 420; lift.c = 17; lift.tick = () => { if (!hit && lift.v > -1) { hit = 1; buzz(22); } }; lift.go(0); }, calm ? 0 : 260);
   ex0 = ex; sync(); restK = ''; fill(0); if ($('#log i')) $('#log i').offsetWidth; drawEx(); words(); FD.train.shock(W / 2, H - 52);
   if (pr) { const o = $('#pr'); o.innerHTML = `<p>New best</p><b>${fs(l, set)}</b><p>It was ${fs(l, l.best)}</p>`; setTimeout(() => { o.classList.add('on'); buzz([20, 50, 40]); }, 420); setTimeout(() => o.classList.remove('on'), 2300); }
-  const c = active; if (nj < 0) { const nx = wlNext(c, ex); setTimeout(() => { if (active !== c || st.ex !== ex || curJ() >= 0) return; if (nx < 0) { drawEx(); return; } st.ex = nx; loadSet(true); lift.set(-60); lift.go(0); toast(`Next, ${mid(LIFTS[nx].id)}`); }, pr ? 2500 : 1100); }
+  const c = active; if (nj < 0 || nx !== ex) { const pr3 = c.exercises[nx] && wlMate(c, ex) === nx; setTimeout(() => { if (active !== c || st.ex !== ex || !t.done || curJ() !== nj) return; if (nx < 0) { drawEx(); return; } st.ex = nx; loadSet(true); lift.set(-60); lift.go(0); toast(pr3 && !timer ? `Now ${mid(LIFTS[nx].id)}, no rest` : `Next, ${mid(LIFTS[nx].id)}`); }, pr ? 2500 : pr3 ? 800 : 1100); }
   else { const w = st.w, r = rep; setTimeout(() => { if (active === c && st.ex === ex && st.w === w && rep === r) loadSet(); }, 700); }
 }
 let quiet = 0;
@@ -342,17 +346,7 @@ function typeOk() { const a = $('#tw'), v = a ? Math.max(0, parseFloat(String(a.
 /* ---------- what you hold depends on the exercise ----------
    stack: pin in a machine. bar: plates on a sleeve. bell: a rack of dumbbells. body: chalk marks, one a rep.
    Reps only is always body. A type picked by hand is kept in settings.exKind */
-const KN = { stack: 'Machine', bar: 'Barbell', bell: 'Dumbbell', body: 'Bodyweight' };
-function classify(n) {
-  const t = n.toLowerCase(), has = r => r.test(t);
-  if (has(/smith|landmine|trap.?bar/)) return 'bar';
-  if (has(/dumb|\bdbs?\b|kettle|goblet|arnold|hammer curl|farmer|concentration/)) return 'bell';
-  if (has(/barbell|\bbb\b|ez.?bar/)) return 'bar';
-  if (has(/machine|cable|rope|pull.?down|push.?down|press.?down|pec.?deck|fly|leg (press|ext|curl)|calf|supported|seated row|crossover|hack|adduct|abduct|pallof|face.?pull|preacher|pull.?through|lat raise/)) return 'stack';
-  if (has(/deadlift|\brdl\b|skull|good morning|bench press|overhead press|military|squat|hip thrust|bent.?over|clean|snatch|shrug/)) return 'bar';
-  if (has(/pull.?up|chin.?up|push.?up|press.?up|\bdips?\b|crunch|sit.?up|leg raise|knee raise|tibialis|pistol|nordic|burpee|lunge|step.?up|hanging|body.?weight|back extension/)) return 'body';
-  return null;
-}
+const classify = gearOf, KN = { stack: 'Machine', bar: 'Barbell', bell: 'Dumbbell', body: 'Bodyweight' };
 const kindOf = l => l.kind, kind = () => kindOf(L());
 const heat = (v, b) => { const c = b > 0 ? iron() : iron(); return [c, b > 0 ? v / b : .5]; };
 const DISCS = { kg: [[25, 1, 38], [20, .94, 34], [15, .82, 30], [10, .7, 28], [5, .54, 26], [2.5, .43, 25], [1.25, .35, 25]], lb: [[45, 1, 38], [35, .9, 34], [25, .8, 30], [10, .62, 28], [5, .48, 26], [2.5, .38, 25]] }, DISC = { forEach: f => DISCS[UW()].forEach(f) };
@@ -475,10 +469,10 @@ function useDay(k) { clearTimeout(keepT); if (active) { startPicked(k); return; 
 function editSheet() { const l = L(); if (l.none) return; editSheet.k = null; sheet(`<h2>Name and type</h2><input id="exn" class="fi" value="${esc(l.id)}" aria-label="Exercise name" autocomplete="off"><p id="gs" aria-live="polite"></p><div class="ks"></div><p class="nt">A new name is for today only. The type is remembered for the name.</p><button class="act" data-a="ex-ok">Save</button>`); $('#exn').oninput = () => { editSheet.k = null; guess(); }; guess(); }
 function guess() { const n = $('#exn').value.trim(), nw = n === L().id && L().nw, c = nw ? 'body' : (settings.exKind || {})[n] || classify(n), k = editSheet.k || c; $('#gs').textContent = nw ? 'Reps only, so it is counted in chalk marks.' : editSheet.k ? 'You picked the type.' : c ? `${KN[c]}, worked out from the name. Wrong? Tap the right one.` : 'Not sure about this one. Tap the right type.'; $('.ks').innerHTML = nw ? '' : Object.keys(KN).map(x => `<button data-a="ex-k" data-k="${x}" aria-pressed="${x === k}">${KN[x]}</button>`).join(''); }
 function saveEx() {
-  const l = L(), n = $('#exn').value.trim() || l.id, k = editSheet.k; if (k) { settings.exKind = Object.assign({}, settings.exKind, { [n]: k }); saveSettings(); } sheet(); discs.splice(0).forEach(q => q.e.remove());
+  const l = L(), n = $('#exn').value.trim() || l.id, k = editSheet.k; if (k) { settings.exKind = Object.assign({}, settings.exKind, { [n]: k }); saveSettings(); } SX.barNew(n); sheet(); discs.splice(0).forEach(q => q.e.remove());
   if (n !== l.id) { swapTo(n); return; } sync(); loadSet(true); lift.set(-60); lift.go(0); buzz(14); toast(`${low(n)}: ${KN[L().kind].toLowerCase()}`);
 }
-function swapTo(n) { if (!active) start(); const i = st.ex, was = LIFTS[i].id, un = wlSwap(i, n, wlNW(n)); ex0 = sxOpen(); discs.splice(0).forEach(q => q.e.remove()); if (!classify(n) && !(settings.exKind || {})[n] && SX.askKind) SX.askKind(n); sync(); loadSet(true); lift.set(-60); lift.go(0); buzz(14); toast(`${low(n)} instead of ${mid(was)}`, () => { un(); ex0 = sxOpen(); sync(); loadSet(true); }); }
+function swapTo(n) { if (!active) start(); const i = st.ex, was = LIFTS[i].id, un = wlSwap(i, n, wlNW(n)); ex0 = sxOpen(); discs.splice(0).forEach(q => q.e.remove()); if (!classify(n) && !(settings.exKind || {})[n] && SX.askKind) SX.askKind(n); SX.barNew(n); sync(); loadSet(true); lift.set(-60); lift.go(0); buzz(14); toast(`${low(n)} instead of ${mid(was)}`, () => { un(); ex0 = sxOpen(); sync(); loadSet(true); }); }
 
 /* ---------- moving between places ---------- */
 function restack(first) { const f = first || front(), rest = IDS.filter(i => i !== f && !(i === 'train' && st.done)); order = [f, ...rest]; if (f !== 'train' && st.done) order.push('train'); words(); arrange(); }
@@ -502,7 +496,7 @@ let g = null;
 $('#slabs').addEventListener('pointerdown', e => {
   const s = e.target.closest('.slab'); if (!s || g || e.target.closest('.alt')) return; const id = s.id;
   if (open === 'food' && e.target.closest('.meal')) return mealDown(e);
-  if (open === id && id === 'train' && e.target.closest('#stage')) { if (L().none) return; dragW = { y: e.clientY, x: e.clientX, i: pinS.v, r: rep, m: 0, belt: belted() && e.clientX - phone.getBoundingClientRect().left > W * .52, lx: e.clientX, lt: e.timeStamp, vx: 0 }; g = { id, w: 1, pid: e.pointerId }; stage.setPointerCapture(e.pointerId); return; }
+  if (open === id && id === 'train' && e.target.closest('#stage') && !e.target.closest('#barb')) { if (L().none) return; dragW = { y: e.clientY, x: e.clientX, i: pinS.v, r: rep, m: 0, belt: belted() && e.clientX - phone.getBoundingClientRect().left > W * .52, lx: e.clientX, lt: e.timeStamp, vx: 0 }; g = { id, w: 1, pid: e.pointerId }; stage.setPointerCapture(e.pointerId); return; }
   if (open === 'week' && e.target.closest('#wk')) { g = { id, c: 1, wk: 1, pid: e.pointerId }; wkScrub(e); return; }
   if (open === 'body' && e.target.closest('#wt')) { g = { id, c: 1, pid: e.pointerId }; scrub(e); return; }
   if (open === id && (!e.target.closest('[data-grab]') || e.target.closest('button'))) return;
@@ -541,7 +535,7 @@ phone.addEventListener('click', e => {
   const F = {
     close: shut, log: logSet, finish: () => finish(), 'fin-ok': () => finish(1), rep: () => { repUser = false; setRep(v); buzz(6); keepSoon(); }, cap: () => { const q = restNow().k; if (q === 'idle') sxAct('tstart'); else if (q === 'pause') sxAct('tresume'); else if (q === 'run') SX.rest(); else if (q !== 'over') SX.tip(); },
     undo: () => { quiet = 0; sxAct('wl-un', { i: st.ex, j: v }); }, more: () => { sxAct('addset', { i: st.ex }); loadSet(true); }, warm: () => { if (!active) start(); sxAct('wdone', { i: st.ex, j: v }); }, unskip: () => sxAct('skip-undo', { i: st.ex }), hard: () => sxAct('rpe', { i: st.ex, j: b.dataset.j, v }),
-    list: () => sheet(`<h2>${esc(D0().n)}</h2>${LIFTS.map((l, i) => `<button class="li" data-a="pick" data-v="${i}"><span>${esc(l.n)}<small>${KN[l.kind]}</small></span><span>${l.skip ? 'Skipped' : st.log[i].length >= l.s ? 'Done' : st.log[i].length + ' of ' + l.s}</span></button>`).join('')}<button class="lnk" data-do="addx2">Add an exercise</button>`),
+    list: () => sheet(`<h2>${esc(D0().n)}</h2>${LIFTS.map((l, i) => `<button class="li" data-a="pick" data-v="${i}"><span>${esc(l.n)}<small>${KN[l.kind]}${wlMate(C, i) >= 0 ? ', superset with ' + esc(mid(LIFTS[wlMate(C, i)].id)) : ''}</small></span><span>${l.skip ? 'Skipped' : st.log[i].length >= l.s ? 'Done' : st.log[i].length + ' of ' + l.s}</span></button>`).join('')}<button class="lnk" data-do="addx2">Add an exercise</button><button class="lnk" data-do="color">Color of ${esc(D0().n)}</button>`),
     pick: () => { sheet(); keepSet(); st.ex = v; loadSet(true); lift.set(-60); lift.go(0); }, idea: () => { say.value = ''; say.blur(); ask(false); SX.tell(b.textContent); },
     plan: () => { swap = null; planSheet(); }, 'week-ed': () => { swap = swap == null ? -1 : null; planSheet(); }, 'go-on': () => { sheet(); show('train'); },
     sw: () => sheet(`<h2>What about ${esc(active.name)}?</h2><p>${plate(nSets(), 'set')} logged.</p><button class="act" data-a="swg" data-k="${esc(k)}" data-h="save">Save it, start ${esc(dayOf(k).name)}</button><button class="lnk" data-a="swg" data-k="${esc(k)}" data-h="drop">Throw it away</button>`), swg: () => { sheet(); ex0 = 0; startPicked(k, b.dataset.h); },
@@ -549,7 +543,7 @@ phone.addEventListener('click', e => {
       if (swap != null) { if (swap < 0) swap = v; else { const p = plan(); [p[swap], p[v]] = [p[v], p[swap]]; swap = -1; buzz(12); savePlan(p); if (!active) { pick = null; dr = null; ex0 = 0; } render(); if (!st.done) loadSet(true); } return planSheet(); }
       const q = k || plan()[v]; sheet(); useDay(q); show('train'); toast(`${D0().n}${v === today0() ? ', as planned' : ' today'}`);
     },
-    edit: editSheet, 'ex-k': () => { editSheet.k = k; guess(); buzz(8); }, 'ex-ok': saveEx, 'type-ok': typeOk, 'sheet-x': () => sheet(), voice: () => SX.voice(), photo: () => SX.photo(), code: () => { ask(false); SX.go('scan'); }
+    bar: () => SX.barSheet(L().id), edit: editSheet, 'ex-k': () => { editSheet.k = k; guess(); buzz(8); }, 'ex-ok': saveEx, 'type-ok': typeOk, 'sheet-x': () => sheet(), voice: () => SX.voice(), photo: () => SX.photo(), code: () => { ask(false); SX.go('scan'); }
   }; if (F[a]) F[a]();
 });
 
@@ -780,7 +774,7 @@ function boot() {
 }
 let rw = 0; addEventListener('resize', () => { if (!SX.ready || host.hidden) return; if (phone.clientWidth === rw && (phone.classList.contains('asking') || SX.typing())) return; rw = phone.clientWidth; measure(); arrange(true); if (!st.done && open !== 'train') sizeStage(); buildW(); if (editing) panel(); stir(1); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SX.ready && !host.hidden) stir(1); });
-Object.assign(SX, { root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, guard, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
+Object.assign(SX, { HUES, wcol, root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, guard, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
 for (const [k, f, w] of [['st', () => st], ['H', () => H], ['W', () => W], ['open', () => open], ['dayK', () => dayK], ['LIFTS', () => LIFTS], ['C', () => C], ['ex', () => ex0, v => { st.ex = v; }], ['pick', () => pick, v => { pick = v; dr = null; }]]) Object.defineProperty(SX, k, { get: f, set: w || (() => {}) });
 { const l = root.querySelector('link'), ok = () => { rw = phone.clientWidth; SX.parts.length && boot(); if (document.fonts) document.fonts.ready.then(() => { if (!st.done) sizeStage(); place(); }); }; l.onload = ok; l.onerror = ok; }
 });
