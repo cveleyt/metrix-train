@@ -56,7 +56,9 @@ const fake = () => {
   await p.evaluate(() => { daily['2026-11-23'] = { steps: 3000 }; saveDaily(); return NX.pull(); }); d = await day('2026-11-23'); ok('typed number stays on a day without one', d.steps === 3000, d);
   await p.evaluate(() => go('me')); await p.waitForTimeout(100);
   ok('Me says what was found', /Found steps on 3 and sleep on 1 of 7 days/.test(await p.textContent('[data-act=nx-health]')));
-  await p.click('[data-act=nx-health]'); await p.waitForTimeout(150); await p.screenshot({ path: '/tmp/native_sheet.png' }); await p.evaluate(() => closeModal());
+  await p.evaluate(() => { hc.by = { 'com.sec.android.app.shealth': 6200, 'com.android.healthconnect.phone.jf2e': 5100 }; });
+  await p.click('[data-act=nx-health]'); await p.waitForTimeout(150); await p.screenshot({ path: '/tmp/native_sheet.png' });
+  ok('steps today are listed per app', /Samsung Health 6,200, this phone 5,100\./.test(await p.textContent('#mdl'))); await p.evaluate(() => closeModal());
   await p.evaluate(async () => { window.h0 = hc; hc = { steps: {}, sleep: {} }; await NX.askHealth(); }); await p.waitForTimeout(100); await p.screenshot({ path: '/tmp/native_empty.png' });
   ok('empty Health Connect says what to do', /In Samsung Health open Settings/.test(await p.textContent('#mdl')) && (await day('2026-11-26')).steps === 6200);
   await p.evaluate(() => { hc = h0; closeModal(); return NX.pull(); });

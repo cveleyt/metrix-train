@@ -47,7 +47,7 @@ const NX = (() => {
     try {
       // Health Connect refuses for a moment while the app is still coming to the front, so ask a second time
       const ask = () => call('health', { days: 7 }), r = await ask().catch(() => new Promise(res => setTimeout(res, 2500)).then(ask)); let ch = false;
-      const n = [r.steps, r.sleep].map(o => Object.keys(o || {}).length); N.last = { at: Date.now(), steps: r.steps || {}, sleep: r.sleep || {}, apps: r.apps || '' };
+      const n = [r.steps, r.sleep].map(o => Object.keys(o || {}).length); N.last = { at: Date.now(), steps: r.steps || {}, sleep: r.sleep || {}, apps: r.apps || '', by: r.by || {} };
       if (!told && !(n[0] && n[1])) { told = true; logErr('health found steps ' + n[0] + ' days, sleep ' + n[1] + ' days' + (r.apps ? ', ' + r.apps : '') + ', apk ' + N.st.version, 'js-native.js'); }   // counts only, so a missing number can be traced
       ch = fill(r);
       if (ch) { saveDaily(); if (view.name !== 'workout') window.mxReloadData(); }
@@ -77,10 +77,14 @@ const NX = (() => {
   /* what Health Connect gave for each day */
   const days = () => { const o = kDate(todayKey()); return [0, 1, 2, 3, 4, 5, 6].map(i => dkey(new Date(o.getFullYear(), o.getMonth(), o.getDate() - i, 12).getTime())); };
   const lastTxt = () => { const l = N.last; if (!l) return 'From Health Connect, last 7 days'; if (l.err) return 'Health Connect did not answer'; const a = Object.keys(l.steps).length, b = Object.keys(l.sleep).length; return a || b ? 'Found steps on ' + a + ' and sleep on ' + b + ' of 7 days' : 'Health Connect has no steps or sleep'; };
+  const APPS = { 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.fitness': 'Google Fit' };
+  const appName = p => APPS[p] || (/^com\.android\.healthconnect\.phone/.test(p) || p === 'android' ? 'this phone' : p);
   function sheet() {
     const l = N.last || {}, say = (f, v) => v == null ? 'none' : f === 'steps' ? Math.round(v).toLocaleString() : sleepTxt(v / 60);
     const line = k => `<div class="nx-d"><span>${k === todayKey() ? 'Today' : fd(kDate(k))}</span>${['steps', 'sleep'].map(f => `<b>${say(f, (l[f] || {})[k])}</b>`).join('')}</div>`;
+    const by = Object.keys(l.by || {}).map(p => esc(appName(p)) + ' ' + Math.round(l.by[p]).toLocaleString()).join(', ');
     showModal(`<div class="m" style="color:var(--acct)">HEALTH CONNECT</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">What it gave</div>${l.err ? '<p>Health Connect did not answer. Close this and try again.</p>' : `<div class="nx-d m"><span>DAY</span><span>STEPS</span><span>SLEEP</span></div>${days().map(line).join('')}`}
+      ${by ? `<p style="margin-top:12px">Steps today by app: ${by}.</p>` : ''}
       ${l.err ? '' : `<p style="margin-top:12px">${Object.keys(l.steps || {}).length ? '' : 'No steps were shared with Health Connect. In Samsung Health open Settings, Health Connect, App permissions, Samsung Health, and allow Steps and Sleep. '}These fill in by themselves. On a day with none, the number you type stays.</p>`}
       <button class="btn ghost" style="margin-top:8px" data-act="nx-open">Open Health Connect</button>`);
   }
