@@ -27,11 +27,19 @@ const NX = (() => {
   N.rang = level => on && !!(N.st && N.st.alarm) && (document.hidden || (timer && tel(timer) - (level === 1 ? timer.min : timer.max) > 3));
   N.awake = v => { if (on && N.awk !== v) { N.awk = v; call('awake', { on: v }).catch(() => {}); } };
 
-  /* steps and sleep. A number typed by hand always wins: only empty days, or numbers that came from here (as, al), are filled. */
+  /* steps and sleep. Health Connect always wins. A typed number stays only on a day Health Connect has nothing for. as and al mark numbers that came from here. */
   const put = (k, f, a, v) => {
-    const d = daily[k] || {}; if ((d[f] != null && d[f] !== d[a]) || (d[f] === v && d[a] === v)) return false;
+    const d = daily[k] || {}; if (d[f] === v && d[a] === v) return false;
     daily[k] = Object.assign(d, { [f]: v, [a]: v }); return true;
   };
+  const fill = r => {
+    let ch = false;
+    Object.keys(r.steps || {}).forEach(k => { if (put(k, 'steps', 'as', Math.round(r.steps[k]))) ch = true; });
+    Object.keys(r.sleep || {}).forEach(k => { if (put(k, 'sleep', 'al', rnd(r.sleep[k] / 60))) ch = true; });
+    return ch;
+  };
+  /* runs before every save of the days, so a tap cannot replace a number from Health Connect */
+  N.hold = () => { if (on && N.last && !N.last.err && N.st && fill({ steps: N.st.steps ? N.last.steps : {}, sleep: N.st.sleep ? N.last.sleep : {} })) toast('This number comes from Health Connect'); };
   let pulling = false, told = false;
   N.pull = async () => {
     if (!on || !USER || !isAuthed() || pulling || !N.st || !(N.st.steps || N.st.sleep)) return;
@@ -40,9 +48,8 @@ const NX = (() => {
       // Health Connect refuses for a moment while the app is still coming to the front, so ask a second time
       const ask = () => call('health', { days: 7 }), r = await ask().catch(() => new Promise(res => setTimeout(res, 2500)).then(ask)); let ch = false;
       const n = [r.steps, r.sleep].map(o => Object.keys(o || {}).length); N.last = { at: Date.now(), steps: r.steps || {}, sleep: r.sleep || {}, apps: r.apps || '' };
-      if (!told && !(n[0] && n[1])) { told = true; logErr('health found steps ' + n[0] + ' days, sleep ' + n[1] + ' days' + (r.apps ? ', ' + r.apps : ''), 'js-native.js'); }   // counts only, so a missing number can be traced
-      Object.keys(r.steps || {}).forEach(k => { if (put(k, 'steps', 'as', Math.round(r.steps[k]))) ch = true; });
-      Object.keys(r.sleep || {}).forEach(k => { if (put(k, 'sleep', 'al', rnd(r.sleep[k] / 60))) ch = true; });
+      if (!told && !(n[0] && n[1])) { told = true; logErr('health found steps ' + n[0] + ' days, sleep ' + n[1] + ' days' + (r.apps ? ', ' + r.apps : '') + ', apk ' + N.st.version, 'js-native.js'); }   // counts only, so a missing number can be traced
+      ch = fill(r);
       if (ch) { saveDaily(); if (view.name !== 'workout') window.mxReloadData(); }
     } catch (e) { N.last = { at: Date.now(), err: true }; logErr('health: ' + (e && e.message), 'js-native.js'); }
     pulling = false;
@@ -67,19 +74,17 @@ const NX = (() => {
     } catch (e) { toast('Could not open the settings'); }
   };
   N.setup = async () => { keep({ setup: 1 }); closeModal(); await N.askHealth(); await N.askAlarm(); render(); };
-  /* what Health Connect gave next to what MetriX shows, with a way back from typed numbers */
+  /* what Health Connect gave for each day */
   const days = () => { const o = kDate(todayKey()); return [0, 1, 2, 3, 4, 5, 6].map(i => dkey(new Date(o.getFullYear(), o.getMonth(), o.getDate() - i, 12).getTime())); };
-  const typed = () => { const l = N.last || {}, o = []; days().forEach(k => ['steps', 'sleep'].forEach(f => { const v = (l[f] || {})[k], h = (daily[k] || {})[f]; if (v != null && h != null && h !== (f === 'steps' ? Math.round(v) : rnd(v / 60))) o.push([k, f]); })); return o; };
   const lastTxt = () => { const l = N.last; if (!l) return 'From Health Connect, last 7 days'; if (l.err) return 'Health Connect did not answer'; const a = Object.keys(l.steps).length, b = Object.keys(l.sleep).length; return a || b ? 'Found steps on ' + a + ' and sleep on ' + b + ' of 7 days' : 'Health Connect has no steps or sleep'; };
   function sheet() {
-    const l = N.last || {}, t = typed(), say = (f, v) => v == null ? 'none' : f === 'steps' ? Math.round(v).toLocaleString() : sleepTxt(v / 60);
-    const line = k => { const m = f => t.some(x => x[0] === k && x[1] === f) ? `<br><small class="dim">Typed: ${f === 'steps' ? daily[k].steps.toLocaleString() : sleepTxt(daily[k].sleep)}</small>` : ''; return `<div class="nx-d"><span>${k === todayKey() ? 'Today' : fd(kDate(k))}</span>${['steps', 'sleep'].map(f => `<span><b>${say(f, (l[f] || {})[k])}</b>${m(f)}</span>`).join('')}</div>`; };
+    const l = N.last || {}, say = (f, v) => v == null ? 'none' : f === 'steps' ? Math.round(v).toLocaleString() : sleepTxt(v / 60);
+    const line = k => `<div class="nx-d"><span>${k === todayKey() ? 'Today' : fd(kDate(k))}</span>${['steps', 'sleep'].map(f => `<b>${say(f, (l[f] || {})[k])}</b>`).join('')}</div>`;
     showModal(`<div class="m" style="color:var(--acct)">HEALTH CONNECT</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">What it gave</div>${l.err ? '<p>Health Connect did not answer. Close this and try again.</p>' : `<div class="nx-d m"><span>DAY</span><span>STEPS</span><span>SLEEP</span></div>${days().map(line).join('')}`}
-      ${t.length ? '<p style="margin-top:12px">Typed numbers are kept until you replace them.</p><button class="btn" data-act="nx-use">Use Health Connect numbers</button>' : ''}
+      ${l.err ? '' : `<p style="margin-top:12px">${Object.keys(l.steps || {}).length ? '' : 'No steps were shared with Health Connect. In Samsung Health open Settings, Health Connect, App permissions, Samsung Health, and allow Steps and Sleep. '}These fill in by themselves. On a day with none, the number you type stays.</p>`}
       <button class="btn ghost" style="margin-top:8px" data-act="nx-open">Open Health Connect</button>`);
   }
   N.open = () => call('openSettings', { page: 'health' }).catch(() => toast('Could not open Health Connect'));
-  N.use = async () => { typed().forEach(([k, f]) => { delete daily[k][f]; }); saveDaily(); await N.pull(); closeModal(); render(); toast('Using Health Connect numbers'); };
   const row = (l, s, act, ok) => `<button class="li" data-act="${act}"><span><b>${l}</b><br><small class="dim">${s}</small></span><span><span class="otg${ok ? ' fill' : ''}">${ok ? 'ON' : 'TURN ON'}</span>${CHEV}</span></button>`;
   N.rows = () => {
     if (!on) return '';
@@ -108,7 +113,7 @@ const NX = (() => {
     setInterval(() => { if (!document.hidden) N.pull(); }, 600000);
     await N.refresh();
     if (view.name === 'me') render();
-    if (USER && isAuthed() && !mem().setup && !active && !$('#mdl')) showModal(`<div class="m" style="color:var(--acct)">PHONE APP</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">Two permissions</div><p>Steps and sleep fill in by themselves from Health Connect. MetriX only reads them, and a number you type always wins.</p><p>The rest timer shows on your lock screen and rings when it is time for the next set.</p><div class="mrow"><button class="btn ghost" data-act="nx-later">Not now</button><button class="btn" data-act="nx-setup">Allow</button></div>`);
+    if (USER && isAuthed() && !mem().setup && !active && !$('#mdl')) showModal(`<div class="m" style="color:var(--acct)">PHONE APP</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">Two permissions</div><p>Steps and sleep fill in by themselves from Health Connect. MetriX only reads them. You only type a number on a day Health Connect has none.</p><p>The rest timer shows on your lock screen and rings when it is time for the next set.</p><div class="mrow"><button class="btn ghost" data-act="nx-later">Not now</button><button class="btn" data-act="nx-setup">Allow</button></div>`);
   };
   N.later = () => { keep({ setup: 1 }); closeModal(); };
   return N;

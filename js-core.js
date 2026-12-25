@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.40.1';
+const VERSION = '3.40.2';
 const CHANGELOG = [
+  { v: '3.40.2', items: ['Android app: steps and sleep always follow Health Connect. A number you type stays only on a day Health Connect has none', 'Android app: when Health Connect is empty, Steps and sleep in Me says what to switch on in Samsung Health'] },
   { v: '3.40.1', items: ['Android app: Me, Steps and sleep now shows what Health Connect gave for each of the last 7 days', 'Android app: one button replaces typed numbers with the ones from Health Connect'] },
   { v: '3.40.0', items: ['Ready for the new Android app: steps and sleep fill in by themselves from Health Connect, and a number you type always wins', 'In the Android app the rest timer counts down on the lock screen and rings when it is time for the next set', 'Nothing changes in the browser version'] },
   { v: '3.39.0', items: ['Workout screen: every exercise in one list. Tap any to open it, Log is always at the bottom', 'Change on an exercise: do it later, skip it, swap for the same muscle, notes and history', 'Every log, skip and swap has an Undo. Small bars show your last top sets', 'How hard is off by default. Turn it on in Me'] },
@@ -120,7 +121,7 @@ if (!settings.scale3) { settings.scale = settings.scale2 ? ({ 1: 0.9, 1.1: 1, 0.
 let timer = LSget('mx.timer', null);
 let daily = LSget('mx.daily', {});             // {YYYY-MM-DD: {steps, sleep}}
 const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const saveDaily = () => LSset('mx.daily', daily);
+const saveDaily = () => { NX.hold(); return LSset('mx.daily', daily); };
 let food = LSget('mx.food', {});               // {YYYY-MM-DD: [{id, t, name, kcal, p, c}]}
 const saveFood = () => LSset('mx.food', food);
 let myfoods = LSget('mx.myfoods', []);        // [{id, name, kcal, p, c, n, last}]
