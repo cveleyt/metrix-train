@@ -2,15 +2,21 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
-## Android app 1.0.2, with 3.40.3
+## Android app 1.1.0, with 3.41.1 (his request from the gym, 2026-12-25)
+- Rest with the phone locked: a big countdown with the next set, its weight and reps, and on a last set what comes after. Vibrates at 10 and 5 seconds left and when the set starts. Without a tap the next set counts as started and the clock counts up.
+- Rest ends at the minimum of the exercise. The second alarm at the maximum is gone.
+- Two forms. Android 16 and later, when the phone allows live notifications (by reports One UI 8.5 and later): pinned to the lock screen and status bar, with an undocumented mark One UI needs. Otherwise a card with large digits. On a Samsung the lock screen must show notifications as cards, not icons.
+- MetriX says when a new Android app is out: APK in `js-native.js` and `download/MetriX.apk`.
+- Not confirmed on his phone.
+
+## Android app before 1.1.0
 - `apk/` is a Capacitor shell that loads the live site. Web releases reach it by themselves; a new APK is only needed for native changes. How to build: CLAUDE.md.
 - Its storage is separate from Chrome. Signing in brings everything in the cloud. Not in the cloud: photos, the Gemini key, a workout in progress.
 - Steps and sleep: last 7 days, on opening and every 10 minutes while open. Health Connect wins over typed numbers (his decision, 2026-12-25); typed ones stay only on days it has nothing for.
 - 2026-12-25: installed on his phone, permission on, but no steps or sleep came in. His phone then logged 0 days of steps and 0 of sleep, so Health Connect is empty for MetriX: most likely Samsung Health is not allowed to write to it, and typed numbers blocked today (rule reversed in 3.40.2). 1.0.1 also reads the entries themselves (not only the totals), Me, Steps and sleep lists what came in, and a read that finds nothing is logged in `errs` with the source apps.
 - 2026-12-25, 10:43 his time: after he allowed Samsung Health to share, steps arrive (two writers: Samsung Health and the phone itself). MetriX showed 94, Samsung Health 182. Cause not proven: late writing by Samsung Health, or the Health Connect total letting the phone win over Samsung Health. 1.0.2 never shows less than the best single app (`Tally.kt`, tested in `TallyTest`), and the list in Me names today's steps per app. Sleep: Samsung Health had nothing recorded, only a suggestion with a Record this time button.
-- Rest: a countdown on the lock screen, an alarm at the minimum and at the maximum rest. The alarm uses the alarm volume, so it also rings when the phone is on silent, unless Rest timer sound is off in Me.
+- Rest: the sound uses the alarm volume, so it also rings when the phone is on silent, unless Rest timer sound is off in Me.
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
-- With the next APK update, not before (his decision, 2026-12-25): a notice in MetriX when a new APK is out, with a button to download it. The page already knows the installed version (`NX.st.version`). Android still asks him to tap Install.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
 
 ## Horizon, the fourth look (3.41.0)

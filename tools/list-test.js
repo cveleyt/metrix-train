@@ -19,7 +19,7 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
   await p.click(log); await p.click('.wl-p .d'); eq('tap a logged set opens it again', (await dn())[0], 0); await p.click(un); eq('and undo', [(await dn())[0], await ev(() => !!active.exercises[0].sets[0].at)], [1, true]);
   await pick(2); eq('open any exercise', await op(), 2); await p.fill('#wl-w', '40'); await p.click(log); await p.click(log); eq('last set opens the next one', [await op(), await dn()], [3, [1, 0, 2, 0, 0, 0]]);
   // rest row: focus stays while the timer runs out
-  await p.focus('#wl-w'); await p.clock.runFor(125000); eq('rest over, field keeps focus', [await p.textContent('#rs'), await ev(() => document.activeElement.id)], ['GoRest is overHide', 'wl-w']); await p.click('#rs [data-act=tskip]'); eq('hide', await p.textContent('#rs'), 'Rest starts by itself after each set');
+  await p.focus('#wl-w'); await p.clock.runFor(125000); eq('rest over, field keeps focus', [/^0:\d\dSet 1 of \d is onHide$/.test(await p.textContent('#rs')), await ev(() => document.activeElement.id)], [true, 'wl-w']); await p.click('#rs [data-act=tskip]'); eq('hide', await p.textContent('#rs'), 'Rest starts by itself after each set');
   // later: the timer keeps pointing at its set
   await pick(0); await p.click(log); await chg('wl-later'); eq('do it later moves to the end', await names(), [...N.slice(1), N[0]]); eq('timer follows', await ev(() => active.exercises[timer.ref.i].name + timer.ref.j), N[0] + '1'); eq('next one open', await op(), 0);
   await p.click(un); eq('undo later', [await names(), await op(), await ev(() => timer.ref)], [N, 0, { i: 0, j: 1 }]);

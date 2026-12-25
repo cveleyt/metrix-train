@@ -102,9 +102,9 @@ function restRow() {
   const st = timer ? timer.state || 'run' : '', s = timer ? tel(timer) : 0, over = st && st !== 'idle' && s >= timer.min, k = !st ? 'none' : over ? 'over' : st, b = (a, t) => `<button class="wl-b" data-act="${a}">${t}</button>`;
   if (r.dataset.k !== k) {
     r.dataset.k = k;
-    r.innerHTML = k === 'none' ? `<span class="wl-s">${settings.autoStart === false ? 'Rest is ready to start after each set' : 'Rest starts by itself after each set'}</span>` : `<b></b><span>${k === 'over' ? 'Rest is over' : k === 'pause' ? 'Paused' : 'Rest'}</span>${k === 'over' ? '' : k === 'idle' ? b('tstart', 'Start') : k === 'pause' ? b('tresume', 'Resume') : b('t+30', '+30 s')}${b('tskip', k === 'over' ? 'Hide' : 'Skip')}`;
+    r.innerHTML = k === 'none' ? `<span class="wl-s">${settings.autoStart === false ? 'Rest is ready to start after each set' : 'Rest starts by itself after each set'}</span>` : `<b></b><span>${k === 'over' ? (setOn() ? ((r => r ? r.title + ' is on' : 'Set started')(restNext())) : 'Rest is over') : k === 'pause' ? 'Paused' : 'Rest'}</span>${k === 'over' ? '' : k === 'idle' ? b('tstart', 'Start') : k === 'pause' ? b('tresume', 'Resume') : b('t+30', '+30 s')}${b('tskip', k === 'over' ? 'Hide' : 'Skip')}`;
   }
-  const n = r.querySelector('b'); if (n) n.textContent = over ? 'Go' : fdur(Math.ceil(Math.max(0, timer.min - s)) * 1000);
+  const n = r.querySelector('b'); if (n) n.textContent = over ? (setOn() ? fdur((s - timer.min) * 1000) : 'Go') : fdur(Math.ceil(Math.max(0, timer.min - s)) * 1000);
 }
 function wlHTML(c) {
   return `<div class="wl-h"><button class="ibtn" data-act="exit" aria-label="Back to Today, the workout stays open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2>${esc(c.name)}</h2><div class="wl-s"><span id="elapsed"></span>, ${doneCount(c)} of ${totalCount(c)} sets</div></div><button class="wl-b" data-act="finish">Finish</button></div>

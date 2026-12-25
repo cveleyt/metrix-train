@@ -38,7 +38,7 @@ function whatsNew() {
   if (timer) {
     if (!timer.state) { timer.state = 'run'; timer.acc = 0; }
     const s = tel(timer);
-    if (timer.state === 'run' && s > timer.max + 900) { timer = null; saveTimer(); } else { timer.f1 = timer.state === 'run' && s >= timer.min ? 1 : 0; timer.f2 = timer.state === 'run' && s >= timer.max ? 1 : 0; }
+    if (timer.state === 'run' && s > timer.max + 900) { timer = null; saveTimer(); } else if (timer.state === 'run' && s >= timer.min) { timer.f1 = 1; restDone(); }
   }
   phLoad(); autoSupps('daily');
   let goScan = false;

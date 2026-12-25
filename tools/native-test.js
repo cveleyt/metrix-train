@@ -13,7 +13,7 @@ const seed = v => {
 const fake = () => {
   window.calls = []; window.grant = window.grant || { steps: false, sleep: false, alarm: false };
   window.hc = { steps: { '2026-11-26': 5240, '2026-11-25': 9999, '2026-11-24': 8000 }, sleep: { '2026-11-26': 435 } };
-  const st = () => Object.assign({ version: '1.0.0', health: true }, window.grant);
+  const st = () => Object.assign({ version: localStorage.getItem('t.ver') || '9.0.0', health: true }, window.grant);
   window.Capacitor = { isNativePlatform: () => true, nativePromise: async (p, m, o) => {
     window.calls.push([m, o]);
     if (m === 'status') return st();
@@ -64,7 +64,7 @@ const fake = () => {
   await p.evaluate(() => { hc = h0; closeModal(); return NX.pull(); });
   await p.evaluate(() => { startTimer(120, 180, 'Leg Press', null, true); });
   let r = await last('rest'); const t0 = await p.evaluate(() => Date.now());
-  ok('rest alarm is set for min and max', Math.abs(r.minAt - t0 - 120e3) < 50 && r.maxAt - r.minAt === 60e3 && r.next === 'Leg Press', r);
+  ok('rest alarm is set for the end of the rest, once', Math.abs(r.minAt - t0 - 120e3) < 50 && r.maxAt === 0 && r.next === 'Leg Press', r);
   const n0 = await p.evaluate(() => { const n = () => calls.filter(c => c[0] === 'rest').length, a = n(); saveTimer(); saveTimer(); return n() - a; });
   ok('saving the same timer sends nothing', n0 === 0, n0);
   await p.evaluate(() => { timer.acc = tel(timer); timer.state = 'pause'; timer.start = null; saveTimer(); }); r = await last('rest'); ok('pause cancels it', r.minAt === 0, r);
@@ -72,7 +72,7 @@ const fake = () => {
   await p.evaluate(() => { timer.state = 'run'; timer.start = Date.now(); saveTimer(); }); r = await last('rest'); const t1 = await p.evaluate(() => Date.now());
   ok('resume sets the time that is left', Math.abs(r.minAt - t1 - 120e3) < 3000 && r.minAt > t1, [r, t1]);
   await p.evaluate(() => stopTimer(false)); r = await last('rest'); ok('stop cancels it', r.minAt === 0, r);
-  const rang = await p.evaluate(() => { startTimer(10, 20, '', null, true); timer.start = Date.now() - 11000; const a = NX.rang(1); timer.start = Date.now() - 60000; const z = NX.rang(1); stopTimer(false); return [a, z]; });
+  const rang = await p.evaluate(() => { startTimer(10, 20, '', null, true); timer.start = Date.now() - 11000; const a = NX.rang(0); timer.start = Date.now() - 60000; const z = NX.rang(0); stopTimer(false); return [a, z]; });
   ok('no second beep when the phone already rang', !rang[0] && rang[1], rang);
   await p.evaluate(() => { go('fuel'); openScan(); }); await p.waitForTimeout(100); ok('scanner opens, number can be typed', await last('scan') && await p.isVisible('#sc-num'));
   await p.evaluate(() => { closeModal(); return exportData(); }); r = await last('share'); ok('backup goes to the share sheet', r && /\.json$/.test(r.name) && JSON.parse(Buffer.from(r.data, 'base64')).app === 'metrix-train');
@@ -83,6 +83,26 @@ const fake = () => {
   const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 40, bottom: 24 } });
   for (const v of ['home', 'workout']) { await p.evaluate(v => v === 'home' ? go('home') : startPicked(DAYS[0].key), v); await p.waitForTimeout(400); await p.screenshot({ path: `/tmp/native_inset_${v}.png` }); }
   ok('nothing under the status bar', await p.evaluate(() => { scrollTo(0, 0); return Math.min(...[...document.querySelectorAll('button,h1,h2,b')].filter(e => e.offsetParent && e.getBoundingClientRect().height).map(e => e.getBoundingClientRect().top)); }) >= 40);
+  // one rest of a real workout: what the lock screen says, the marks, and the set that starts by itself
+  const W = f => p.evaluate(f), log = () => p.click('.dock .r1go');
+  await W(() => { closeModal(); settings.vibrate = true; window.buzzes = []; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: x => { buzzes.push(JSON.stringify(x)); return true; } }); active.exercises.forEach(x => x.sets.forEach(t => { t.w = 40; t.r = 10; })); render(); });
+  const X = await W(() => active.exercises.map(x => [x.name, x.sets.length, exOf(x).rest[0], exOpt(x.name).ps])), kg = ps => '40 kg' + (ps ? ' each side' : '') + ' \u00d7 10';
+  await log(); r = await last('rest'); ok('lock screen names the next set', r.title === 'Set 2 of ' + X[0][1] && r.text === X[0][0] + ', ' + kg(X[0][3]) && r.after === '', r);
+  await W(() => { buzzes.length = 0; }); await p.clock.runFor((X[0][2] - 11) * 1000); ok('quiet until 10 seconds', (await W(() => buzzes.length)) === 0);
+  await p.clock.runFor(7000); ok('vibrates at 10 and at 5', (await W(() => buzzes.join())) === '400,[250,150,250]', await W(() => buzzes));
+  await p.clock.runFor(16500); ok('and when the set starts', (await W(() => buzzes.length)) === 3, await W(() => buzzes));
+  ok('the next set starts by itself', /^0:1\dSet 2 of \d is on/.test(await p.textContent('#rs')), await p.textContent('#rs')); await p.screenshot({ path: '/tmp/native_on.png' });
+  ok('the rest is written down', (await W(() => active.exercises[0].sets[0].rest)) === X[0][2]);
+  await W(() => { active.exercises[0].sets[1].w = 45; persist(); }); r = await last('rest'); ok('a new weight reaches the lock screen', /45 kg/.test(r.text), r);
+  for (let n = 1; n < X[0][1] - 1; n++) await log(); r = await last('rest'); ok('last set says what follows', r.after === 'Last set. Then ' + X[1][0], r);
+  await log(); r = await last('rest'); ok('then the next exercise', r.title === 'Set 1 of ' + X[1][1] && r.text.startsWith(X[1][0]), r);
+  await W(() => { active.exercises.forEach((x, n, a) => { if (n < a.length - 1) x.sets.forEach(t => { t.done = true; }); else x.sets.forEach((t, m) => { t.done = m < x.sets.length - 1; }); }); open = active.exercises.length - 1; persist(); render(); });
+  r = await last('rest'); ok('last set of the workout', r.after === 'Last set of the workout', r);
+  await log(); r = await last('rest'); ok('no rest after the last set', r.minAt === 0 && (await W(() => timer)) === null, r);
+  // a newer Android app
+  await W(() => { active = null; persist(); localStorage.setItem('t.ver', '1.0.2'); }); await p.reload(); await p.waitForTimeout(500); ok('says once that a new Android app is out', await p.isVisible('#mdl [data-act=nx-apk]')); await p.screenshot({ path: '/tmp/native_apk.png' });
+  await p.reload(); await p.waitForTimeout(500); ok('not again', !(await p.isVisible('#mdl [data-act=nx-apk]'))); await W(() => go('me')); await p.waitForTimeout(100); ok('Me keeps the download', /You have 1\.0\.2/.test(await p.textContent('[data-act=nx-apk]')));
+  await p.route('https://github.com/**', q => { p.gh = q.request().url(); q.fulfill({ status: 204 }); }); await p.click('[data-act=nx-apk]'); await p.waitForTimeout(200); ok('download opens on another site', /download\/MetriX\.apk$/.test(p.gh || ''), p.gh);
   await b.close(); console.log(bad ? bad + ' problem(s)' : 'OK', '| version', VV);
   process.exitCode = bad ? 1 : 0;
 })();

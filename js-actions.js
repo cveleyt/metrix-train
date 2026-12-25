@@ -195,8 +195,7 @@ async function act(a, el) {
       t.done = true; t.at = Date.now(); buzz(20);
       if (t.w) x.sets.forEach((q, n) => { if (n > j && !q.done) q.w = t.w; });
       const n = wlOp(x) ? i : wlNext(c, i), y = c.exercises[n];
-      startTimer(ex.rest[0], ex.rest[1], n < 0 ? 'all sets done, tap Finish' : 'set ' + (y.sets.findIndex(q => !q.done) + 1) + ', ' + y.name, { i, j });
-      if (n >= 0) open = n;
+      if (n >= 0) { open = n; startTimer(ex.rest[0], ex.rest[1], 'set ' + (y.sets.findIndex(q => !q.done) + 1) + ', ' + y.name, { i, j }); } else { timer = null; saveTimer(); }   // no rest after the last set
       persist(); render(); if (n !== i && n >= 0) wlJump();
       wToast('Set ' + (j + 1) + ' logged' + (nb ? '. NEW BEST' : ''), () => {
         if (active !== c) return; t.done = false; delete t.at; delete t.rpe; x.sets.forEach((q, m) => { if (!q.done) q.w = oldW[m]; }); timer = oldT; saveTimer(); open = c.exercises.indexOf(x); persist(); render();
@@ -218,7 +217,7 @@ async function act(a, el) {
     }
     case 'tpre': startTimer(+el.dataset.s, +el.dataset.s, '', null, true); render(); break;
     case 'tskip': timer = null; saveTimer(); render(); break;
-    case 'tstart': if (timer) { timer.state = 'run'; timer.start = Date.now(); timer.acc = 0; timer.f1 = 0; timer.f2 = 0; saveTimer(); render(); } break;
+    case 'tstart': if (timer) { timer.state = 'run'; timer.start = Date.now(); timer.acc = 0; timer.f1 = 0; timer.w = 0; saveTimer(); render(); } break;
     case 'tpause': if (timer && timer.state === 'run') { timer.acc = tel(timer); timer.state = 'pause'; timer.start = null; saveTimer(); render(); } break;
     case 'tresume': if (timer && timer.state === 'pause') { timer.state = 'run'; timer.start = Date.now(); saveTimer(); render(); } break;
     case 'tstop': if (timer && (timer.state || 'run') !== 'idle' && tel(timer) < timer.min && !confirm('Stop the rest timer early?')) break; stopTimer(true); render(); break;
@@ -229,7 +228,7 @@ async function act(a, el) {
       if (!timer) break;
       const d = a === 't+30' ? 30 : -30;
       timer.min = Math.max(10, timer.min + d); timer.max = Math.max(timer.min, timer.max + d);
-      const s = tel(timer), run = (timer.state || 'run') === 'run'; timer.f1 = run && s >= timer.min ? 1 : 0; timer.f2 = run && s >= timer.max ? 1 : 0;
+      const s = tel(timer), run = (timer.state || 'run') === 'run'; timer.f1 = run && s >= timer.min ? 1 : 0; timer.w = 0;
       saveTimer(); tick(); break;
     }
     case 'exit':
@@ -520,6 +519,7 @@ async function act(a, el) {
     case 'nx-later': NX.later(); break;
     case 'nx-health': NX.askHealth().then(render); break;
     case 'nx-open': NX.open(); break;
+    case 'nx-apk': NX.getApk(); break;
     case 'nx-alarm': NX.askAlarm().then(render); break;
     case 'mdl-close': closeModal(); break;
     case 'whatsnew-ok': try { localStorage.setItem('mx.seenVer', VERSION); localStorage.removeItem('mx.fromVer'); } catch (e) {} closeModal(); break;
