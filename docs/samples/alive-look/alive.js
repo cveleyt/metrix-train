@@ -79,20 +79,29 @@ const PAL = {
     rest(r) { const bg = r.over ? '#ffffff' : r.last ? '#ffc4b3' : r.e < 0.6 ? alMix([[0, '#0a1631'], [0.6, '#2c5596']], r.e) : alMix([[0.6, '#f08a6c'], [1, '#ffb39d']], r.e); return { bg, ink: alInk(bg, '#0d1b38') }; },
     pb: ['#1f3ae0', '#ffffff']
   },
-  /* sky = time of day, ground = the workout: it rises and heats with every set. Warm means now or done, cool means waiting */
+  /* sky = time of day, ground = the workout: it rises and gets stronger with every set. Colors come from HZ, picked by AL.pal */
   horizon: {
-    dark: '#2b0f07',
+    get dark() { return HZ[AL.pal].ink; },
     base(s) {
-      const st = c => alMix(c, s.h), sky = st([[0, '#0a1430'], [5, '#0f2147'], [8, '#1d5580'], [12, '#13639c'], [16, '#1b5590'], [18.5, '#17386b'], [21, '#0d1c40'], [24, '#0a1430']]), sky2 = st([[0, '#10264c'], [5, '#1c4270'], [8, '#2c7391'], [12, '#1b7a9e'], [16, '#2a6f9d'], [18.5, '#22568a'], [21, '#15315c'], [24, '#10264c']]);
-      const w = s.busy || s.done, p = s.p, rest = [[0, '#1b3a63'], [5, '#8a4634'], [8, '#b0573a'], [11, '#1f7f96'], [15, '#2c7ba4'], [17.5, '#b0502c'], [20, '#7c3626'], [22, '#1b3a63'], [24, '#1b3a63']];
-      const gr = w ? alMix([[0, '#8a3f2a'], [0.5, '#a5451f'], [1, '#b84a1a']], p) : st(rest), gr2 = alMix([[0, gr], [1, '#1a0d12']], w ? 0.45 : 0.3);
-      return { bg: sky, sky, sky2, gr, gr2, gl: s.done ? 0.68 : w ? 0.2 + p ** 1.4 * 0.8 : 0.3, dock: w ? alMix([[0, gr], [1, '#1a0d12']], 0.68) : alMix([[0, sky], [1, '#0a1026']], 0.45), g1: 'rgba(6,14,38,.44)', solid: alMix([[0, sky], [1, '#0a1026']], 0.45), fill: 'rgba(150,205,240,.26)', ink: '#ffffff', dim: '#e8eef8', line: 'transparent', acc: s.busy ? alMix([[0, '#ffd9c8'], [0.5, '#ffa67e'], [1, '#ff8450']], p) : '#ffffff', sel: '#ffffff', onsel: '#14183a', one: '#ffab84', one2: '#ffd0b8', oneInk: '#2b0f07', oneDim: '#4d2113', oneSel: '#2b0f07' };
+      const c = HZ[AL.pal], T = [0, 5, 8, 12, 16, 18.5, 21, 24], day = v => alMix(T.map((t, i) => [t, v[[0, 0, 1, 2, 3, 4, 0, 0][i]]]), s.h), sky = day(c.sky), sky2 = day(c.sky2), w = s.busy || s.done, p = s.p, heat = [[0, c.heat[0]], [0.5, c.heat[1]], [1, c.heat[2]]];
+      const gr = w ? alMix(heat, p) : alMix([[0, sky2], [1, c.heat[1]]], alK(s.h)), gr2 = alMix([[0, gr], [1, c.deep]], w ? 0.45 : 0.3);
+      return { bg: sky, sky, sky2, gr, gr2, gl: s.done ? 0.68 : w ? 0.2 + p ** 1.4 * 0.8 : 0.3, dock: w ? alMix([[0, gr], [1, c.deep]], 0.68) : alMix([[0, sky], [1, c.deep]], 0.45), g1: c.glass, solid: alMix([[0, sky], [1, c.deep]], 0.45), fill: c.fill, ink: '#ffffff', dim: '#ebeef5', line: 'transparent', acc: s.busy ? alMix([[0, c.acc[0]], [0.5, c.acc[1]], [1, c.acc[2]]], p) : '#ffffff', sel: '#ffffff', onsel: c.ink, one: c.one, one2: c.one2, oneInk: c.ink, oneDim: c.ink2, oneSel: c.ink };
     },
-    row: (s, q, n) => alMix([[0, '#7d3524'], [1, '#b34719']], n < 2 ? 1 : q / (n - 1)),
-    rest(r) { return r.over ? { bg: '#fff4ee', ink: '#2b0f07' } : r.last ? { bg: '#ffb594', ink: '#2b0f07' } : { bg: '#0d1a3a', ink: '#ffffff', fill: alMix([[0, '#a6411a'], [0.5, '#8f3b20'], [1, '#5e2c20']], r.e) }; },
-    pb: ['#fff4ee', '#2b0f07']
+    row: (s, q, n) => alMix([[0, HZ[AL.pal].heat[0]], [1, HZ[AL.pal].heat[2]]], n < 2 ? 1 : q / (n - 1)),
+    rest(r) { const c = HZ[AL.pal]; return r.over ? { bg: '#ffffff', ink: c.ink } : r.last ? { bg: c.one, ink: c.ink } : { bg: c.night, ink: '#ffffff', fill: alMix([[0, c.heat[2]], [0.5, c.heat[1]], [1, c.heat[0]]], r.e) }; },
+    get pb() { return ['#ffffff', HZ[AL.pal].ink]; }
   }
 };
+/* how much of the workout color shows low on the screen when no workout is on: strongest at dawn and before the evening */
+const alK = h => { const k = [[0, 0.1], [5, 0.5], [8, 0.8], [12, 0.35], [16, 0.55], [18, 0.85], [21, 0.3], [24, 0.1]], i = Math.max(1, k.findIndex(x => x[0] >= h)), [a, x] = k[i - 1], [b, y] = k[i]; return x + (y - x) * (h - a) / (b - a); };
+/* skies are night, morning, midday, afternoon, evening. heat is first set, middle, last set */
+const HZ = {
+  berry: { sky: ['#0f1016', '#2b303c', '#333a48', '#2a2e3a', '#1b1d26'], sky2: ['#171921', '#3b3b48', '#414a59', '#3a3a47', '#282932'], heat: ['#641c37', '#8a1b45', '#b01852'], deep: '#12080d', glass: 'rgba(8,8,14,.42)', fill: 'rgba(255,190,212,.24)', acc: ['#ffe1ea', '#ff9dbd', '#ff6b9b'], one: '#ffc2d5', one2: '#ffe4ec', ink: '#2a0613', ink2: '#541a2f', night: '#13141b' },
+  ice: { sky: ['#050a16', '#17304a', '#1b3d5c', '#142c49', '#0a1730'], sky2: ['#081226', '#1f4767', '#22557a', '#1b4068', '#0f2348'], heat: ['#143a7c', '#1449ab', '#1459dc'], deep: '#040a1c', glass: 'rgba(3,9,26,.42)', fill: 'rgba(150,205,255,.26)', acc: ['#dcecff', '#9ccbff', '#5fabff'], one: '#bcdcff', one2: '#e3f0ff', ink: '#04122e', ink2: '#1a355f', night: '#050b1a' },
+  mint: { sky: ['#060d10', '#16343a', '#184049', '#13303a', '#0a1c23'], sky2: ['#091519', '#1d484c', '#1e545c', '#1a424b', '#0f2a32'], heat: ['#0c4a45', '#075c52', '#02705c'], deep: '#030f0e', glass: 'rgba(2,14,16,.42)', fill: 'rgba(160,240,220,.22)', acc: ['#dcfaf1', '#8ff0d2', '#3fe0b4'], one: '#a5f0da', one2: '#dbfbf1', ink: '#03211c', ink2: '#174840', night: '#060f13' },
+  moon: { sky: ['#08090b', '#23272d', '#2b3037', '#22262c', '#121418'], sky2: ['#0e1013', '#31363d', '#394048', '#2f343b', '#1c1f24'], heat: ['#30353c', '#434a53', '#565f6b'], deep: '#08090b', glass: 'rgba(4,5,8,.44)', fill: 'rgba(255,255,255,.2)', acc: ['#c6ccd4', '#e2e6eb', '#ffffff'], one: '#e4e8ed', one2: '#ffffff', ink: '#101216', ink2: '#3a4049', night: '#0b0c0f' }
+};
+AL.pal = 'berry';
 const alSet = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); };
 function alPaint() {
   const R = document.documentElement; if (!AL.on()) return;

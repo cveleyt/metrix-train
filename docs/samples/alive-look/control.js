@@ -1,7 +1,7 @@
-/* Sample only. Jumps the app to a moment: { look, hour, stage: rest|start|first|mid|end|done, view, rest: none|just|half|last|go, best } */
+/* Sample only. Jumps the app to a moment: { look, pal, hour, stage: rest|start|first|mid|end|done, view, rest: none|just|half|last|go, best } */
 function sampleGo(o) {
   if (o.hour != null) { const a = CLK; setClock(o.hour); const d = CLK - a; if (timer && timer.start) timer.start += d; if (active) { active.startedAt += d; active.exercises.forEach(x => x.sets.forEach(t => { if (t.at) t.at += d; })); } }
-  if (o.look) settings.look = o.look;
+  if (o.look) settings.look = o.look; if (o.pal) AL.pal = o.pal;
   if (o.stage) {
     sessions = SAMPLE.sessions.slice(); active = null; timer = null; zeroOk = null; tapeSel = null; AL.seen = {}; AL.pb = 0; const T = $('#toast'); if (T) T.className = '';
     if (o.stage !== 'rest') {
