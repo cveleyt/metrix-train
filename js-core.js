@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.40.3';
+const VERSION = '3.41.0';
 const CHANGELOG = [
+  { v: '3.41.0', items: ['New look: Horizon. The sky follows the time of day, blue rises and brightens with every set, and tiles fill toward their goal', 'In Horizon one light tile shows what matters now: your next set, a late weigh-in, or the target you are furthest behind on', 'In Horizon the rest timer is the whole bar at the bottom. It drains, says Get ready for the last 10 seconds, then Go. A new best takes over the top of the screen', 'Turn it on in Me, Look and units, or on Today: Edit, then Board looks. Classic, Carbon and Dusk did not change'] },
   { v: '3.40.3', items: ['Android app: Steps and sleep in Me lists today\'s steps from each health app', 'Android app 1.0.2: steps are never lower than what one health app counted'] },
   { v: '3.40.2', items: ['Android app: steps and sleep always follow Health Connect. A number you type stays only on a day Health Connect has none', 'Android app: when Health Connect is empty, Steps and sleep in Me says what to switch on in Samsung Health'] },
   { v: '3.40.1', items: ['Android app: Me, Steps and sleep now shows what Health Connect gave for each of the last 7 days', 'Android app: one button replaces typed numbers with the ones from Health Connect'] },
@@ -331,7 +332,7 @@ function alertUser(level) {
 function tick() {
   const c = cur(), el = $('#elapsed');
   if (el && c) el.textContent = fdur(Date.now() - c.startedAt);
-  restRow();
+  restRow(); if (hzOn()) hzTick();
   if (!timer) return;
   const st = timer.state || 'run', s = tel(timer);
   if (st === 'run') {
@@ -372,8 +373,8 @@ async function wake() {
 }
 
 /* ---------- theme ---------- */
-/* Carbon and Dusk are dark looks: they ignore the Light and System themes, which come back with Classic. */
-const LOOKS = { classic: ['Classic', 'Solid colors, one per widget'], carbon: ['Carbon', 'Near black, one accent color per widget'], dusk: ['Dusk', 'Evening sky with see-through cards'] };
+/* Carbon, Dusk and Horizon are dark looks: they ignore the Light and System themes, which come back with Classic. */
+const LOOKS = { classic: ['Classic', 'Solid colors, one per widget'], carbon: ['Carbon', 'Near black, one accent color per widget'], dusk: ['Dusk', 'Evening sky with see-through cards'], horizon: ['Horizon', 'Blue that moves with your day and your sets'] };
 const lookOf = () => LOOKS[settings.look] ? settings.look : 'classic', lookOn = () => lookOf() !== 'classic';
 function applyTheme() {
   const t = lookOn() ? 'dark' : settings.theme || 'system', r = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
@@ -383,6 +384,7 @@ function applyTheme() {
   document.documentElement.style.fontSize = ({ 0.82: 14, 0.9: 15, 1: 16 }[settings.scale || 0.9] || 15) + 'px';
   if (typeof NX !== 'undefined') NX.bars(r === 'light');
   const tc = $('#tc'); if (tc) tc.content = { carbon: '#08090b', dusk: '#262463' }[lookOf()] || (r === 'light' ? '#f1f2f7' : '#07080c');
+  hzTheme();
 }
 try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if ((settings.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
 

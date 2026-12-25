@@ -27,6 +27,19 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
   const T = '#wg .w-', day = () => ev(() => daily[todayKey()]);
   await p.click(T + 'protein [data-v="2"]'); await p.click(T + 'weight .sel'); await p.click(T + 'steps .wx-tap'); eq('one tap each', await day(), { pq: { b: 2 }, weight: 78.2, steps: 5000 });
   await p.click(T + 'protein [data-act=w-pqu]'); eq('undo', (await day()).pq, undefined);
+  // Horizon: the sky follows the clock, the ground rises with the sets, one tile stands out, a new best shows, other looks stay clean
+  {
+    const V = n => ev(n => document.documentElement.style.getPropertyValue(n), n), sky0 = (await ev(() => { food = {}; daily = {}; settings.look = 'horizon'; applyTheme(); go('home'); }), await V('--sky')), g0 = +await V('--gl');
+    eq('Horizon: one tile at most stands out', await ev(() => document.querySelectorAll('#wg .hz-1').length <= 1), true);
+    await ev(() => startPicked(nextWorkout().dayKey)); const g1 = +await V('--gl'); await p.click('.dock .r1go'); await p.click('.dock .r1go'); const g2 = +await V('--gl'); eq('Horizon: every set raises the ground', [g1 < g0, g2 > g1], [true, true]);
+    eq('Horizon: rest bar runs, open exercise stands out', await ev(() => [document.querySelector('.dock').dataset.r, document.querySelectorAll('.wl-o.hz-1').length]), ['run', 1]);
+    await ev(() => { timer.start -= (timer.min - 5) * 1000; tick(); }); const last = await ev(() => document.querySelector('.dock').dataset.r); await ev(() => { timer.start -= 6000; tick(); }); eq('Horizon: last seconds, then Go', [last, await ev(() => [document.querySelector('.dock').dataset.r, document.querySelector('#rs b').textContent])], ['last', ['over', 'Go']]);
+    const nb = await ev(() => { const x = active.exercises[open], b = bestSet(x.name, active.id), j = x.sets.findIndex(t => !t.done); if (!b) return null; x.sets[j].w = b.w; x.sets[j].r = b.r + 1; act('done', { dataset: { i: open, j } }); return [x.name, j]; });
+    if (nb) { await p.waitForTimeout(700); eq('Horizon: new best banner is full width, off the Log button, with Undo', await ev(() => { const t = document.querySelector('#toast').getBoundingClientRect(), l = document.querySelector('.dock .r1go').getBoundingClientRect(); return [Math.round(t.left), Math.round(t.width) === innerWidth, t.bottom < l.top, !!document.querySelector('#toast .wx-un')]; }), [0, true, true, true]);
+      await p.click('#toast .wx-un'); eq('Horizon: Undo takes the set back', await ev(([n, j]) => active.exercises.find(x => x.name === n).sets[j].done, nb), false); } else eq('seed has a best to beat', nb, 'a set');
+    await ev(() => { active = null; timer = null; persist(); go('home'); }); await p.clock.setFixedTime(new Date(2026, 10, 26, 23, 0)); await ev(() => tick()); eq('Horizon: the sky follows the clock', await V('--sky') !== sky0, true); await p.clock.setFixedTime(new Date(2026, 10, 26, 13, 30));
+    await ev(() => { settings.look = 'dusk'; applyTheme(); render(); }); eq('Dusk is clean after Horizon', [await V('--sky'), await V('--bg'), await ev(() => document.querySelectorAll('.hz-1,.hz-up').length)], ['', '', 0]);
+  }
   // every page, then every widget in every size
   let bad = 0; const chk = () => ev(() => {
     const o = [], w = document.createTreeWalker(document.querySelector('#app'), 4); let n;
@@ -37,7 +50,7 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
     return [...new Set(o)];
   });
   await ev(s => { (0, eval)(s); }, seed('dark')); await ev(() => { reloadData(); });
-  for (const look of ['carbon', 'dusk']) for (const [w, z] of [[360, 0.82], [384, 0.82], [390, 0.9], [412, 1]]) {
+  for (const look of ['carbon', 'dusk', 'horizon']) for (const [w, z] of [[360, 0.82], [384, 0.82], [390, 0.9], [412, 1]]) {
     await p.setViewportSize({ width: w, height: 832 }); await ev(([l, z]) => { settings.look = l; settings.scale = z; settings.home = undefined; wBd = null; applyTheme(); }, [look, z]);
     for (const v of ['home', 'train', 'fuel', 'trends', 'me', 'goals', 'datasync']) { await ev(v => go(v), v); await p.waitForTimeout(30); const r = await chk(); if (r.length) { bad += r.length; console.log(look, w, v, r.join(' | ')); } }
     for (let n = 0; n < 9; n++) {
