@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.38.0';
+const VERSION = '3.39.0';
 const CHANGELOG = [
+  { v: '3.39.0', items: ['Workout screen: every exercise in one list. Tap any to open it, Log is always at the bottom', 'Change on an exercise: do it later, skip it, swap for the same muscle, notes and history', 'Every log, skip and swap has an Undo. Small bars show your last top sets', 'How hard is off by default. Turn it on in Me'] },
   { v: '3.38.0', items: ['Two new looks for the whole app: Carbon (near black, one accent color per widget) and Dusk (evening sky with see-through cards). Today\'s look stays as Classic', 'Pick the look in Me, Look and units, or on Today: Edit, then Board looks. It changes every page and follows you to your other devices', 'In Carbon and Dusk every main widget has a small chart: protein by meal, your last weigh-ins, steps and sleep for 7 days, weight moved this week', 'Your widgets keep their order and size in every look. Your own widget colors are kept for Classic'] },
   { v: '3.37.0', items: ['Train: dates like Mon 23, quieter DONE tags, and tap and 3 more to see the whole workout', 'Progress: a clearer finding on top, then the scorecard, then strength on the same each side basis', 'Workout: the Log button says which set it logs', 'Dark mode: cards stand out more from the background', 'Sync: settings changed on two devices are now both kept, including your widget boards'] },
   { v: '3.36.0', items: ['Today is now a widget home you design: two boards, Gym day and Rest day. Hold a widget or tap Edit to move, resize, add or remove', 'Style each widget: 10 colors, 3 designs, and a number, bar or ring where it fits. Board looks recolors everything at once', 'Quick protein: tap Low, OK or High per meal, no typing. Real food you log replaces the answer', 'Do another workout any time: if Upper is open, tap Switch and pick Push. The app asks whether to save or drop the sets you already logged', 'Pick any day from Today with the arrows', 'Weight, steps and sleep log with one tap. Tap the number for the exact value'] },
@@ -247,7 +248,7 @@ function startSession(sel) {
     })
   };
   settings.override = null; saveSettings(); LSset('mx.active', active);
-  open = 0; replacing = -1; go('workout');
+  open = 0; go('workout');
 }
 
 /* When did this workout really happen? Finish is sometimes tapped a day or more later, so use the times
@@ -325,12 +326,12 @@ function alertUser(level) {
 function tick() {
   const c = cur(), el = $('#elapsed');
   if (el && c) el.textContent = fdur(Date.now() - c.startedAt);
+  restRow();
   if (!timer) return;
   const st = timer.state || 'run', s = tel(timer);
   if (st === 'run') {
     if (!timer.f1 && s >= timer.min) {
       timer.f1 = 1; saveTimer(); alertUser(1);
-      if (view.name === 'workout' && !view.params.edit) { render(); return; }
     }
     if (!timer.f2 && timer.max > timer.min && s >= timer.max) { timer.f2 = 1; saveTimer(); alertUser(2); }
   }
@@ -343,13 +344,6 @@ function tick() {
     $('#pp-sub').textContent = ready ? (timer.max > timer.min && s < timer.max ? 'up to ' + fdur(timer.max * 1000) : 'Rest complete') : 'ready at ' + fdur(timer.min * 1000) + (timer.max > timer.min ? ', up to ' + fdur(timer.max * 1000) : '');
     setTicks(st === 'idle' ? 0 : ready ? 1 : 1 - rem / timer.min);
     $('#pp-card').classList.toggle('ready', ready && st === 'run');
-  }
-  const rb = $('#rb-time');
-  if (rb) {
-    rb.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
-    const mx = Math.max(timer.max, timer.min), f = $('#rb-fill'); if (f) f.style.width = (st === 'idle' ? 0 : Math.min(100, s / mx * 100)) + '%';
-    const lb = $('#rb-lab'); if (lb) lb.textContent = (st === 'idle' ? 'REST, TAP START' : st === 'pause' ? 'PAUSED' : ready ? (s >= mx ? 'REST IS OVER' : 'READY') : 'REST') + (timer.next ? (st === 'run' && !ready ? ', THEN ' : ', NEXT ') + timer.next.replace(/,.*$/, '').toUpperCase() : '');
-    const bar = $('#rbar'); if (bar) bar.classList.toggle('rdy', ready && st === 'run');
   }
   const ir = $('#ir-time'); if (ir) { ir.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000); const f = $('#ir-fill'); if (f) f.style.width = (st === 'idle' ? 0 : Math.min(100, s / timer.max * 100)) + '%'; }
   const m = $('#tmr-main'); if (!m) return;
@@ -388,7 +382,7 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () 
 /* ---------- navigation ---------- */
 function go(name, params, replace) {
   { const sm = document.querySelector('#mdl.sheet'); if (sm) closeModal(); }
-  fixSet = null; if (name !== 'home') { wEd = false; }
+  if (name !== 'home') { wEd = false; }
   view = { name, params: params || {} };
   const st = { name: view.name, params: view.params };
   try { replace ? history.replaceState(st, '') : history.pushState(st, ''); } catch (e) {}

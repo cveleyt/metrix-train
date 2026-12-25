@@ -20,11 +20,6 @@ function noteModal(i) {
   <label>Note for next time<textarea id="nt-text" class="big" placeholder="Left shoulder tight, try a slower negative">${esc(nt.note || '')}</textarea></label>
   <div class="mrow"><button class="btn ghost" data-act="mdl-close">Cancel</button><button class="btn" data-act="note-save" data-i="${i}">Save</button></div>${notes[x.name] ? `<button class="mini" data-act="note-clear" data-i="${i}" style="margin-top:10px">Clear note</button>` : ''}`);
 }
-function skipModal(i) {
-  const x = cur().exercises[i];
-  showModal(`<div class="m" style="color:var(--acct)">SKIP</div><div class="n" style="font-size:1.875rem;margin:6px 0 10px;text-transform:uppercase">${esc(x.name)}</div><p style="margin:0 0 10px">Why? It is not counted as missed.</p>
-  ${['Equipment busy', 'Pain', 'No time', 'Other'].map(w => `<button class="btn ghost" data-act="skip-do" data-i="${i}" data-why="${w}" style="margin-bottom:8px">${w}</button>`).join('')}<button class="mini" data-act="mdl-close">Cancel</button>`);
-}
 function addModal() {
   const names = [...new Set(DAYS.flatMap(d => d.exercises.map(e => e.name)))].sort();
   showModal(`<div class="m" style="color:var(--acct)">ADD EXERCISE</div><div class="n" style="font-size:1.875rem;margin:6px 0 10px;text-transform:uppercase">For today</div>

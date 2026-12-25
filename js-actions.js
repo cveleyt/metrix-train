@@ -53,7 +53,7 @@ function importData(file) {
 async function act(a, el) {
   const i = +el.dataset.i, j = +el.dataset.j;
   track('a:' + a);
-  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el)) return;
+  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || listAct(a, el, i, j)) return;
   switch (a) {
     case 'start':
       { const k = el && el.dataset && el.dataset.k; startPicked(k && dayOf(k) ? k : nextWorkout().dayKey); } break;
@@ -64,7 +64,6 @@ async function act(a, el) {
     case 'pick-apply':
       settings.override = { week: Math.max(1, parseInt($('#pk-week').value, 10) || 1), dayKey: $('#pk-day').value };
       saveSettings(); go('train', {}, true); break;
-    case 'more': moreOpen = moreOpen === i ? -1 : i; render(); break;
     case 'toggle': open = open === i ? -1 : i; render(); break;
     case 'note-open': noteModal(i); break;
     case 'nt-tag': el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); break;
@@ -76,12 +75,6 @@ async function act(a, el) {
     }
     case 'note-clear': { const x = cur().exercises[i]; delete notes[x.name]; saveNotes(); closeModal(); render(); break; }
     case 'nq-in': { hist.nq = el.value; const l = $('#nt-list'); if (l) l.innerHTML = notesList((hist.nq || '').toLowerCase()); break; }
-    case 'skip-open': { const x = cur().exercises[i]; if (x.sets.some(t => t.done)) { toast('This exercise already has sets logged.'); break; } skipModal(i); break; }
-    case 'skip-do': {
-      const x = cur().exercises[i], why = el.dataset.why; x.skipped = true; x.skipWhy = why;
-      if (why === 'Pain') { const prev = notes[x.name] || { machine: '', note: '', tags: [] }; if (!prev.tags.includes('Pain')) prev.tags.push('Pain'); prev.at = Date.now(); notes[x.name] = prev; notelog.push({ t: Date.now(), name: x.name, note: 'Skipped because of pain', tags: ['Pain'] }); saveNotes(); }
-      closeModal(); const nx = firstIncomplete(cur()); open = nx; persist(); render(); break;
-    }
     case 'skip-undo': { const x = cur().exercises[i]; delete x.skipped; delete x.skipWhy; persist(); render(); break; }
     case 'add-open': addModal(); break;
     case 'add-do': {
@@ -91,7 +84,7 @@ async function act(a, el) {
       const sets = [...Array(n)].map((_, k) => { const p = prev ? (prev.sets[k] || prev.sets[prev.sets.length - 1]) : null; return { w: nw ? 0 : (p ? p.w : 0), r: p ? p.r : 10, done: false }; });
       const c = cur(); c.exercises.push({ slotId: null, name, sets, extra: true, nw: nw || undefined });
       open = c.exercises.length - 1; closeModal(); persist(); render();
-      setTimeout(() => { const e = document.querySelector('.ex.open'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); break;
+      setTimeout(() => { wlJump(); }, 0); break;
     }
     case 'warm-add': {
       const x = cur().exercises[i], ex = exOf(x); x.warm = x.warm || [];
@@ -181,15 +174,6 @@ async function act(a, el) {
     }
     case 'train-seg': trainSeg = el.dataset.k; render(); break;
     case 'train-pick': if (active) { startPicked(el.dataset.k); break; } trainSel = el.dataset.k; render(); break;
-    case 'fix-open': fixSet = fixSet && fixSet.i === i && fixSet.j === j ? null : { i, j }; render(); break;
-    case 'fix-cancel': fixSet = null; render(); break;
-    case 'fix-save': {
-      const t = cur().exercises[i].sets[j], wv = $('#fx-w'), rv = $('#fx-r');
-      if (wv) { const v = parseFloat(String(wv.value).replace(',', '.')); t.w = isNaN(v) || v < 0 ? 0 : rnd(fw(v)); }
-      if (rv) { const v = parseInt(rv.value, 10); t.r = isNaN(v) || v < 0 ? 0 : v; }
-      fixSet = null; persist(); render(); toast('Set ' + (j + 1) + ' fixed'); break;
-    }
-    case 'fix-undo': cur().exercises[i].sets[j].done = false; delete cur().exercises[i].sets[j].at; fixSet = null; persist(); render(); break;
     case 'rstep': { const q = cur().exercises[i].sets[j]; q.r = Math.max(0, (q.r || 0) + (el.dataset.d === '+' ? 1 : -1)); persist(); render(); break; }
     case 'r-in': {
       const v = parseInt(el.value, 10); cur().exercises[i].sets[j].r = isNaN(v) || v < 0 ? 0 : v; persist(); updGo(i, j); break;
@@ -204,23 +188,18 @@ async function act(a, el) {
         }
         zeroOk = null;
       }
-      t.done = !t.done;
-      if (!view.params.edit) { if (t.done) t.at = Date.now(); else delete t.at; }
-      let moved = false;
-      if (t.done) {
-        buzz(20); flashSet = { i, j, t: Date.now() };
-        if (!view.params.edit && t.w) x.sets.forEach((q, n) => { if (n > j && !q.done) q.w = t.w; });
-        if (!view.params.edit) {
-          const ex = exOf(x), k = x.sets.findIndex(q => !q.done);
-          let nt;
-          if (k >= 0) nt = 'set ' + (k + 1) + ', ' + x.name;
-          else { const n2 = c.exercises.findIndex(y => !y.skipped && y.sets.some(q => !q.done)); nt = n2 >= 0 ? c.exercises[n2].name + ', set ' + (c.exercises[n2].sets.findIndex(q => !q.done) + 1) : 'all sets done, tap Finish'; }
-          startTimer(ex.rest[0], ex.rest[1], nt, { i, j });
-        }
-        if (x.sets.every(s => s.done)) { open = -1; }
-      }
-      persist(); render();
-      if (moved) setTimeout(() => { const e = document.querySelector('.ex.open'); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+      if (view.params.edit) { t.done = !t.done; if (t.done) { buzz(20); if (x.sets.every(s => s.done)) open = -1; } persist(); render(); break; }
+      if (t.done) break;
+      const oldW = x.sets.map(q => q.w), oldT = timer, ex = exOf(x), nb = beats(t, bestSet(x.name, c.id), !!ex.noWeight);
+      t.done = true; t.at = Date.now(); buzz(20);
+      if (t.w) x.sets.forEach((q, n) => { if (n > j && !q.done) q.w = t.w; });
+      const n = wlOp(x) ? i : wlNext(c, i), y = c.exercises[n];
+      startTimer(ex.rest[0], ex.rest[1], n < 0 ? 'all sets done, tap Finish' : 'set ' + (y.sets.findIndex(q => !q.done) + 1) + ', ' + y.name, { i, j });
+      if (n >= 0) open = n;
+      persist(); render(); if (n !== i && n >= 0) wlJump();
+      wToast('Set ' + (j + 1) + ' logged' + (nb ? '. NEW BEST' : ''), () => {
+        if (active !== c) return; t.done = false; delete t.at; delete t.rpe; x.sets.forEach((q, m) => { if (!q.done) q.w = oldW[m]; }); timer = oldT; saveTimer(); open = c.exercises.indexOf(x); persist(); render();
+      });
       break;
     }
     case 'apply': cur().exercises[i].sets.forEach(t => { if (!t.done) t.w = parseFloat(el.dataset.w); }); persist(); render(); break;
@@ -259,9 +238,10 @@ async function act(a, el) {
     case 'finish': {
       const c = active, left = totalCount(c) - doneCount(c);
       if (doneCount(c) === 0) { toast('No sets logged yet.'); break; }
-      if (left > 0 && !confirm(left + ' sets not done. Finish anyway? Unfinished sets are not saved.')) break;
+      if (left > 0) { wSheet(`<h3 class="wl-q">Finish ${esc(c.name)}?</h3><p style="margin:6px 0 16px">${doneCount(c)} of ${totalCount(c)} sets logged. Sets you did not log are not saved.</p><button class="btn" data-act="finish-ok">Finish</button><button class="btn ghost" style="margin-top:8px" data-act="mdl-close">Keep going</button>`); break; }
       finishWorkout(); break;
     }
+    case 'finish-ok': closeModal(); if (active && doneCount(active)) finishWorkout(); break;
     case 'save-edit': {
       const e = editing;
       const ex = e.exercises.map(x => ({ slotId: x.slotId, name: x.name, nw: x.nw, ps: x.ps, bar: x.bar, sets: x.sets.filter(t => t.done).map(t => Object.assign({}, t, { done: true })), warm: x.warm })).filter(x => x.sets.length);
@@ -304,24 +284,9 @@ async function act(a, el) {
       if (f === 'fat') { delete settings.goals.fatLo; delete settings.goals.fatHi; }
       saveSettings(); break;
     }
-    case 'rep-open': replacing = i; render(); break;
-    case 'rep-cancel': replacing = -1; render(); break;
-    case 'rep-undo': {
-      const x = active.exercises[i];
-      if (x.sets.some(t => t.done) && !confirm('Switch back and reset this exercise\'s sets?')) break;
-      x.name = x.orig; delete x.orig; delete x.nw; resetSets(x); persist(); render(); break;
-    }
-    case 'rep-apply': {
-      const x = active.exercises[i], name = ($('#rep-in').value || '').trim();
-      if (!name) { toast('Type the exercise name.'); break; }
-      if (x.sets.some(t => t.done) && !confirm('This resets the sets already marked done for this exercise. Continue?')) break;
-      if (!x.orig) x.orig = x.name;
-      if (name === x.orig) { x.name = x.orig; delete x.orig; delete x.nw; } else { x.name = name; x.nw = $('#rep-nw').checked; }
-      replacing = -1; resetSets(x); persist(); render(); break;
-    }
     case 'cancel-workout':
       if (confirm('Cancel this workout? Everything you logged in it will be deleted.')) {
-        active = null; LSset('mx.active', null); timer = null; saveTimer(); replacing = -1; toast('Workout cancelled'); go('home', {}, true);
+        active = null; LSset('mx.active', null); timer = null; saveTimer(); toast('Workout cancelled'); go('home', {}, true);
       }
       break;
     case 'food-ai': {
@@ -578,6 +543,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'fd-name') { const b = $('#fd-sug'); if (b) b.innerHTML = sugHTML(e.target.value); if (e.target.value.trim()) showMore(); }
   else if (e.target.id === 'fd-g') applyDb();
   else if (e.target.id === 'fd-fq') { $('#fd-fl').innerHTML = foodsList(e.target.value); }
+  else if (e.target.id === 'wl-w' || e.target.id === 'wl-r') { const { i, j } = e.target.dataset, g = $('#r1go-t-' + i), w = $('#wl-w'), n = q => r1(Math.max(0, parseFloat(q.value) || 0)); if (w) w.classList.toggle('lg', w.value.length > 4); if (g) g.textContent = 'Log set ' + (+j + 1) + ': ' + (w ? n(w) + ' \u00d7 ' + n($('#wl-r')) : n($('#wl-r')) + ' reps'); } // label follows typing, saved on change
+  else if (e.target.id === 'wl-q') $('#wl-ql').innerHTML = wlFindList(+e.target.dataset.i, e.target.value);
   else if (e.target.id === 'nt-q') act('nq-in', e.target);
   else if (e.target.id === 'tol-r') act('tol-in', e.target);
 });

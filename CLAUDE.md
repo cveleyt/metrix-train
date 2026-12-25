@@ -22,6 +22,7 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 - Looks: `settings.look` classic (default), carbon or dusk. Colors are tokens under `:root[data-look]` at the end of the CSS; `js-looks.js` holds the widget drawings with small charts (`WVL`, falls back to `WV`), sentence case labels (`sc`) and the switch. Classic must stay pixel for pixel the same: put look changes behind `[data-look]` or `lookOn()`. Carbon and Dusk are always dark. Never write to `settings.home` when the look changes. New text or widgets must pass `tools/looks-test.js`.
 - Quick protein: `daily[day].pq` {b,l,d,s} 0 none to 3 high, grams from `pqG`; `roughP` skips meals that have real food. Use `hasPro` for protein averages and leave calories out on those days.
 - Starting or changing a workout always goes through `startPicked(dayKey)`; never start one with confirm().
+- Workout screen: one list (`wl*` functions in js-workout.js, class prefix `wl-`). `open` is the open exercise, `listAct` handles go to, undo, later, skip and swap. Sets that are logged always stay with the exercise they were done on, and `timer.ref` moves with its exercise. `exCard` is only for editing a finished workout.
 - Views live in `views.<name>`: home (Today), train, fuel, trends (Progress), me, goals, prog, datasync, summary, exsheet, day.
 - Clicks: any `[data-act]` element goes to `act(a, el)` in `js-actions.js` (homeAct in js-today.js and dailyAct in js-daily.js get first look). Inputs use the change listener; text fields use the input listener.
 - CSS is all inside `index.html`. Sizes in rem; anything at or under 13px uses `max(12px, Xrem)`. No CSS zoom. Root font size comes from `settings.scale` (0.82, 0.9, 1 = Small, Medium, Large = 14, 15, 16 px).
@@ -38,7 +39,7 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 ## Test before shipping
 1. `python3 -m http.server 8123` in the repo root.
 2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
-   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon and Dusk on every page, layout untouched).
+   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon and Dusk on every page, layout untouched) and `tools/list-test.js` (workout list: log, undo, later, skip, swap, finish).
 3. After any change to `sync.js` or to how data is saved, also run `NODE_PATH=$(npm root -g) node tools/sync-test.js` (same server, about 15 seconds). It runs two phones on one account against a mock Supabase and prints PASS or FAIL per case, with what was lost. It never contacts the real Supabase. New synced data needs a new case there.
 4. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
 5. A fix is only confirmed after the owner tries it on his phone. Say so.
@@ -49,9 +50,9 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 - `docs/samples/`: design samples, approved or waiting.
 - `docs/NEXT_UPDATE.md`: items held for the next UI update.
 
-## Roadmap (reviewed 2026-12-25, order proposed, owner to confirm)
+## Roadmap (order confirmed by the owner up to the APK, 2026-12-25)
 Testers are postponed. The widget home (3.36.0) and samples pass 3 (3.37.0) are live.
-1. Gym floor: workout screen rethink, sample first (fewer controls per set, 15 of 450 sets ever used How hard).
+1. DONE in 3.39.0: gym floor, the workout list. Looks were 3.38.0.
 2. Android APK (Capacitor): steps and sleep from Health Connect, rest alarm on the lock screen, then real home screen widgets.
 3. Fuel around quick answers and saved meals. 4. Coach from strength data first. 5. Testers.
 Dropped for now: adaptive calorie target (needs steady food logging).
