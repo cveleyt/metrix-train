@@ -32,17 +32,19 @@ const NX = (() => {
     const d = daily[k] || {}; if ((d[f] != null && d[f] !== d[a]) || (d[f] === v && d[a] === v)) return false;
     daily[k] = Object.assign(d, { [f]: v, [a]: v }); return true;
   };
-  let pulling = false;
+  let pulling = false, told = false;
   N.pull = async () => {
     if (!on || !USER || !isAuthed() || pulling || !N.st || !(N.st.steps || N.st.sleep)) return;
     pulling = true;
     try {
       // Health Connect refuses for a moment while the app is still coming to the front, so ask a second time
       const ask = () => call('health', { days: 7 }), r = await ask().catch(() => new Promise(res => setTimeout(res, 2500)).then(ask)); let ch = false;
+      const n = [r.steps, r.sleep].map(o => Object.keys(o || {}).length); N.last = { at: Date.now(), steps: r.steps || {}, sleep: r.sleep || {}, apps: r.apps || '' };
+      if (!told && !(n[0] && n[1])) { told = true; logErr('health found steps ' + n[0] + ' days, sleep ' + n[1] + ' days' + (r.apps ? ', ' + r.apps : ''), 'js-native.js'); }   // counts only, so a missing number can be traced
       Object.keys(r.steps || {}).forEach(k => { if (put(k, 'steps', 'as', Math.round(r.steps[k]))) ch = true; });
       Object.keys(r.sleep || {}).forEach(k => { if (put(k, 'sleep', 'al', rnd(r.sleep[k] / 60))) ch = true; });
       if (ch) { saveDaily(); if (view.name !== 'workout') window.mxReloadData(); }
-    } catch (e) { logErr('health: ' + (e && e.message), 'js-native.js'); }
+    } catch (e) { N.last = { at: Date.now(), err: true }; logErr('health: ' + (e && e.message), 'js-native.js'); }
     pulling = false;
   };
   N.refresh = async () => { if (!on) return; try { N.st = await call('status'); } catch (e) { return; } await N.pull(); };
@@ -50,7 +52,7 @@ const NX = (() => {
   /* permissions */
   N.askHealth = async () => {
     try {
-      const h0 = N.st && N.st.steps && N.st.sleep; if (h0) { await call('openSettings', { page: 'health' }); return; }
+      if (N.st && N.st.steps && N.st.sleep) { await N.pull(); sheet(); return; }
       const t = Date.now(); N.st = await call('askHealth');
       if (!(N.st.steps || N.st.sleep) && Date.now() - t < 1200) await call('openSettings', { page: 'health' });   // Android no longer shows the question
     } catch (e) { toast(e && e.message || 'Could not open Health Connect'); }
@@ -65,12 +67,25 @@ const NX = (() => {
     } catch (e) { toast('Could not open the settings'); }
   };
   N.setup = async () => { keep({ setup: 1 }); closeModal(); await N.askHealth(); await N.askAlarm(); render(); };
+  /* what Health Connect gave next to what MetriX shows, with a way back from typed numbers */
+  const days = () => { const o = kDate(todayKey()); return [0, 1, 2, 3, 4, 5, 6].map(i => dkey(new Date(o.getFullYear(), o.getMonth(), o.getDate() - i, 12).getTime())); };
+  const typed = () => { const l = N.last || {}, o = []; days().forEach(k => ['steps', 'sleep'].forEach(f => { const v = (l[f] || {})[k], h = (daily[k] || {})[f]; if (v != null && h != null && h !== (f === 'steps' ? Math.round(v) : rnd(v / 60))) o.push([k, f]); })); return o; };
+  const lastTxt = () => { const l = N.last; if (!l) return 'From Health Connect, last 7 days'; if (l.err) return 'Health Connect did not answer'; const a = Object.keys(l.steps).length, b = Object.keys(l.sleep).length; return a || b ? 'Found steps on ' + a + ' and sleep on ' + b + ' of 7 days' : 'Health Connect has no steps or sleep'; };
+  function sheet() {
+    const l = N.last || {}, t = typed(), say = (f, v) => v == null ? 'none' : f === 'steps' ? Math.round(v).toLocaleString() : sleepTxt(v / 60);
+    const line = k => { const m = f => t.some(x => x[0] === k && x[1] === f) ? `<br><small class="dim">Typed: ${f === 'steps' ? daily[k].steps.toLocaleString() : sleepTxt(daily[k].sleep)}</small>` : ''; return `<div class="nx-d"><span>${k === todayKey() ? 'Today' : fd(kDate(k))}</span>${['steps', 'sleep'].map(f => `<span><b>${say(f, (l[f] || {})[k])}</b>${m(f)}</span>`).join('')}</div>`; };
+    showModal(`<div class="m" style="color:var(--acct)">HEALTH CONNECT</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">What it gave</div>${l.err ? '<p>Health Connect did not answer. Close this and try again.</p>' : `<div class="nx-d m"><span>DAY</span><span>STEPS</span><span>SLEEP</span></div>${days().map(line).join('')}`}
+      ${t.length ? '<p style="margin-top:12px">Typed numbers are kept until you replace them.</p><button class="btn" data-act="nx-use">Use Health Connect numbers</button>' : ''}
+      <button class="btn ghost" style="margin-top:8px" data-act="nx-open">Open Health Connect</button>`);
+  }
+  N.open = () => call('openSettings', { page: 'health' }).catch(() => toast('Could not open Health Connect'));
+  N.use = async () => { typed().forEach(([k, f]) => { delete daily[k][f]; }); saveDaily(); await N.pull(); closeModal(); render(); toast('Using Health Connect numbers'); };
   const row = (l, s, act, ok) => `<button class="li" data-act="${act}"><span><b>${l}</b><br><small class="dim">${s}</small></span><span><span class="otg${ok ? ' fill' : ''}">${ok ? 'ON' : 'TURN ON'}</span>${CHEV}</span></button>`;
   N.rows = () => {
     if (!on) return '';
     const s = N.st || {}, part = !!s.steps !== !!s.sleep;
     return grp('PHONE APP', (s.health === false ? '<div class="li"><span><b>Steps and sleep</b><br><small class="dim">Health Connect is not on this phone</small></span></div>'
-      : row('Steps and sleep', part ? 'Only ' + (s.steps ? 'steps are' : 'sleep is') + ' allowed' : 'From Health Connect, last 7 days', 'nx-health', s.steps && s.sleep))
+      : row('Steps and sleep', part ? 'Only ' + (s.steps ? 'steps are' : 'sleep is') + ' allowed' : s.steps ? lastTxt() : 'From Health Connect, last 7 days', 'nx-health', s.steps && s.sleep))
       + row('Rest alarm', 'On the lock screen', 'nx-alarm', s.alarm));
   };
 

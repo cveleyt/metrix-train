@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.40.0';
+const VERSION = '3.40.1';
 const CHANGELOG = [
+  { v: '3.40.1', items: ['Android app: Me, Steps and sleep now shows what Health Connect gave for each of the last 7 days', 'Android app: one button replaces typed numbers with the ones from Health Connect'] },
   { v: '3.40.0', items: ['Ready for the new Android app: steps and sleep fill in by themselves from Health Connect, and a number you type always wins', 'In the Android app the rest timer counts down on the lock screen and rings when it is time for the next set', 'Nothing changes in the browser version'] },
   { v: '3.39.0', items: ['Workout screen: every exercise in one list. Tap any to open it, Log is always at the bottom', 'Change on an exercise: do it later, skip it, swap for the same muscle, notes and history', 'Every log, skip and swap has an Undo. Small bars show your last top sets', 'How hard is off by default. Turn it on in Me'] },
   { v: '3.38.0', items: ['Two new looks for the whole app: Carbon (near black, one accent color per widget) and Dusk (evening sky with see-through cards). Today\'s look stays as Classic', 'Pick the look in Me, Look and units, or on Today: Edit, then Board looks. It changes every page and follows you to your other devices', 'In Carbon and Dusk every main widget has a small chart: protein by meal, your last weigh-ins, steps and sleep for 7 days, weight moved this week', 'Your widgets keep their order and size in every look. Your own widget colors are kept for Classic'] },

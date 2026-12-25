@@ -53,6 +53,11 @@ const fake = () => {
   await p.evaluate(async () => { hc.steps['2026-11-26'] = 6200; refuse = true; NX.pull(); }); await p.clock.runFor(3000); await p.waitForTimeout(100); d = await day('2026-11-26'); ok('asks again when Health Connect refuses once', d.steps === 6200, d);
   await p.evaluate(() => { daily['2026-11-26'].steps = 9000; saveDaily(); return NX.pull(); }); d = await day('2026-11-26'); ok('a number typed over it stays', d.steps === 9000, d);
   await p.evaluate(() => { delete daily['2026-11-26'].steps; saveDaily(); return NX.pull(); }); d = await day('2026-11-26'); ok('clearing it goes back to automatic', d.steps === 6200, d);
+  await p.evaluate(() => { daily['2026-11-26'].steps = 7000; daily['2026-11-26'].sleep = 5; saveDaily(); go('me'); });
+  ok('Me says what was found', /Found steps on 3 and sleep on 1 of 7 days/.test(await p.textContent('[data-act=nx-health]')));
+  await p.click('[data-act=nx-health]'); await p.waitForTimeout(150); await p.screenshot({ path: '/tmp/native_sheet.png' });
+  await p.click('[data-act=nx-use]'); await p.waitForTimeout(150); d = await day('2026-11-26'); const e5 = await day('2026-11-25');
+  ok('typed numbers can be replaced', d.steps === 6200 && d.sleep === 7.25 && e5.steps === 9999, [d, e5]);
   await p.evaluate(() => { startTimer(120, 180, 'Leg Press', null, true); });
   let r = await last('rest'); const t0 = await p.evaluate(() => Date.now());
   ok('rest alarm is set for min and max', Math.abs(r.minAt - t0 - 120e3) < 50 && r.maxAt - r.minAt === 60e3 && r.next === 'Leg Press', r);
