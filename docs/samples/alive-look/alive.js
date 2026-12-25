@@ -1,11 +1,12 @@
-/* Sample only, not loaded by the live app. Three candidates for a fourth look: Forge, Waterline, First Light.
+/* Sample only, not loaded by the live app. Candidates for a fourth look: Forge, Waterline, First Light, and Horizon, the mix of the three built on Dusk.
    Runs after js-looks.js. It adds no screens: it reads the state the app already has (hour, sets logged, rest timer, new best,
    targets) and turns it into colors. Colors change only when one of those changes, so nothing repaints while the phone is idle. */
 'use strict';
 LOOKS.forge = ['Forge', 'Cold steel that heats up with every set'];
 LOOKS.water = ['Waterline', 'Every tile fills up as you get things done'];
 LOOKS.light = ['First Light', 'Runs on daylight, and each rest is a short night'];
-const AL = { on: () => ['forge', 'water', 'light'].includes(lookOf()), pb: 0, seen: {}, rk: '' };
+LOOKS.horizon = ['Horizon', 'Dusk that moves with your day and your sets'];
+const AL = { on: () => ['forge', 'water', 'light', 'horizon'].includes(lookOf()), pb: 0, seen: {}, rk: '' };
 
 /* ---------- color: stops mixed in OKLab, ink picked by contrast ---------- */
 const alLin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4, alGam = c => c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
@@ -77,26 +78,40 @@ const PAL = {
     row: (s, q, n, b) => q / Math.max(1, n - 1) < 0.5 ? alMix([[0, b.row0], [1, b.row1]], q / Math.max(1, n - 1) * 0.5) : alMix([[0, b.row0], [1, b.row1]], 0.75 + (q / Math.max(1, n - 1) - 0.5) * 0.5),
     rest(r) { const bg = r.over ? '#ffffff' : r.last ? '#ffc4b3' : r.e < 0.6 ? alMix([[0, '#0a1631'], [0.6, '#2c5596']], r.e) : alMix([[0.6, '#f08a6c'], [1, '#ffb39d']], r.e); return { bg, ink: alInk(bg, '#0d1b38') }; },
     pb: ['#1f3ae0', '#ffffff']
+  },
+  /* sky = time of day, ground = the workout: it rises and heats with every set. Warm means now or done, cool means waiting */
+  horizon: {
+    dark: '#2b0f07',
+    base(s) {
+      const st = c => alMix(c, s.h), sky = st([[0, '#0a1430'], [5, '#0f2147'], [8, '#1d5580'], [12, '#13639c'], [16, '#1b5590'], [18.5, '#17386b'], [21, '#0d1c40'], [24, '#0a1430']]), sky2 = st([[0, '#10264c'], [5, '#1c4270'], [8, '#2c7391'], [12, '#1b7a9e'], [16, '#2a6f9d'], [18.5, '#22568a'], [21, '#15315c'], [24, '#10264c']]);
+      const w = s.busy || s.done, p = s.p, rest = [[0, '#1b3a63'], [5, '#8a4634'], [8, '#b0573a'], [11, '#1f7f96'], [15, '#2c7ba4'], [17.5, '#b0502c'], [20, '#7c3626'], [22, '#1b3a63'], [24, '#1b3a63']];
+      const gr = w ? alMix([[0, '#8a3f2a'], [0.5, '#a5451f'], [1, '#b84a1a']], p) : st(rest), gr2 = alMix([[0, gr], [1, '#1a0d12']], w ? 0.45 : 0.3);
+      return { bg: sky, sky, sky2, gr, gr2, gl: s.done ? 0.68 : w ? 0.2 + p ** 1.4 * 0.8 : 0.3, dock: w ? alMix([[0, gr], [1, '#1a0d12']], 0.68) : alMix([[0, sky], [1, '#0a1026']], 0.45), g1: 'rgba(6,14,38,.44)', solid: alMix([[0, sky], [1, '#0a1026']], 0.45), fill: 'rgba(150,205,240,.26)', ink: '#ffffff', dim: '#e8eef8', line: 'transparent', acc: s.busy ? alMix([[0, '#ffd9c8'], [0.5, '#ffa67e'], [1, '#ff8450']], p) : '#ffffff', sel: '#ffffff', onsel: '#14183a', one: '#ffab84', one2: '#ffd0b8', oneInk: '#2b0f07', oneDim: '#4d2113', oneSel: '#2b0f07' };
+    },
+    row: (s, q, n) => alMix([[0, '#7d3524'], [1, '#b34719']], n < 2 ? 1 : q / (n - 1)),
+    rest(r) { return r.over ? { bg: '#fff4ee', ink: '#2b0f07' } : r.last ? { bg: '#ffb594', ink: '#2b0f07' } : { bg: '#0d1a3a', ink: '#ffffff', fill: alMix([[0, '#a6411a'], [0.5, '#8f3b20'], [1, '#5e2c20']], r.e) }; },
+    pb: ['#fff4ee', '#2b0f07']
   }
 };
 const alSet = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); };
 function alPaint() {
   const R = document.documentElement; if (!AL.on()) return;
   const L = lookOf(), P0 = PAL[L], s = alState(), b = P0.base(s), hot = Date.now() < AL.pb, accInk = alInk(b.acc, P0.dark);
-  AL.b = b; AL.s = s;
+  AL.b = b; AL.s = s; const fills = L === 'water' || L === 'horizon';
+  if (L === 'horizon') alSet(R, { '--sky': b.sky, '--sky2': b.sky2, '--gr': b.gr, '--gr2': b.gr2, '--gl': b.gl, '--dock': b.dock, '--one2': b.one2 });
   alSet(R, { '--bg': b.bg, '--g1': b.g1, '--g2': b.g1, '--hero': b.g1, '--solid': b.solid, '--ink': b.ink, '--ink2': b.ink, '--dim': b.dim, '--line': b.line, '--acc': b.acc, '--acc2': b.acc, '--accf': b.acc, '--accf2': b.acc, '--onacc': accInk, '--sel': b.sel, '--onsel': b.onsel, '--one': b.one, '--onei': b.oneInk, '--oned': b.oneDim, '--ones': b.oneSel, '--onesi': alInk(b.oneSel, P0.dark), '--fill': b.fill || b.g1, '--crest': b.crest || b.g1, '--tab': b.solid, '--acct': b.ink, '--dk': b.bg });
   R.style.colorScheme = alY(b.bg) > 0.3 ? 'light' : 'dark'; R.dataset.pb = hot ? 1 : 0; const tc = $('#tc'); if (tc) tc.content = b.bg;
-  const lift = (el, key, v) => { alSet(el, { '--lv': v, '--l0': AL.seen[key] == null ? v : AL.seen[key] }); if (AL.seen[key] !== v) el.classList.add('al-up'); AL.seen[key] = v; };
+  const lift = (el, key, v) => { alSet(el, { '--lv': v, '--fe': v >= 1 ? '0%' : '30%', '--l0': AL.seen[key] == null ? v : AL.seen[key] }); if (AL.seen[key] !== v) el.classList.add('al-up'); AL.seen[key] = v; };
   if (view.name === 'home') {
     const o = alOne(), t = o[0] && $('#wg .w-' + o[0]), sub = $('.wx-h .dim'); if (t && !wEd) t.classList.add('al-1'); if (sub) sub.textContent = o[1];
-    if (L === 'water') document.querySelectorAll('#wg .wx').forEach(e => lift(e, 'w' + e.dataset.w, alLevel(e.dataset.w)));
+    if (fills) document.querySelectorAll('#wg .wx').forEach(e => { const v = alLevel(e.dataset.w); lift(e, 'w' + e.dataset.w, v); if (L === 'horizon' && v >= 1 && !e.classList.contains('al-1')) alSet(e, { '--fill': P0.row(s, 1, 2) }); });
   }
   if (view.name === 'workout' && active) {
     const X = active.exercises, el = [...document.querySelectorAll('.wl-x,.wl-o')], done = X.filter(x => !wlOp(x) && !x.skipped);
     X.forEach((x, i) => {
       const e = el[i]; if (!e) return; const c = x.sets.filter(t => t.done).length;
       if (e.classList.contains('wl-o')) e.classList.add('al-1');
-      if (L === 'water') lift(e, 'x' + x.name, x.skipped ? 0 : c / x.sets.length);
+      if (fills) { lift(e, 'x' + x.name, x.skipped ? 0 : c / x.sets.length); if (L === 'horizon' && e.classList.contains('wl-x')) alSet(e, { '--fill': P0.row(s, done.includes(x) ? done.indexOf(x) : 0, X.length) }); }
       else if (done.includes(x) && e.classList.contains('wl-x')) { const bg = P0.row(s, done.indexOf(x), X.length, b), k = alInk(bg, P0.dark); alSet(e, { background: bg, color: k, '--ink': k, '--dim': k, '--a': k, '--acct': k }); }
     });
     const ls = $('.wl-o .wl-t .wl-s'); if (ls && !ls.querySelector('b')) ls.innerHTML = ls.innerHTML.replace(/Last time (.+)$/, '<b class="al-lt">Last time $1</b>');
@@ -108,8 +123,8 @@ function alRest() {
   if (!AL.on()) return; const d = $('.dock'); if (!d) return;
   const st = timer ? timer.state || 'run' : '', s = timer ? tel(timer) : 0, over = !!st && st !== 'idle' && s >= timer.min, e = timer ? Math.min(1, s / timer.min) : 0, last = !over && !!st && timer.min - s <= 10, k = !st ? 'none' : over ? 'over' : last ? 'last' : 'r' + Math.round(e * 40);
   if (AL.rk === k) return; AL.rk = k; d.dataset.r = k[0] === 'r' ? 'run' : k;
-  if (!st) { ['--rb', '--ri', '--rl'].forEach(v => d.style.removeProperty(v)); return; }
-  const c = PAL[lookOf()].rest({ e, last, over }); alSet(d, { '--rb': c.bg, '--ri': c.ink, '--rl': over ? 0 : Math.max(0, 1 - e) });
+  if (!st) { ['--rb', '--ri', '--rl', '--rf'].forEach(v => d.style.removeProperty(v)); return; }
+  const c = PAL[lookOf()].rest({ e, last, over }); alSet(d, { '--rb': c.bg, '--ri': c.ink, '--rl': over ? 0 : Math.max(0, 1 - e), '--rf': c.fill || 'transparent' });
   const t = d.querySelector('#rs>span'), i = active ? firstIncomplete(active) : -1, x = active && (wlOp(active.exercises[open] || {sets: []}) ? active.exercises[open] : active.exercises[i]), j = x ? x.sets.findIndex(q => !q.done) : -1;
   if (t && st !== 'pause') t.innerHTML = (over ? 'Rest is over, now' : last ? 'Get ready' : 'Rest, then') + (j >= 0 ? '<small>' + wlSet(exOf(x), x.sets[j]) + '</small>' : '');
 }
