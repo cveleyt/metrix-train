@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.40.2';
+const VERSION = '3.40.3';
 const CHANGELOG = [
+  { v: '3.40.3', items: ['Android app: Steps and sleep in Me lists today\'s steps from each health app', 'Android app 1.0.2: steps are never lower than what one health app counted'] },
   { v: '3.40.2', items: ['Android app: steps and sleep always follow Health Connect. A number you type stays only on a day Health Connect has none', 'Android app: when Health Connect is empty, Steps and sleep in Me says what to switch on in Samsung Health'] },
   { v: '3.40.1', items: ['Android app: Me, Steps and sleep now shows what Health Connect gave for each of the last 7 days', 'Android app: one button replaces typed numbers with the ones from Health Connect'] },
   { v: '3.40.0', items: ['Ready for the new Android app: steps and sleep fill in by themselves from Health Connect, and a number you type always wins', 'In the Android app the rest timer counts down on the lock screen and rings when it is time for the next set', 'Nothing changes in the browser version'] },
