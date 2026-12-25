@@ -24,7 +24,6 @@ class MainActivity : BridgeActivity() {
     override fun onResume() {
         super.onResume()
         visible = true
-        RestAlarm.clearAlert(this)
     }
 
     override fun onPause() {
@@ -33,7 +32,7 @@ class MainActivity : BridgeActivity() {
     }
 
     companion object {
-        /** True while the app is on screen. The page beeps by itself then, so the alarm stays quiet. */
+        /** True while the app is on screen. The page beeps and vibrates by itself then, so the alarm stays quiet. */
         @Volatile
         var visible = false
     }

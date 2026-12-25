@@ -32,6 +32,7 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 - Quick protein: `daily[day].pq` {b,l,d,s} 0 none to 3 high, grams from `pqG`; `roughP` skips meals that have real food. Use `hasPro` for protein averages and leave calories out on those days.
 - Starting or changing a workout always goes through `startPicked(dayKey)`; never start one with confirm().
 - Workout screen: one list (`wl*` functions in js-workout.js, class prefix `wl-`). `open` is the open exercise, `listAct` handles go to, undo, later, skip and swap. Sets that are logged always stay with the exercise they were done on, and `timer.ref` moves with its exercise. `exCard` is only for editing a finished workout.
+- Rest: ends at the exercise's minimum rest. Nothing has to be tapped: `restDone` writes the rest down and the next set counts as started (`setOn`), the clock then counts up. Vibration at 10, 5 and 0 seconds left: `alertUser` on screen, `Buzz.kt` with the phone locked. `restNext()` makes the lock screen text, sent by `NX.rest` on every save of the timer or the workout. `NX.buzz(times, strengths)` is for looks that want richer vibration.
 - Supersets: two exercises of one day or workout with the same `pair` text. `wlMate`, `wlAfter` (what is next, rest or not), `wlPair` / `wlUnpair` and `wlPairDo` (today, with undo) in js-workout.js serve every look; the `done` action uses `wlAfter`. Anything that removes, moves or replaces an exercise must keep pairs whole (`pairsOk`).
 - Views live in `views.<name>`: home (Today), train, fuel, trends (Progress), me, goals, prog, datasync, summary, exsheet, day.
 - Clicks: any `[data-act]` element goes to `act(a, el)` in `js-actions.js` (homeAct in js-today.js and dailyAct in js-daily.js get first look). Inputs use the change listener; text fields use the input listener.
@@ -55,7 +56,7 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 5. A fix is only confirmed after the owner tries it on his phone. Say so.
 
 ## Build the APK
-Only for a change inside `apk/`. Raise `versionCode` and `versionName` in `apk/android/app/build.gradle`, then run `apk/build.sh /mnt/project-files/apk` (needs dl.google.com allowed; it installs the Android SDK itself). The signing key is in the project files, folder `signing`, never in this public repo. The same key must sign every version, or the phone refuses the update.
+Only for a change inside `apk/`. Raise `versionCode` and `versionName` in `apk/android/app/build.gradle`, then run `apk/build.sh /mnt/project-files/apk` (needs dl.google.com allowed; it installs the Android SDK itself). The signing key is in the project files, folder `signing`, never in this public repo. The same key must sign every version, or the phone refuses the update. Run the native tests first: in `apk/android`, `./gradlew -I ../central.init.gradle :app:testDebugUnitTest`. Then copy the APK to `download/MetriX.apk` and raise `APK` in `js-native.js`: the app then tells him a new version is out, with a download button. Merge both together.
 
 ## Docs
 - `docs/DECISIONS.md`: every feature and its verdict (KEPT, CHANGED, DROPPED, PARKED, ON HOLD).

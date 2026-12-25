@@ -19,12 +19,14 @@ const NX = (() => {
   N.rest = () => {
     if (!on) return;
     const t = timer && timer.state === 'run' && timer.start ? timer : null, base = t ? t.start - (t.acc || 0) * 1000 : 0;
-    const o = t ? { minAt: Math.round(base + t.min * 1000), maxAt: Math.round(base + t.max * 1000), next: String(t.next || ''), sound: !!settings.sound, vibrate: !!settings.vibrate } : { minAt: 0 };
+    const o = t ? Object.assign({ minAt: Math.round(base + t.min * 1000), maxAt: 0, next: String(t.next || ''), sound: !!settings.sound, vibrate: !!settings.vibrate }, restNext()) : { minAt: 0 };
     const k = JSON.stringify(o); if (k === sent) return;
     sent = k; call('rest', o).catch(e => { sent = 'x'; logErr('rest alarm: ' + (e && e.message), 'js-native.js'); });
   };
   /* The phone alarm already rang when the app was closed or the screen was off. */
-  N.rang = level => on && !!(N.st && N.st.alarm) && (document.hidden || (timer && tel(timer) - (level === 1 ? timer.min : timer.max) > 3));
+  N.rang = left => on && !!(N.st && N.st.alarm) && (document.hidden || (timer && tel(timer) - timer.min + left > 3));
+  /* t: milliseconds starting with a pause, a: strength 0 to 255 for each. For looks that want more than on and off. Needs app 1.1.0, falls back to the page. */
+  N.buzz = (t, a) => { if (!settings.vibrate) return; if (on) call('vibrate', { t, a }).catch(() => buzz(t.slice(1))); else buzz(t.slice(1)); };
   N.awake = v => { if (on && N.awk !== v) { N.awk = v; call('awake', { on: v }).catch(() => {}); } };
 
   /* steps and sleep. Health Connect always wins. A typed number stays only on a day Health Connect has nothing for. as and al mark numbers that came from here. */
@@ -48,7 +50,7 @@ const NX = (() => {
       // Health Connect refuses for a moment while the app is still coming to the front, so ask a second time
       const ask = () => call('health', { days: 7 }), r = await ask().catch(() => new Promise(res => setTimeout(res, 2500)).then(ask)); let ch = false;
       const n = [r.steps, r.sleep].map(o => Object.keys(o || {}).length); N.last = { at: Date.now(), steps: r.steps || {}, sleep: r.sleep || {}, apps: r.apps || '', by: r.by || {} };
-      if (!told && !(n[0] && n[1])) { told = true; logErr('health found steps ' + n[0] + ' days, sleep ' + n[1] + ' days' + (r.apps ? ', ' + r.apps : '') + ', apk ' + N.st.version, 'js-native.js'); }   // counts only, so a missing number can be traced
+      if (!told && !(n[0] && n[1])) { told = true; logErr('health found steps ' + n[0] + ' days, sleep ' + n[1] + ' days' + (r.apps ? ', ' + r.apps : '') + ', apk ' + N.st.version + (N.st.sdk ? ', android ' + N.st.sdk + (N.st.live ? ', live' : '') : ''), 'js-native.js'); }   // counts only, so a missing number can be traced
       ch = fill(r);
       if (ch) { saveDaily(); if (view.name !== 'workout') window.mxReloadData(); }
     } catch (e) { N.last = { at: Date.now(), err: true }; logErr('health: ' + (e && e.message), 'js-native.js'); }
@@ -89,12 +91,22 @@ const NX = (() => {
       ${l.err ? '' : `<p style="margin-top:12px">${Object.keys(l.steps || {}).length ? '' : 'No steps were shared with Health Connect. In Samsung Health open Settings, Health Connect, App permissions, Samsung Health, and allow Steps and Sleep. '}These fill in by themselves. On a day with none, the number you type stays.</p>`}
       <button class="btn ghost" style="margin-top:8px" data-act="nx-open">Open Health Connect</button>`);
   }
+  /* a newer Android app: a row in Me and one message per version. Raise APK with every new download/MetriX.apk */
+  const APK = '1.1.0', APKURL = 'https://github.com/cveleyt/metrix-train/raw/main/download/MetriX.apk';
+  N.newApk = () => on && N.st && N.st.version && vnum(APK) > vnum(N.st.version) ? APK : '';
+  N.getApk = () => { closeModal(); location.href = APKURL; };   // another site, so Android opens it in the browser, which can download
+  N.tellApk = () => {
+    const v = N.newApk(); if (!v || mem().apk === v || !USER || !isAuthed() || active || $('#mdl')) return;
+    keep({ apk: v });
+    showModal(`<div class="m" style="color:var(--acct)">PHONE APP</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">New Android app</div><p>Version ${v} is ready. You have ${esc(N.st.version)}. Download it, open the file and tap Install. Your data stays.</p><button class="btn" data-act="nx-apk">Download</button><button class="btn ghost" style="margin-top:8px" data-act="mdl-close">Later</button><p style="margin:10px 0 0"><small>It also stays in Me, under Phone app.</small></p>`);
+  };
   N.open = () => call('openSettings', { page: 'health' }).catch(() => toast('Could not open Health Connect'));
   const row = (l, s, act, ok) => `<button class="li" data-act="${act}"><span><b>${l}</b><br><small class="dim">${s}</small></span><span><span class="otg${ok ? ' fill' : ''}">${ok ? 'ON' : 'TURN ON'}</span>${CHEV}</span></button>`;
   N.rows = () => {
     if (!on) return '';
     const s = N.st || {}, part = !!s.steps !== !!s.sleep;
-    return grp('PHONE APP', (s.health === false ? '<div class="li"><span><b>Steps and sleep</b><br><small class="dim">Health Connect is not on this phone</small></span></div>'
+    const nv = N.newApk();
+    return grp('PHONE APP', (nv ? `<button class="li" data-act="nx-apk"><span><b>New Android app ${nv}</b><br><small class="dim">You have ${esc(s.version)}</small></span><span><span class="otg">DOWNLOAD</span>${CHEV}</span></button>` : '') + (s.health === false ? '<div class="li"><span><b>Steps and sleep</b><br><small class="dim">Health Connect is not on this phone</small></span></div>'
       : row('Steps and sleep', part ? 'Only ' + (s.steps ? 'steps are' : 'sleep is') + ' allowed' : s.steps ? lastTxt() : 'From Health Connect, last 7 days', 'nx-health', s.steps && s.sleep))
       + row('Rest alarm', 'On the lock screen', 'nx-alarm', s.alarm));
   };
@@ -119,6 +131,7 @@ const NX = (() => {
     await N.refresh();
     if (view.name === 'me') render();
     if (USER && isAuthed() && !mem().setup && !active && !$('#mdl')) showModal(`<div class="m" style="color:var(--acct)">PHONE APP</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">Two permissions</div><p>Steps and sleep fill in by themselves from Health Connect. MetriX only reads them. You only type a number on a day Health Connect has none.</p><p>The rest timer shows on your lock screen and rings when it is time for the next set.</p><div class="mrow"><button class="btn ghost" data-act="nx-later">Not now</button><button class="btn" data-act="nx-setup">Allow</button></div>`);
+    N.tellApk();
   };
   N.later = () => { keep({ setup: 1 }); closeModal(); };
   return N;

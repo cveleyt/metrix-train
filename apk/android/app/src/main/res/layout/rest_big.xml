@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The rest countdown on the lock screen, big enough to read from the bench. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <Chronometer android:id="@+id/rest_time" style="@style/RestTime" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="64sp" />
+    <TextView android:id="@+id/rest_title" style="@style/RestTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:textSize="20sp" />
+    <TextView android:id="@+id/rest_text" style="@style/RestText" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:textSize="16sp" />
+    <TextView android:id="@+id/rest_after" style="@style/RestText" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:textSize="16sp" />
+</LinearLayout>

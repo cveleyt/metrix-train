@@ -60,7 +60,7 @@ class MetrixPlugin : Plugin() {
         val got = Health.granted(context)
         val pkg = context.packageManager.getPackageInfo(context.packageName, 0)
         call.resolve(JSObject().put("version", pkg.versionName).put("health", Health.ok(context))
-            .put("steps", Health.STEPS in got).put("sleep", Health.SLEEP in got).put("alarm", RestAlarm.allowed(context)))
+            .put("steps", Health.STEPS in got).put("sleep", Health.SLEEP in got).put("alarm", RestAlarm.allowed(context)).put("live", RestAlarm.live(context)).put("sdk", Build.VERSION.SDK_INT))
     }
 
     @PluginMethod
@@ -91,9 +91,21 @@ class MetrixPlugin : Plugin() {
     @PluginMethod
     fun rest(call: PluginCall) {
         val d = call.data
-        val minAt = d.optLong("minAt")
-        if (minAt > 0) RestAlarm.schedule(context, minAt, d.optLong("maxAt"), d.optString("next"), d.optBoolean("sound", true), d.optBoolean("vibrate", true))
+        val endAt = d.optLong("minAt")
+        val next = d.optString("next").replaceFirstChar { it.uppercase() }
+        if (endAt > 0) RestAlarm.schedule(context, Rest(endAt, d.optString("title").ifEmpty { next }, d.optString("text"), d.optString("after"), d.optBoolean("sound", true), d.optBoolean("vibrate", true)))
         else RestAlarm.cancel(context)
+        call.resolve()
+    }
+
+    /** Vibration with a strength per step (0 to 255), which a page cannot do. t: milliseconds, starting with a pause. */
+    @PluginMethod
+    fun vibrate(call: PluginCall) {
+        val t = call.data.optJSONArray("t")
+        val a = call.data.optJSONArray("a")
+        if (t == null || t.length() == 0) { call.reject("No pattern"); return }
+        val times = LongArray(t.length()) { t.optLong(it).coerceIn(0, 5000) }
+        Buzz.play(context, times, if (a != null && a.length() == t.length()) IntArray(a.length()) { a.optInt(it).coerceIn(0, 255) } else null)
         call.resolve()
     }
 
