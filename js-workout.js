@@ -204,7 +204,7 @@ views.workout = p => {
   <div class="pad">${cards.join('')}
   ${edit ? '' : '<button class="btn ghost" data-act="add-open" style="margin-top:6px">+ Add exercise</button>'}
   <button class="btn" data-act="${edit ? 'save-edit' : 'finish'}" style="margin-top:6px">${edit ? 'Save changes' : 'Finish workout'}</button>
-  ${edit ? '' : '<button class="btn danger" data-act="cancel-workout" style="margin-top:10px">Cancel workout</button>'}</div>${edit ? '' : dockHTML(c) + popupHTML()}`;
+  ${edit ? '' : '<button class="btn ghost" data-act="sw-open" style="margin-top:10px">Do another workout instead</button><button class="btn danger" data-act="cancel-workout" style="margin-top:10px">Cancel workout</button>'}</div>${edit ? '' : dockHTML(c) + popupHTML()}`;
 };
 
 views.summary = p => {

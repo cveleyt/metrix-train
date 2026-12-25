@@ -10,7 +10,7 @@ const SC_DEF = { workout: true, steps: true, sleep: true, protein: true, kcal: f
 const scoreCfg = () => Object.assign({}, SC_DEF, settings.score || {});
 function dayInfo(k) {
   const g = settings.goals, d = daily[k] || {}, f = foodTot(k), ss = sessions.filter(s => dkey(s.finishedAt) === k), sc = scoreCfg();
-  const logged = ss.length || d.steps != null || d.sleep != null || d.weight != null || dayFood(k).length;
+  const logged = ss.length || d.steps != null || d.sleep != null || d.weight != null || hasPro(k);
   const t = [];
   if (sc.workout && (ss.length || (k === todayKey() && active))) t.push(['Workout', ss.length > 0]);
   if (sc.steps) t.push(['Steps', d.steps != null && metV(d.steps, g.steps)]);
@@ -44,7 +44,7 @@ function weekOverview() {
   const blocks = DAYS.map(x => { const d = wk.some(s => s.dayKey === x.key); return `<div style="flex:1;min-width:0;border-radius:12px;padding:10px 3px;text-align:center;${d ? 'background:var(--accf);color:var(--onacc);border:1.5px solid var(--acc)' : 'border:1.5px dashed var(--line2);color:var(--dim)'}"><b style="font-size:max(12px,0.75rem);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</b><span class="mono" style="font-size:max(12px,0.5625rem);font-weight:600">${d ? 'DONE' : 'TO DO'}</span></div>`; }).join('');
   let out = `<div class="dl"><b></b><span class="m">THIS WEEK IN DETAIL</span><b></b></div><div class="card" style="margin-top:12px"><div class="m" style="margin-bottom:8px">PROGRAM DAYS</div><div style="display:flex;gap:6px">${blocks}</div></div>`;
   if (g.protein > 0) {
-    const v = ds.map(k => dayFood(k).length ? foodTot(k).p : null), have = v.filter(x => x != null).length, hit = v.filter(x => x != null && metV(x, g.protein)).length;
+    const v = ds.map(k => hasPro(k) ? foodTot(k).p : null), have = v.filter(x => x != null).length, hit = v.filter(x => x != null && metV(x, g.protein)).length;
     out += have ? weekCard('Protein met on ' + hit + ' of ' + have + ' logged days.', 'Last 7 days, goal ' + g.protein + ' g. Filled = met, outline = short. Dot = nothing logged', v, g.protein, 'var(--prot)', ds, 'Protein, last 7 days') : '';
   }
   if (g.sleep > 0) {
@@ -147,9 +147,9 @@ function trendsView() {
   const lv2 = days.map(k => (daily[k] || {}).sleep), la = avgOf(days, k => (daily[k] || {}).sleep), lpa = avgOf(prev, k => (daily[k] || {}).sleep);
   const lh = lv2.filter(v => metV(v, g.sleep)).length, ln2 = lv2.filter(v => v != null).length;
   const sleepCard = card('RS', 'var(--rest)', 'REST, SLEEP', la == null ? '-' : sleepTxt(la), 'avg per night', tagOf(la, lpa, v => sleepTxt(v)), miniBars(lv2, 'var(--rest)', 330, 60, g.sleep, 'Nightly sleep'), `Dashed line is your ${g.sleep} h goal. Hit on ${lh} of ${ln2} logged nights.`);
-  const fl = k => (dayFood(k).length ? foodTot(k) : null), pv2 = days.map(k => fl(k) ? fl(k).p : null), pa = avgOf(days, k => fl(k) ? fl(k).p : null), ppa = avgOf(prev, k => fl(k) ? fl(k).p : null);
+  const fl = k => (dayFood(k).length && !roughP(k) ? foodTot(k) : null), fp = k => (hasPro(k) ? foodTot(k).p : null), pv2 = days.map(fp), pa = avgOf(days, fp), ppa = avgOf(prev, fp);
   const fa = avgOf(days, k => fl(k) ? fl(k).f : null), fia = avgOf(days, k => fl(k) ? fl(k).fi : null), ka = avgOf(days, k => fl(k) ? fl(k).kcal : null);
-  const fuelCard = card('FU', 'var(--prot)', 'FUEL, PROTEIN', pa == null ? '-' : Math.round(pa), 'g avg per day', tagOf(pa, ppa, v => Math.round(v) + ' g'), miniBars(pv2, 'var(--prot)', 330, 60, g.protein, 'Daily protein'), pa == null ? 'No food logged in this period.' : `Averages: ${Math.round(ka).toLocaleString()} kcal, fat ${Math.round(fa)} g, fiber ${Math.round(fia)} g.`);
+  const fuelCard = card('FU', 'var(--prot)', 'FUEL, PROTEIN', pa == null ? '-' : Math.round(pa), 'g avg per day', tagOf(pa, ppa, v => Math.round(v) + ' g'), miniBars(pv2, 'var(--prot)', 330, 60, g.protein, 'Daily protein'), pa == null ? 'No food logged in this period.' : ka == null ? 'From your quick protein answers.' : `Averages: ${Math.round(ka).toLocaleString()} kcal, fat ${Math.round(fa)} g, fiber ${Math.round(fia)} g.`);
   const wv = days.map(k => (daily[k] || {}).weight), wh = wv.filter(v => v != null), wa = avgOf(days, k => (daily[k] || {}).weight), wpa = avgOf(prev, k => (daily[k] || {}).weight);
   const bodyCard = card('BW', 'var(--body)', 'BODY WEIGHT', wa == null ? '-' : r1(dw(wa)), UW() + ' avg', tagOf(wa, wpa, v => r1(dw(v)) + ' ' + UW()), spark(wv, 'var(--body)', 330, 90, 'Body weight'), wh.length ? `Lowest ${wt(Math.min(...wh))}, highest ${wt(Math.max(...wh))}, ${wh.length} weigh-ins.${g.weight > 0 ? ' Target ' + wt(g.weight) + ', latest ' + wt(wh[wh.length - 1]) + '.' : ''}` : 'No weigh-ins in this period.');
   return `<div class="seg">${[[4, '4 weeks'], [8, '8 weeks'], [0, 'All time']].map(([r, l]) => `<button class="mini${R === r ? ' on' : ''}" data-act="range" data-r="${r}">${l}</button>`).join('')}</div>${volCard}${exCard}${bodyStrip()}${stepCard}${sleepCard}${fuelCard}`;

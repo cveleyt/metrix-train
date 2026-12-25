@@ -17,46 +17,9 @@ function weekStrip() {
     return `<button data-act="open-day" data-k="${k}" style="text-align:center" aria-label="${kLong(k)}${i.logged ? ', ' + i.hit + ' of ' + i.of : ''}"><div class="m" style="${today ? 'color:var(--ink)' : ''}">${kDate(k).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 1)}</div>${tickRing(42, i.logged && i.of ? i.hit / i.of : 0, today ? 'var(--acc)' : 'var(--move)', '', 24, 2.5, 7)}<div class="m" style="margin-top:2px;${today ? 'color:var(--ink)' : ''}">${fut ? '' : i.logged ? i.hit + '/' + i.of : '-'}</div></button>`;
   }).join('')}</div>`;
 }
-function fuelSummary() {
-  const t = foodTot(todayKey()), g = settings.goals, list = dayFood(todayKey());
-  return `<button class="card" data-go="fuel" style="display:block;width:100%;margin-top:12px" aria-label="Open Fuel"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="m">FUEL TODAY</div><div class="n kc" style="font-size:2.5rem;margin-top:6px">${Math.round(t.kcal).toLocaleString()} <span style="font-size:0.9375rem;color:var(--dim)">kcal</span></div></div><span class="t" style="color:var(--acct)">${list.length ? list.length + (list.length === 1 ? ' ENTRY' : ' ENTRIES') : 'LOG FOOD'}</span></div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px">${MAC.map(([k, l, gk, col]) => `<div><div class="m" style="font-size:max(12px,0.5625rem)">${l.toUpperCase()}</div><div class="n" style="font-size:1.375rem;margin:3px 0 5px">${Math.round(t[k])}<span style="font-size:max(12px,0.6875rem);color:var(--dim)"> g</span></div><div class="bar" style="margin-top:0"><i style="width:${g[gk] > 0 ? Math.min(100, t[k] / g[gk] * 100).toFixed(0) : 0}%;background:${col}"></i></div></div>`).join('')}</div></button>`;
-}
-function logCard() {
-  const t = daily[todayKey()] || {};
-  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">LOG TODAY</span><small>From Samsung Health</small></div>
-  <div class="ins" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Steps<input data-act="daily-in" data-f="steps" type="number" inputmode="numeric" min="0" value="${t.steps == null ? '' : t.steps}" placeholder="0"></label>
-  <label>Weight (${UW()})<input data-act="daily-in" data-f="weight" type="number" inputmode="decimal" step="any" min="0" max="400" value="${t.weight == null ? '' : r1(dw(t.weight))}" placeholder="0"></label></div>
-  <p style="margin:10px 0 0;text-align:center"><small>Type today's numbers. Weigh yourself the same way each morning for a clean trend.</small></p></div>`;
-}
 function resumeCard() {
   return active ? `<div class="card hl"><span class="tag">IN PROGRESS</span><h3>${esc(active.name)}</h3><p>Week ${active.week}, ${doneCount(active)}/${totalCount(active)} sets done</p>
   <div class="row"><button class="btn" data-act="resume">Resume</button><button class="btn ghost" data-act="discard">Discard</button></div></div>` : '';
-}
-function nextHero(withChange) {
-  const n = nextWorkout(), d = dayOf(n.dayKey) || DAYS[0], setTotal = d.exercises.reduce((a, e) => a + e.sets, 0), more = d.exercises.length - 3;
-  const meso = n.week === P.weeks ? '<p><b>Final week.</b> After it, review bodyweight, waist, photos and performance (see Program guide).</p>' : n.week > P.weeks ? '<p><b>Past week ' + P.weeks + '.</b> Decide whether to keep this setup or adjust it.</p>' : '';
-  const dayIdx = Math.max(0, DAYS.findIndex(x => x.key === n.dayKey)) + 1;
-  return `<div class="hero"><div class="mt"><span class="m">NEXT UP, DAY ${dayIdx} OF ${DAYS.length}</span><span class="m">WEEK ${n.week}</span></div><div class="name">${esc(d.name)}</div>
-  <p style="font-weight:500;margin-bottom:12px">${d.exercises.length} exercises, ${setTotal} sets. ${d.exercises.slice(0, 3).map(e => esc(e.name)).join(', ')}${more > 0 ? ' and ' + more + ' more' : ''}</p>${meso}
-  <div class="row"><button class="btn" data-act="start">Start workout</button>${withChange ? '<button class="btn ghost sm" data-act="picker">Change</button>' : ''}</div></div>`;
-}
-function nextCompact() {
-  const n = nextWorkout(), d = dayOf(n.dayKey) || DAYS[0], dayIdx = Math.max(0, DAYS.findIndex(x => x.key === n.dayKey)) + 1, wk = Math.min(n.week, P.weeks);
-  const strip = [...Array(P.weeks)].map((_, k) => `<i style="height:6px;border-radius:2px;background:${k < wk - 1 ? '#fff' : k === wk - 1 ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)'}"></i>`).join('');
-  const top = active ? `<div><div class="m">IN PROGRESS, ${doneCount(active)}/${totalCount(active)} SETS</div><div class="n" style="font-size:2.75rem;margin-top:4px;text-transform:uppercase">${esc(active.name)}</div></div><button class="cbtn" data-act="resume">Resume</button>`
-    : `<div><div class="m">NEXT UP, DAY ${dayIdx} OF ${DAYS.length}</div><div class="n" style="font-size:2.75rem;margin-top:4px;text-transform:uppercase">${esc(d.name)}</div></div><button class="cbtn" data-act="start">Start</button>`;
-  return `<div class="hero" style="padding:14px 16px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px">${top}</div>
-  <div class="row" style="justify-content:space-between;margin-top:12px"><span class="m">${P.weeks} WEEK PROGRAM</span><span class="m">WEEK ${wk} OF ${P.weeks}</span></div><div style="display:grid;grid-template-columns:repeat(${P.weeks},1fr);gap:4px;margin-top:8px">${strip}</div></div>`;
-}
-function scoreCompact() {
-  const k = todayKey(), i = dayInfo(k), g = settings.goals, d = daily[k] || {}, f = foodTot(k);
-  const row = (lab, tag, col) => `<div class="row" style="justify-content:space-between;margin-top:7px;flex-wrap:nowrap"><span style="font-size:max(12px,0.8125rem)">${lab}</span><span class="t" style="color:${col}">${tag}</span></div>`;
-  const rows = row('Rest ' + (d.sleep == null ? '' : sleepTxt(d.sleep)), d.sleep == null ? 'NOT LOGGED' : metV(d.sleep, g.sleep) ? 'MET' : 'SHORT', 'var(--rest)')
-    + row('Move ' + (d.steps == null ? '' : d.steps.toLocaleString()), d.steps == null ? 'NOT LOGGED' : metV(d.steps, g.steps) ? 'MET' : Math.round(d.steps / g.steps * 100) + '%', 'var(--move)')
-    + row('Protein ' + (f.p ? Math.round(f.p) + ' g' : ''), !f.p ? 'NOT LOGGED' : metV(f.p, g.protein) ? 'MET' : g.protein > 0 ? Math.round(f.p / g.protein * 100) + '%' : 'LOGGED', 'var(--prot)')
-    + row('Train ' + (i.ss.length ? '' : active ? '' : (nextWorkout().dayKey ? (dayOf(nextWorkout().dayKey) || DAYS[0]).name : '')), i.ss.length ? 'DONE' : active ? 'IN PROGRESS' : 'NEXT', 'var(--acct)');
-  return `<div class="cut" style="padding:14px 16px"><div class="row" style="gap:14px;flex-wrap:nowrap">${tickRing(120, i.of ? i.hit / i.of : 0, 'var(--acc)', `<div class="n" style="font-size:2.625rem">${i.hit}<span style="font-size:1.25rem;color:var(--dim)">/${i.of}</span></div>`, 48, 3, 10)}<div style="flex:1;min-width:0"><div class="m">DAY SCORE</div>${rows}</div></div></div>`;
 }
 function refreshRings() { const a = $('#tg'); if (a) a.innerHTML = todayGauges(); }
 function backupBanner() {
@@ -106,12 +69,6 @@ function todayGauges() {
   }).join('');
   return `<p class="sent" id="tsent">${esc(todaySentence(gs))}</p><div class="gg">${cells}</div>`;
 }
-function greetBlock() {
-  const h = new Date().getHours(), gr = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening', nm = USER && USER.name ? USER.name.split(' ')[0] : '';
-  let sub = '';
-  try { const n = nextWorkout(), d = dayOf(n.dayKey); sub = doneToday() ? 'Workout done. Nice work.' : 'Week ' + n.week + '. ' + (d ? d.name : 'Rest') + ' is next.'; } catch (e) {}
-  return `<h2 style="margin:0;font-size:2rem;line-height:1.1">${esc(gr + (nm ? ', ' + nm : ''))}</h2><div class="dim" style="font-size:0.875rem;margin-top:4px">${esc(sub)}</div>`;
-}
 function usualFor(slot) {
   const since = kAdd(todayKey(), -60), cnt = {};
   Object.keys(food).filter(k => k >= since && k < todayKey()).forEach(k => dayFood(k).forEach(e => {
@@ -120,14 +77,6 @@ function usualFor(slot) {
   }));
   const best = Object.values(cnt).filter(c => c.n >= 2).sort((a, b) => b.n - a.n || b.e.t - a.e.t)[0];
   return best ? best.e : null;
-}
-function nextUpCard() {
-  const k = todayKey(); if (settings.nu === k) return '';
-  const h = new Date().getHours(), slot = h < 10 ? null : h < 12 ? 'b' : h < 16 ? 'l' : h < 21 ? 'd' : null;
-  if (!slot || dayFood(k).some(e => mealOf(e) === slot)) return '';
-  const e = usualFor(slot); if (!e) return '';
-  const nm = ((MEALS.find(m => m[0] === slot) || [0, 'meal'])[1]).toUpperCase();
-  return `<div class="card usual" style="margin-top:14px;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px"><div style="flex:1;min-width:0"><div class="m" style="margin:0">YOUR USUAL ${esc(nm)}</div><div style="font-weight:700;font-size:0.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</div><div class="dim" style="font-size:max(12px,0.7812rem)">${Math.round(e.p || 0)} g protein, ${Math.round(e.kcal || 0)} kcal</div></div><button class="btn" style="width:auto;min-height:44px;padding:0 16px;margin:0;flex:none" data-act="nu-usual" data-id="${esc(e.id)}" data-m="${slot}">Add</button><button class="mini" style="min-width:40px;min-height:44px;flex:none;background:none;border:0;font-size:1.25rem" data-act="nu-no" aria-label="Hide for today">&times;</button></div>`;
 }
 function weekStrip() {
   const tk = todayKey(), idx = (kDate(tk).getDay() + 6) % 7, keys = [...Array(7).keys()].map(i => kAdd(tk, i - idx)), tot = DAYS.length || 5;
@@ -161,28 +110,6 @@ function bodyStrip() {
   return `${head}<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="m" style="margin:0">BODY, 7-DAY AVERAGE</span><span class="otg">${rtag}</span></div>
   <div class="row" style="align-items:flex-end;margin-top:8px;flex-wrap:nowrap"><span class="n" style="font-size:2.25rem;line-height:1">${r1(dw(now != null ? now : pts[pts.length - 1][1]))} <small class="dim" style="font-size:0.9375rem;font-weight:500">${UW()}</small></span>${goal ? `<span class="dim" style="font-size:0.8125rem;text-align:right">Goal ${esc(String(r1(dw(goal))))} ${UW()}${eta ? '<br>' + eta : ''}</span>` : ''}</div>${chart}</div>`;
 }
-function dailyChips() {
-  const d = dayD(todayKey()), l = suppList(), tk = d.supp || {}, c = d.ci ? CI.filter(([f]) => d.ci[f]).length : 0;
-  return `<div class="dl"><b></b><span class="m">DAILY</span><b></b></div><div class="dchips">${l.map(s => `<button class="dchip${tk[s.id] ? ' on' : ''}" data-act="supp-tick" data-id="${s.id}" role="checkbox" aria-checked="${!!tk[s.id]}"><span class="${tk[s.id] ? 'ck2' : 'oc2'}" aria-hidden="true">${tk[s.id] ? CK_S : ''}</span>${esc(s.name)}${s.auto ? ' <span class="m" style="margin:0">AUTO</span>' : ''}</button>`).join('')}<button class="dchip" data-act="qa-ci">${c ? 'Check-in ' + c + ' of 4' : 'Check-in, 4 taps'}</button><button class="dchip" data-act="daily-toggle" aria-expanded="${dailyOpen}">${dailyOpen ? 'Less' : 'More'}</button></div>${dailyOpen ? dailyCard() : ''}`;
-}
-function nextStep() {
-  const k = todayKey(), f = dayFood(k), d = daily[k] || {}, n = nextWorkout(), dn = (dayOf(n.dayKey) || DAYS[0]).name;
-  if (!f.length) return ['Log your first meal', 'qa-food'];
-  if (d.steps == null) return ['Log your steps', 'qa-log'];
-  if (!sessions.some(s => dkey(s.finishedAt) === k) && !active) return ['Train: ' + dn, 'start'];
-  return ['See how your week is going', 'go-trends'];
-}
-function ghostRow(e) {
-  const pv = prevFor(e), sg = suggest(e, pv), rng = e.lo === e.hi ? e.lo : e.lo + '-' + e.hi;
-  let last = 'FIRST TIME', right = '<span class="gtry"></span>';
-  if (pv) {
-    const top = pv.sets.reduce((b, t) => (t.w > b.w || (t.w === b.w && t.r > b.r)) ? t : b, pv.sets[0]);
-    last = 'LAST TIME ' + (e.noWeight ? top.r + ' REPS' : r1(dw(top.w)) + ' x ' + top.r + ' ' + UW().toUpperCase());
-    const tw = sg.apply || top.w;
-    if (!e.noWeight) right = `<span class="gtry">TRY<br><b>${r1(dw(tw))}</b></span>`;
-  }
-  return `<div class="ex1 gx"><span><button class="exlink" data-act="ex-open" data-n="${esc(e.name)}"><b>${esc(e.name)}</b></button> <span class="dim" style="font-size:max(12px,0.75rem)">${e.sets} x ${rng}</span><span class="glast">${esc(last)}</span></span>${right}</div>`;
-}
 const SVG_CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function doneToday() { const k = todayKey(); return sortedDesc().find(s => dkey(s.finishedAt) === k) || null; }
 function doneCard(s) {
@@ -192,19 +119,6 @@ function doneCard(s) {
   <div class="n" style="font-size:2.125rem;margin:8px 0 4px">${esc(s.name)}</div><div style="font-weight:600">${doneCount(s)} sets &middot; ${Math.round(dw(volume(s))).toLocaleString()} ${UW()} volume</div>
   ${nb.length ? `<div style="margin-top:8px"><span class="tag">NEW BEST</span> <small class="dim">${esc(nb.slice(0, 3).join(', '))}</small></div>` : ''}
   <div class="row" style="gap:8px;margin-top:14px;flex-wrap:nowrap"><button class="btn" style="flex:1" data-act="view-sum" data-id="${esc(s.id)}">View summary</button><button class="btn ghost" style="flex:1" data-act="edit-session" data-id="${esc(s.id)}">Edit</button></div></div>`;
-}
-function nextRow() {
-  const n = nextWorkout(), d = dayOf(n.dayKey) || DAYS[0], sets = d.exercises.reduce((a, e) => a + e.sets, 0);
-  return `<div class="card nxr"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><span class="m">NEXT WORKOUT</span><div style="font-size:1.125rem;font-weight:700;margin-top:3px">${esc(d.name)} <small class="dim" style="font-weight:500">&middot; ${d.exercises.length} exercises, ${sets} sets</small></div></div></div>
-  <button class="lnk" data-act="start">Start ${esc(d.name)} anyway &rsaquo;</button></div>`;
-}
-function tapeBlocks(sel, live) {
-  const n = nextWorkout(), wk = sessions.filter(s => s.week === n.week);
-  return DAYS.map(x => {
-    const dn = wk.some(s => s.dayKey === x.key), nx = x.key === n.dayKey, st = dn ? 'DONE' : nx ? 'NEXT' : 'TO DO', cls = 'tb ' + (x.key === sel ? 'sel ' : '') + (dn ? 'tdone' : '');
-    const inner = `<b>${esc(x.name)}</b><span>${st}${dn ? ' ' + SVG_CK : ''}</span>`;
-    return live ? `<button class="${cls}" data-act="tape-sel" data-k="${esc(x.key)}" aria-pressed="${x.key === sel}" aria-label="${esc(x.name)}, ${st}">${inner}</button>` : `<div class="${cls}" aria-label="${esc(x.name)}, ${st}">${inner}</div>`;
-  }).join('');
 }
 function tdays() { const s = settings.tdays; if (Array.isArray(s) && s.length) return s; const n = DAYS.length; return n <= 3 ? [1, 3, 5] : n === 4 ? [1, 2, 4, 5] : n === 5 ? [1, 2, 3, 4, 5] : n === 6 ? [1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6]; }
 const WDN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -216,48 +130,10 @@ function restInfo() {
   let nd = 1; while (nd < 8 && !td.includes((wd + nd) % 7)) nd++;
   return { when: nd === 1 ? 'tomorrow' : 'on ' + WDN[(wd + nd) % 7], weekDone: doneWk >= DAYS.length };
 }
-function tapeBlock() {
-  const n = nextWorkout(), wk = sessions.filter(s => s.week === n.week), sel = DAYS.some(x => x.key === tapeSel) ? tapeSel : n.dayKey;
-  const blocks = tapeBlocks(sel, true), dtd = doneToday();
-  let card; const ri = restInfo(), nd = dayOf(n.dayKey);
-  if (ri && sel === n.dayKey && !tapeSel) return `<div class="sess hero1"><div class="row" style="justify-content:space-between"><span class="m">${ri.weekDone ? 'WEEK DONE' : 'REST DAY'}</span><span class="m">${DAYS.length} DAYS A WEEK</span></div><div class="n" style="font-size:2rem;margin:6px 0 4px">Rest day</div><div class="dim" style="margin-bottom:12px">${ri.weekDone ? 'All ' + DAYS.length + ' workouts done this week. ' : ''}Next: ${esc(nd ? nd.name : 'workout')} ${ri.when}. Recovery is where you grow.</div><button class="btn ghost" data-act="start" data-k="${n.dayKey}">Train ${esc(nd ? nd.name : '')} anyway</button></div>`;
-  if (!active && dtd && sel === n.dayKey) card = doneCard(dtd) + nextRow();
-  else if (active) {
-    card = `<div class="sess"><div class="row" style="justify-content:space-between"><span class="m">IN PROGRESS</span><span class="t" style="color:var(--acct)">${doneCount(active)} OF ${totalCount(active)} SETS</span></div>
-    <div class="n" style="font-size:1.875rem;margin:8px 0 14px">${esc(active.name)}</div><button class="btn" data-act="resume">Resume ${esc(active.name)}</button></div>`;
-  } else {
-    const d = dayOf(sel) || DAYS[0], sets = d.exercises.reduce((a, e) => a + e.sets, 0), done = wk.some(s => s.dayKey === sel), first = d.exercises[0];
-    card = `<div class="sess hero1"><div class="row" style="justify-content:space-between"><span class="m">NEXT UP, DAY ${DAYS.findIndex(x => x.key === d.key) + 1} OF ${DAYS.length}</span><span class="m">${sets} SETS</span></div>
-    <div class="n" style="font-size:2rem;margin:6px 0 8px">${esc(d.name)}</div>
-    ${(sessOpen ? d.exercises : d.exercises.slice(0, 1)).map(ghostRow).join('')}
-    <button class="btn" style="margin-top:12px" data-act="${sel === n.dayKey ? 'start' : 'start-day'}" data-k="${esc(sel)}">${done ? 'Do ' + esc(d.name) + ' again' : 'Start ' + esc(d.name) + ' &#8594;'}</button>
-    ${d.exercises.length > 1 ? `<button class="sesst" data-act="sess-toggle" aria-expanded="${sessOpen}">${sessOpen ? 'Hide exercises' : 'Show all ' + d.exercises.length + ' exercises'}<span aria-hidden="true"> ${sessOpen ? '&#9652;' : '&#9662;'}</span></button>` : ''}</div>`;
-  }
-  return card;
-}
-function coachNoteCard() {
-  const r = settings.review, tk = todayKey();
-  if (!r || !r.text || r.at < kAdd(tk, -7)) return '';
-  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">COACH NOTE</span><span class="t" style="color:var(--dim)">THIS WEEK</span></div><p style="margin:8px 0 0;color:var(--ink2)">${esc(r.text)}</p></div>`;
-}
 function deloadLine() {
   if (typeof deloadOn === 'function' && deloadOn()) return '<div class="dlrow"><span>Deload week is on: half the sets, same weights</span><button class="mini lnk" data-act="deload-review">Details</button></div>';
   return typeof deloadSuggest === 'function' && deloadSuggest() ? '<div class="dlrow"><span>Deload suggested after 4 hard weeks</span><button class="mini lnk" data-act="deload-review">Review</button></div>' : '';
 }
-function logTiles() {
-  const t = daily[todayKey()] || {};
-  const tile = (f, lab, val, sub) => `<button class="lt" data-act="log-tile" data-f="${f}"><span class="m">${lab}</span><b>${val}</b><span class="${val === '-' ? 'tag dash' : 'dim sm'}">${sub}</span></button>`;
-  return `<div class="dl"><b></b><span class="m">LOG</span><b></b></div><div class="lts" id="logcard">${tile('weight', 'WEIGH-IN', t.weight > 0 ? r1(dw(t.weight)) + ' ' + UW() : '-', t.weight > 0 ? 'Tap to edit' : 'NOT LOGGED')}${tile('steps', 'STEPS', t.steps != null ? Number(t.steps).toLocaleString() : '-', t.steps != null ? 'Tap to edit' : 'NOT LOGGED')}${tile('sleep', 'SLEEP', t.sleep != null ? sleepTxt(t.sleep) : '-', t.sleep != null ? 'Tap to edit' : 'NOT LOGGED')}</div>`;
-}
-views.home = () => {
-  const dt = new Date(), wd = dt.toLocaleDateString(undefined, { weekday: 'long' }), dm = dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  let wk = ''; try { const n = nextWorkout(); wk = 'Week ' + Math.min(n.week, P.weeks) + ' of ' + P.weeks; } catch (e) {}
-  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:14px"><div><h2 style="margin:0">${esc(wd)}</h2><div class="dim" style="margin-top:4px">${esc(dm)}${wk ? ' &middot; ' + wk : ''}</div></div>
-  <button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
-  ${window.MXSYNC && window.MXSYNC.status && window.MXSYNC.status().state === 'login' ? '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:nowrap"><div><span class="m" style="margin:0">SYNC PAUSED</span><div style="font-size:0.875rem;margin-top:2px">Your login expired. Your data here is safe.</div></div><button class="mini" style="min-height:44px;flex:none" data-act="relogin">Sign in</button></div>' : ''}${backupBanner()}${(h => { const dl = deloadLine(); if (!dl) return h; const k = h.indexOf('<button class="btn"'); return k > 0 ? h.slice(0, k) + dl + h.slice(k) : h + dl; })(tapeBlock())}
-  <div class="dl"><b></b><span class="m">TODAY, ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><b></b></div><div id="tg">${todayGauges()}</div>
-  ${nextUpCard()}${logTiles()}${bodyStrip()}${dailyChips()}${coachNoteCard()}`;
-};
 const QI = { food: '<path d="M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z"/>', wt: '<path d="M5 20h14l-2-12H7zM9 8a3 3 0 0 1 6 0"/>', ci: '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5h.01M15 9.5h.01"/>', pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/>', tr: '<path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"/>', me: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>' };
 function quickAdd() {
   const row = (ic, t, s, a, tag, data) => `<button class="qa" data-act="${a}" ${data || ''}><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${QI[ic]}</svg></span><span style="flex:1">${t}<small class="dim">${s}</small></span>${tag ? `<span class="m" style="color:var(--ok);font-weight:700">${tag}</span>` : ''}</button>`;
@@ -284,13 +160,11 @@ function homeAct(a, el) {
     case 'fd-quick': revealNums(); setTimeout(() => { const i = $('#fd-kcal'); if (i) i.focus(); }, 50); return true;
     case 'fd-nums': case 'fd-mealtog': { const box = $(a === 'fd-nums' ? '#fd-numbers' : '#fd-mealbox'); if (box) { box.hidden = !box.hidden; el.setAttribute('aria-expanded', !box.hidden); el.innerHTML = el.innerHTML.replace(/[\u25BE\u25B4]|&#9662;|&#9652;/, box.hidden ? '\u25BE' : '\u25B4'); } return true; }
     case 'sess-toggle': sessOpen = !sessOpen; render(); return true;
-    case 'start-day': if (active && !confirm('You have a workout in progress. Replace it?')) return true; startSession({ week: nextWorkout().week, dayKey: el.dataset.k }); tapeSel = null; return true;
-    case 'start': tapeSel = null; return false;
     case 'qa-open': quickAdd(); return true;
     case 'qa-food': closeModal(); go('fuel'); setTimeout(() => { const i = $('#fd-name'); if (i) i.focus(); }, 80); return true;
     case 'qa-log': closeModal(); go('home'); setTimeout(() => act('log-tile', { dataset: { f: 'weight' } }), 80); return true;
     case 'qa-ci': closeModal(); ciModal(); return true;
-    case 'qa-daily': closeModal(); dailyOpen = true; go('home'); render(); return true;
+    case 'qa-daily': closeModal(); wSheet(stackCard() + sleepCard()); return true;
     case 'qa-start': closeModal(); act('start', el); return true;
     case 'qa-me': closeModal(); go('me'); return true;
     case 'go-trends': go('trends'); return true;
@@ -347,15 +221,6 @@ views.train = p => {
 };
 
 /* ---------- shared data patterns (v3.7): tick gauge line, goal bars (filled = hit, outline = missed) ---------- */
-function tickBar(pct, col) {
-  const n = 40, k = Math.round(n * Math.max(0, Math.min(1, pct || 0)));
-  return `<div class="tkb" aria-hidden="true">${[...Array(n)].map((_, i) => `<i style="background:${i < k ? col : 'color-mix(in srgb, ' + col + ' 22%, transparent)'};${i % 5 === 0 ? 'height:100%' : ''}"></i>`).join('')}</div>`;
-}
-function gaugeLine(label, val, goal, unit, col, cls) {
-  const rem = goal > 0 ? goal - val : null;
-  const tag = goal > 0 ? (rem > 0 ? Math.round(rem).toLocaleString() + ' ' + unit.toUpperCase() + ' TO GO TODAY' : rem >= -0.1 * goal ? 'MET' : Math.round(-rem).toLocaleString() + ' ' + unit.toUpperCase() + ' OVER') : 'NO GOAL SET';
-  return `<div class="${cls || ''}" style="margin-top:14px" role="img" aria-label="${esc(label)} ${Math.round(val)} ${unit}${goal > 0 ? ' of ' + goal + ', ' + Math.round(Math.min(1, val / goal) * 100) + ' percent' : ''}"><div class="row" style="align-items:baseline;flex-wrap:nowrap"><span style="font-weight:600;font-size:max(12px,0.8125rem);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)">${label}</span><span><b style="font-size:1rem">${Math.round(val).toLocaleString()}</b> <span class="mono dim" style="font-size:max(12px,0.6875rem)">${goal > 0 ? 'OF ' + goal.toLocaleString() + ' ' : ''}${unit.toUpperCase()}</span></span></div>${goal > 0 ? tickBar(val / goal, col) : ''}<div class="mono dim" style="font-size:max(12px,0.6562rem);margin-top:4px">${tag}</div></div>`;
-}
 function goalBars(vals, goal, col, labels, label) {
   const W = 300, H = 70, mx = Math.max(goal, ...vals.filter(v => v != null), 1) * 1.12, n = vals.length, bw = W / n;
   const bars = vals.map((v, i) => { if (v == null) return `<circle cx="${(i * bw + bw / 2).toFixed(1)}" cy="${H - 4}" r="2.5" style="fill:var(--dim)" opacity=".6"/>`; const bh = Math.max(3, v / mx * (H - 4)), x = i * bw + 5, w = bw - 10, y = H - bh; return metV(v, goal) ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" style="fill:${col}"/>` : `<rect x="${(x + 1).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="${(w - 2).toFixed(1)}" height="${(bh - 2).toFixed(1)}" rx="4" fill="none" style="stroke:${col}" stroke-width="2"/>`; }).join('');
@@ -372,11 +237,6 @@ function leftTxt(v, goal, unit) {
   const r = goal - v, u = unit ? ' ' + unit : '';
   if (r <= 0) return 'Met' + (v - goal >= 1 ? ', ' + Math.round(v - goal).toLocaleString() + u + ' above' : '');
   return Math.round(r).toLocaleString() + u + ' to go' + (metV(v, goal) ? ', met' : '');
-}
-function fatTile(t, g) {
-  const [lo, hi] = fatR(g), v = Math.round(t.f), mx = Math.max(hi * 1.25, v * 1.05, 1), pos = x => (x / mx * 100).toFixed(1) + '%';
-  const st = v === 0 ? 'NOT LOGGED' : v < Math.floor(lo * 0.95) ? 'LOW, ' + (lo - v) + ' TO GO' : v > Math.ceil(hi * 1.05) ? 'HIGH, ' + (v - hi) + ' OVER' : 'IN RANGE';
-  return `<div style="background:var(--g2);border-radius:14px;padding:12px 10px;min-width:0" role="img" aria-label="Fat ${v} grams, range ${lo} to ${hi}, ${st.toLowerCase()}"><div class="mono dim" style="font-size:max(12px,0.625rem);letter-spacing:.5px">FAT</div><div style="font-size:1.375rem;font-weight:700;margin-top:4px;letter-spacing:-.02em">${v}<span class="dim" style="font-size:max(12px,0.75rem);font-weight:500"> g</span></div><div class="dim" style="font-size:max(12px,0.7188rem)">${lo} to ${hi} g</div><div style="position:relative;height:6px;border-radius:99px;background:var(--g3);margin:8px 0 7px"><i style="position:absolute;left:${pos(lo)};width:${((hi - lo) / mx * 100).toFixed(1)}%;top:-2px;bottom:-2px;border:1.5px solid var(--dim);border-radius:5px"></i><i style="position:absolute;left:0;top:0;bottom:0;width:${pos(Math.min(v, mx))};background:var(--fat);border-radius:99px"></i></div>${otag(st.replace(/, .*/, ''), st === 'IN RANGE') + (st.includes(', ') ? `<div class="dim" style="font-size:max(12px,0.75rem);margin-top:4px">${st.split(', ')[1].toLowerCase()}</div>` : '')}</div>`;
 }
 function fuelStatus(t, g, k0) {
   const head = '';
@@ -413,7 +273,7 @@ function foodEdit(id) {
 }
 function fuelWeek() {
   const g = settings.goals; if (!(g.protein > 0)) return '';
-  const ds = lastDays(7), vals = ds.map(k => { const f = dayFood(k); return f.length ? foodTot(k).p : null; });
+  const ds = lastDays(7), vals = ds.map(k => (hasPro(k) ? foodTot(k).p : null));
   const hit = vals.filter(v => v != null && metV(v, g.protein)).length, have = vals.filter(v => v != null).length;
   const sq = ds.map((k, n) => { const v = vals[n], st = v == null ? 'h' : metV(v, g.protein) ? 'f' : 'o'; return `<span class="sq ${st}" title="${esc(fd(kDate(k).getTime()))}: ${v == null ? 'not logged' : Math.round(v) + ' g'}"></span>`; }).join('');
   return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><span style="font-weight:600">${have ? 'Protein met ' + hit + ' of ' + have + ' days' : 'No food logged this week'}</span><span class="m" style="margin:0">LAST 7</span></div><div style="margin-top:10px;display:flex;gap:6px">${sq}</div><div class="m" style="margin:8px 0 0">FILLED MET &middot; OUTLINE SHORT &middot; DASHED NOT LOGGED</div></div>`;
@@ -430,8 +290,8 @@ views.fuel = () => {
   const kmin = kAdd(todayKey(), -7), prevK = kAdd(k, -1), nextK = kAdd(k, 1), lbl = (past ? '' : 'Today, ') + kDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">Fuel</h2><button class="ibtn" data-go="me" aria-label="Open Me"><span class="n" style="font-size:1.0625rem">${esc((USER ? USER.name : 'E').charAt(0).toUpperCase())}</span></button></div>
   <div class="dstep"><button class="mini" data-act="fuel-day" data-k="${prevK}" ${prevK < kmin ? 'disabled' : ''} aria-label="Previous day">&lsaquo;</button><b>${esc(lbl)}</b><button class="mini" data-act="fuel-day" data-k="${nextK}" ${past ? '' : 'disabled'} aria-label="Next day">&rsaquo;</button></div>
-  <div class="p"></div>
-  ${past ? `<div class="card" style="border-color:var(--acct);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div><span class="m" style="margin:0">EDITING A PAST DAY</span><div style="font-weight:700;margin-top:2px">${esc(date)}</div></div><button class="mini" style="min-height:44px" data-act="fuel-today">Back to today</button></div>` : fuelStatus(t, g, k)}
+
+  ${past ? `<div class="card" style="border-color:var(--acct);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div><span class="m" style="margin:0">EDITING A PAST DAY</span><div style="font-weight:700;margin-top:2px">${esc(date)}</div></div><button class="mini" style="min-height:44px" data-act="fuel-today">Back to today</button></div>` : fuelStatus(t, g, k)}${roughP(k) ? `<p class="dim" style="font-size:0.875rem;margin:8px 4px 0">Protein includes about ${roughP(k)} g from your quick answers on Today. Food you log here replaces the answer for that meal.</p>` : ''}
   <div class="card foodbox2" style="margin-top:12px;padding:12px"><div class="fin"><textarea id="fd-name" rows="1" placeholder="Search or describe a meal" autocomplete="off" aria-label="Search or describe a meal"></textarea><button class="mini" data-act="scan-open" aria-label="Scan barcode">${SVG_SCAN}</button><button class="mini fai" data-act="food-ai" id="fd-ai" aria-label="Estimate with AI">AI</button></div>
   <div class="qchips">${myfoods.slice().sort((a, b) => (b.n || 0) - (a.n || 0)).slice(0, 2).map(f => `<button class="chip" data-act="nu-add" data-id="${esc(f.id)}" data-m="${mealByTime(Date.now())}">+ ${esc(f.name.length > 22 ? f.name.slice(0, 21) + '...' : f.name)}, ${Math.round(f.kcal || 0)} kcal</button>`).join('')}<button class="chip" data-act="foods-toggle" aria-expanded="${foodsOpen}" ${myfoods.length ? '' : 'disabled'}>Saved (${myfoods.length})</button><button class="chip" data-act="food-db" id="fd-db">Search database</button><button class="chip" data-act="fd-quick">Quick macros</button></div>
   <p id="fd-aimsg" style="margin:8px 2px 0;min-height:0"><small></small></p><div id="fd-res"></div>

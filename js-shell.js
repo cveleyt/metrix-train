@@ -88,7 +88,7 @@ function bodyTile() {
   <div class="m" style="margin-top:10px">BODY WEIGHT${t == null && latest != null ? ', LAST LOGGED' : ''}</div><div class="n" style="font-size:2rem;margin:2px 0">${latest == null ? '-' : r1(dw(latest))}<span style="font-size:0.875rem;color:var(--dim)"> ${UW()}</span></div><div class="dim" style="font-size:max(12px,0.75rem);margin-bottom:6px">${sub}</div>${spark(vals, 'var(--body)', 330, 56, 'Body weight, last 14 days')}</div>`;
 } const lastDays = n => { const o = []; for (let i = n - 1; i >= 0; i--) o.push(kAdd(todayKey(), -i)); return o; };
 const dayFood = k => food[k] || [];
-const foodTot = k => dayFood(k).reduce((a, e) => ({ kcal: a.kcal + (e.kcal || 0), p: a.p + (e.p || 0), c: a.c + (e.c || 0), f: a.f + (e.f || 0), fi: a.fi + (e.fi || 0) }), { kcal: 0, p: 0, c: 0, f: 0, fi: 0 });
+const foodTot = k => dayFood(k).reduce((a, e) => ({ kcal: a.kcal + (e.kcal || 0), p: a.p + (e.p || 0), c: a.c + (e.c || 0), f: a.f + (e.f || 0), fi: a.fi + (e.fi || 0) }), { kcal: 0, p: roughP(k), c: 0, f: 0, fi: 0 });
 const MAC = [['p', 'Protein', 'protein', 'var(--prot)'], ['c', 'Carbs', 'carbs', 'var(--carb)'], ['f', 'Fat', 'fat', 'var(--fat)'], ['fi', 'Fiber', 'fiber', 'var(--fib)']];
 const r1 = v => Math.round(v * 10) / 10;
 function applyDb() {

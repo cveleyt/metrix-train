@@ -53,11 +53,10 @@ function importData(file) {
 async function act(a, el) {
   const i = +el.dataset.i, j = +el.dataset.j;
   track('a:' + a);
-  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el)) return;
+  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el)) return;
   switch (a) {
     case 'start':
-      if (active && !confirm('You have a workout in progress. Replace it?')) return;
-      { const n = nextWorkout(), k = el && el.dataset && el.dataset.k; trainSel = null; startSession(k && dayOf(k) ? { week: n.week, dayKey: k } : n); } break;
+      { const k = el && el.dataset && el.dataset.k; startPicked(k && dayOf(k) ? k : nextWorkout().dayKey); } break;
     case 'resume': closeModal(); open = firstIncomplete(active); go('workout'); break;
     case 'discard': if (confirm('Discard the workout in progress?')) { active = null; LSset('mx.active', null); render(); } break;
     case 'picker': go('train', { picker: true }, true); break;
@@ -166,8 +165,8 @@ async function act(a, el) {
     case 'log-tile': {
       const f = el.dataset.f, t = daily[todayKey()] || {}, v = t[f];
       const lab = { weight: 'Weigh-in (' + UW() + ')', steps: 'Steps today', sleep: 'Sleep last night (hours, like 7.5)' }[f];
-      const val = v == null ? '' : f === 'weight' ? r1(dw(v)) : f === 'sleep' ? r1(v) : v;
-      showModal(`<div class="m" style="color:var(--acct)">${esc(lab.toUpperCase())}</div><input id="lt-in" class="big" data-act="daily-in" data-f="${f}" type="number" inputmode="${f === 'steps' ? 'numeric' : 'decimal'}" step="any" min="0" value="${val}" placeholder="0" style="margin-top:10px;font-size:2rem;font-weight:800"><button class="btn" style="margin-top:12px" data-act="lt-done">Save</button>`);
+      const val = v == null ? '' : f === 'weight' ? r1(dw(v)) : f === 'sleep' ? rnd(v) : v;
+      showModal(`<div class="m" style="color:var(--acct)">${esc(lab.toUpperCase())}</div><input id="lt-in" class="big" data-act="daily-in" data-f="${f}" type="number" inputmode="${f === 'steps' ? 'numeric' : 'decimal'}" step="any" min="0" value="${val}" placeholder="0" style="margin-top:10px;font-size:2rem;font-weight:800">${f === 'sleep' ? `<div class="ins" style="grid-template-columns:1fr 1fr;margin-top:12px"><label>Or bed time<input data-act="sl-in" data-f="bed" type="time" value="${t.bed || ''}"></label><label>Wake time<input data-act="sl-in" data-f="wake" type="time" value="${t.wake || ''}"></label></div>` : ''}<button class="btn" style="margin-top:12px" data-act="lt-done">Save</button>`);
       setTimeout(() => { const i = $('#lt-in'); if (i) { i.focus(); i.select && i.select(); } }, 60); break;
     }
     case 'lt-done': { const i = $('#lt-in'); if (i) i.dispatchEvent(new Event('change', { bubbles: true })); closeModal(); render(); break; }
@@ -181,7 +180,7 @@ async function act(a, el) {
       const on = td.includes(d); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); break;
     }
     case 'train-seg': trainSeg = el.dataset.k; render(); break;
-    case 'train-pick': trainSel = el.dataset.k; render(); break;
+    case 'train-pick': if (active) { startPicked(el.dataset.k); break; } trainSel = el.dataset.k; render(); break;
     case 'fix-open': fixSet = fixSet && fixSet.i === i && fixSet.j === j ? null : { i, j }; render(); break;
     case 'fix-cancel': fixSet = null; render(); break;
     case 'fix-save': {

@@ -153,6 +153,12 @@ const CASES = [
     const o = await settle(A, B, cloud);
     eq('ticks', o.daily[TODAY], { supp: { creatine: 1, whey: 1 } });
   }],
+  ['Same day: quick protein answers for different meals on each device', async (A, B, cloud) => {
+    const pq = (dv, m, v) => dv.p.evaluate(([m, v]) => { const d = ensureDay(todayKey()); d.pq = Object.assign({}, d.pq, { [m]: v }); saveDaily(); }, [m, v]);
+    await pq(A, 'b', 2); await pq(B, 'l', 3);
+    const o = await settle(A, B, cloud);
+    eq('answers', o.daily[TODAY], { pq: { b: 2, l: 3 } });
+  }],
   ['Same day: one device corrects a meal, the other adds a meal', async (A, B, cloud) => {
     await addFood(A, TODAY, 'oats', 400); await settle(A, B, cloud);
     await editFood(A, 'oats', 550); await addFood(B, TODAY, 'rice', 300);

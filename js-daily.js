@@ -123,7 +123,7 @@ function dailyAct(a, el) {
       if (!Object.keys(ci).length) { closeModal(); return true; }
       ensureDay(k).ci = ci; saveDaily(); closeModal(); toast('Check-in saved'); render(); return true;
     }
-    case 'supp-tick': { const d = ensureDay(k); d.supp = d.supp || {}; if (d.supp[el.dataset.id]) delete d.supp[el.dataset.id]; else d.supp[el.dataset.id] = 1; if (!Object.keys(d.supp).length) delete d.supp; tidyDay(k); saveDaily(); render(); return true; }
+    case 'supp-tick': { const d = ensureDay(k); d.supp = d.supp || {}; if (d.supp[el.dataset.id]) delete d.supp[el.dataset.id]; else d.supp[el.dataset.id] = 1; if (!Object.keys(d.supp).length) delete d.supp; tidyDay(k); saveDaily(); render(); if ($('#mdl .stick')) wSheet(stackCard()); return true; }
     case 'supp-det': suppDet[el.dataset.id] = !suppDet[el.dataset.id]; render(); return true;
     case 'supp-edit': suppModal(+el.dataset.i); return true;
     case 'sp-look': {
@@ -142,7 +142,7 @@ function dailyAct(a, el) {
     case 'supp-del': { const i = +el.dataset.i, s = suppList()[i]; if (s && confirm('Remove ' + s.name + '? Past days keep their ticks.')) { settings.supps = suppList().filter((x, n) => n !== i); saveSettings(); closeModal(); render(); } return true; }
     case 'sl-in': {
       const d = ensureDay(k); if (el.value) d[el.dataset.f] = el.value; else delete d[el.dataset.f];
-      if (d.bed && d.wake) { const m = t => { const [h, n] = t.split(':').map(Number); return h * 60 + n; }; let x = m(d.wake) - m(d.bed); if (x <= 0) x += 1440; d.sleep = rnd(x / 60); }
+      if (d.bed && d.wake) { const m = t => { const [h, n] = t.split(':').map(Number); return h * 60 + n; }; let x = m(d.wake) - m(d.bed); if (x <= 0) x += 1440; d.sleep = rnd(x / 60); const li = $('#lt-in'); if (li) li.value = d.sleep; }
       tidyDay(k); saveDaily(); render(); return true;
     }
   }

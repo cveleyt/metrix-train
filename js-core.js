@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.35.2';
+const VERSION = '3.36.0';
 const CHANGELOG = [
+  { v: '3.36.0', items: ['Today is now a widget home you design: two boards, Gym day and Rest day. Hold a widget or tap Edit to move, resize, add or remove', 'Style each widget: 10 colors, 3 designs, and a number, bar or ring where it fits. Board looks recolors everything at once', 'Quick protein: tap Low, OK or High per meal, no typing. Real food you log replaces the answer', 'Do another workout any time: if Upper is open, tap Switch and pick Push. The app asks whether to save or drop the sets you already logged', 'Pick any day from Today with the arrows', 'Weight, steps and sleep log with one tap. Tap the number for the exact value'] },
   { v: '3.35.2', items: ['Do your workouts in any order: tap a day in Train and Start now opens that day, not the next one in line', 'Missed workouts come back: next is the first one you have not done this week, and a new week starts when all are done', 'Fixed: after a finished workout, that phone stopped receiving data from your other devices', 'Fixed: when two devices change the same day, both changes are kept, and a deleted food stays deleted'] },
   { v: '3.35.1', items: ['A workout you finish hours or days late now keeps the day and time you really trained', 'A busy server no longer signs you out of sync', 'The app now keeps a short list of its own errors and syncs it, so bugs can be found without a screenshot', 'Messages no longer cover the Done button after a workout, and light mode text is easier to read'] },
   { v: '3.35.0', items: ['Fixed: Estimate with AI works again from the new AI button in Fuel, and its messages show right under the input']  },
@@ -141,7 +142,7 @@ function reloadData() {
 window.mxReloadData = () => {
   reloadData();
   const ae = document.activeElement, typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
-  if (typing) { window.mxNeedRender = true; return; }
+  if (typing || wDrag) { window.mxNeedRender = true; return; }
   try { applyTheme(); render(); } catch (e) {}
 };
 document.addEventListener('focusout', () => setTimeout(() => {
@@ -258,7 +259,7 @@ function workoutTimes(c, now) {
   const b = g.reduce((m, x) => (x.length > m.length ? x : m)), first = b[0], last = b[b.length - 1];
   return { start: c.startedAt <= first && first - c.startedAt <= GAP ? c.startedAt : first, end: b === g[g.length - 1] && now - last <= GAP ? now : last };
 }
-function finishWorkout() {
+function finishWorkout(quiet) {
   const c = active, wt = workoutTimes(c, Date.now()), late = dkey(wt.end) !== todayKey();
   const s = {
     id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
@@ -269,6 +270,7 @@ function finishWorkout() {
   timer = null; saveTimer();
   settings.override = null; saveSettings();
   if (!late && typeof autoSupps === 'function') autoSupps('train');
+  if (quiet) { toast(s.name + ' saved, ' + doneCount(s) + (doneCount(s) === 1 ? ' set' : ' sets')); return; }
   go('summary', { id: s.id }, true);
   if (late) toast('Saved on ' + fd(wt.end) + ', the day you trained');
 }
@@ -331,6 +333,7 @@ function tick() {
     if (!timer.f2 && timer.max > timer.min && s >= timer.max) { timer.f2 = 1; saveTimer(); alertUser(2); }
   }
   const ready = st !== 'idle' && s >= timer.min, rem = Math.max(0, timer.min - s);
+  const wt = document.querySelector('[data-wt]'); if (wt) wt.textContent = ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
   const pp = $('#pp-time');
   if (pp) {
     pp.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
@@ -379,7 +382,7 @@ try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () 
 /* ---------- navigation ---------- */
 function go(name, params, replace) {
   { const sm = document.querySelector('#mdl.sheet'); if (sm) closeModal(); }
-  fixSet = null;
+  fixSet = null; if (name !== 'home') { wEd = false; }
   view = { name, params: params || {} };
   const st = { name: view.name, params: view.params };
   try { replace ? history.replaceState(st, '') : history.pushState(st, ''); } catch (e) {}

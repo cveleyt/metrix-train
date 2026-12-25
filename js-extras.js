@@ -110,9 +110,9 @@ function bodyView() {
 function reviewData() {
   const tk = todayKey(), g = settings.goals, d7 = lastDays(7), p7 = [...Array(7)].map((_, i) => kAdd(tk, -(13 - i))), q7 = [...Array(7)].map((_, i) => kAdd(tk, -(20 - i)));
   const avg = (ks, f) => { const v = ks.map(f).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const fo = k => dayFood(k).length ? foodTot(k) : null, dd = k => daily[k] || {};
+  const fo = k => hasPro(k) ? foodTot(k) : null, dd = k => daily[k] || {};
   const wk0 = mondayOf(tk), R = { tr: sessions.filter(s => { const k = dkey(s.finishedAt); return k >= wk0 && k <= tk; }).length, tot: DAYS.length, sun: kDate(tk).getDay() === 0 };
-  R.pro = avg(d7, k => fo(k) ? fo(k).p : null); R.kc = avg(d7, k => fo(k) ? fo(k).kcal : null);
+  R.pro = avg(d7, k => fo(k) ? fo(k).p : null); R.kc = avg(d7, k => dayFood(k).length && !roughP(k) ? foodTot(k).kcal : null);
   R.st = avg(d7, k => dd(k).steps); R.sl = avg(d7, k => dd(k).sleep);
   R.w0 = avg(d7, k => dd(k).weight); R.w1 = avg(p7, k => dd(k).weight); R.w2 = avg(q7, k => dd(k).weight);
   R.slope = R.w0 != null && R.w2 != null ? (R.w0 - R.w2) / 2 : R.w0 != null && R.w1 != null ? R.w0 - R.w1 : null;

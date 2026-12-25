@@ -2,7 +2,7 @@
 'use strict';
 /* Counts live only on this phone (mx.usage, not synced). Feedback notes sync like other data. */
 const FEATURES = [
-  ['Log a set', 'a:done'], ['Rest timer', 'a:tstart'], ['Exercise notes', 'a:note-save'], ['Warm-up sets', 'a:warm-add'], ['Skip exercise', 'a:skip-do'], ['Add exercise', 'a:add-do'],
+  ['Log a set', 'a:done'], ['Rest timer', 'a:tstart'], ['Exercise notes', 'a:note-save'], ['Warm-up sets', 'a:warm-add'], ['Skip exercise', 'a:skip-do'], ['Quick protein', 'a:w-pq'], ['Edit home widgets', 'a:w-edit'], ['Widget style', 'a:w-style'], ['Switch workout', 'a:sw-go'], ['Add exercise', 'a:add-do'],
   ['Fuel, add food', 'a:food-add'], ['Saved foods used', 'a:food-pick'], ['AI food estimate', 'a:food-ai'], ['Barcode scan', 'a:scan-open'], ['Search food database', 'a:food-db'],
   ['Supplements ticked', 'a:supp-tick'], ['Check-in', 'a:ci-save'], ['Sleep times', 'a:sl-in'], ['Steps or weight log', 'a:daily-in'],
   ['Trends', 'v:trends'], ['Weekly review AI note', 'a:rv-ai'], ['Body measurements', 'a:meas-in'], ['Progress photos', 'a:ph-pick'], ['CSV export', 'a:csv'], ['Backup export', 'a:export'], ['Sync now', 'a:sync-now']
