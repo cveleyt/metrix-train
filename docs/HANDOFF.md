@@ -12,13 +12,16 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
 
-## Stack, the new direction (3.42.0)
-- 2026-12-25: he chose the sample "MetriX, one stack" as where the app is heading and asked to integrate it without losing anything. It replaces the 74 screen redesign of the other pages.
-- Built as a look (`js-stack.js`), so every page, setting and his widget boards stay, and he can go back with one tap. `tools/stack-test.js` compares every button with Classic.
-- Goal: Stack becomes the main design once it holds up in the gym. Then decide with him which old looks to retire. Do not switch him over without asking.
-- Drawn new for Stack: home, Fuel, Body, Weeks, the workout. Restyled only: Train plan, Progress tabs, Me, goals, program, summary, pop-ups. Those are next if he likes it.
-- Plain food list (`SK_FOOD`, about 35 foods) holds rounded numbers per 100 g. Foods from it and AI guesses are shown for a check before they are saved; saved foods go straight in.
-- Not confirmed on his phone: dragging with a real thumb, vibration, smoothness in a 90 minute workout, keyboard over the box in the Android app.
+## Stack, the new direction (3.42.0, pull request 9, not live)
+- 2026-12-25: Elie approved the whole sample (57 pages plus the coach). It is built on real data as a look, so the other looks stay and one tap goes back. Do not merge or switch the default without Elie's word.
+- Goal: Stack becomes the main design once it holds up in the gym. Then decide with Elie which old looks to retire.
+- Heart rate widget: not built, the app has no source for it yet.
+- Voice uses the browser's speech recognition. In the Android app it points to the microphone on the keyboard.
+- The percentages of the coach (70, 50, 90, 80) are starting values, not from a study.
+- Plain food list (`FOOD` in js-stack-food.js) holds rounded numbers per 100 g. Saved and list foods go straight in with Undo; AI, photo and label numbers are shown for a check first.
+- Pull request 10 (3.41.1, rest on the lock screen) changes the rest timer. When it is live, merge main here and check `restNow` and `SX.rest` against `setOn()` and `restNext()`.
+- Not confirmed on a phone: dragging with a real thumb, vibration, smoothness in a 90 minute workout, the keyboard over the box in the Android app, camera and microphone.
+- Later, not started: live follow-up during the workout, links between food and performance, AI changing the whole program.
 
 ## Horizon, the fourth look (3.41.0)
 - He asked for a look that feels alive and smart. Path: Forge, Waterline, First Light, then one mix on Dusk's font and feel. He disliked it in blue and orange and chose the palette "Ice" (2026-12-25). Samples: `docs/samples/alive-look`.

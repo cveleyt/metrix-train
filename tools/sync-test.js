@@ -183,6 +183,14 @@ const CASES = [
     const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.look, s.home && s.home.gym[0].w, document.documentElement.dataset.look]; });
     eq('phone A', await get(A), ['dusk', 'coach', 'dusk']); eq('phone B', await get(B), ['dusk', 'coach', 'dusk']);
   }],
+  ['Settings: Stack week, widgets, types and a changed day on different devices', async (A, B, cloud) => {
+    await settle(A, B, cloud);
+    await A.p.evaluate(() => { settings.wplan = ['a', null, 'b', null, null, null, null]; settings.exKind = { Row: 'bar' }; saveSettings(); });
+    await B.p.evaluate(() => { settings.top = { two: 1, gym: [], rest: [] }; settings.fx = [{ k: '2026-01-02', w: 'Knee', d: 'test', q: 'knee', f: 'Worse' }]; saveSettings(); });
+    await settle(A, B, cloud); await settle(A, B, cloud);
+    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.wplan && s.wplan[2], s.exKind && s.exKind.Row, s.top && s.top.two, s.fx && s.fx[0].f]; });
+    eq('phone A', await get(A), ['b', 'bar', 1, 'Worse']); eq('phone B', await get(B), ['b', 'bar', 1, 'Worse']);
+  }],
   ['Same day: one device corrects a meal, the other adds a meal', async (A, B, cloud) => {
     await addFood(A, TODAY, 'oats', 400); await settle(A, B, cloud);
     await editFood(A, 'oats', 550); await addFood(B, TODAY, 'rice', 300);

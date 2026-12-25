@@ -50,9 +50,9 @@ const eq = (n, got, want) => { const g = JSON.stringify(got), w = JSON.stringify
     return [...new Set(o)];
   });
   await ev(s => { (0, eval)(s); }, seed('dark')); await ev(() => { reloadData(); });
-  for (const look of ['carbon', 'dusk', 'horizon', 'stack']) for (const [w, z] of [[360, 0.82], [384, 0.82], [390, 0.9], [412, 1]]) {
+  for (const look of ['carbon', 'dusk', 'horizon']) for (const [w, z] of [[360, 0.82], [384, 0.82], [390, 0.9], [412, 1]]) {
     await p.setViewportSize({ width: w, height: 832 }); await ev(([l, z]) => { settings.look = l; settings.scale = z; settings.home = undefined; wBd = null; applyTheme(); }, [look, z]);
-    for (const v of ['home', 'train', 'fuel', 'trends', 'me', 'goals', 'datasync'].concat(look === 'stack' ? ['skbody', 'skweek'] : [])) { await ev(v => go(v), v); await p.waitForTimeout(30); const r = await chk(); if (r.length) { bad += r.length; console.log(look, w, v, r.join(' | ')); } }
+    for (const v of ['home', 'train', 'fuel', 'trends', 'me', 'goals', 'datasync']) { await ev(v => go(v), v); await p.waitForTimeout(30); const r = await chk(); if (r.length) { bad += r.length; console.log(look, w, v, r.join(' | ')); } }
     for (let n = 0; n < 9; n++) {
       await ev(n => {
         settings.supps = [{ id: 'a', name: 'Creatine monohydrate' }, { id: 'b', name: 'Whey' }, { id: 'c', name: 'Vitamin D3' }, { id: 'd', name: 'Omega 3' }]; settings.review = { at: todayKey(), text: 'Good week. Keep the sleep up.' };

@@ -8,7 +8,7 @@
 const skOn = () => lookOf() === 'stack';
 const skHere = () => skOn() && isAuthed();          // Stack draws the app
 const skUp = () => skHere() && SX.ready;            // and its layer is on the screen
-const SX = { parts: [], host: null, ready: false };
+const SX = { parts: [], host: null, ready: false, route: (n, p) => { SX.want = [n, p]; skPaint(); } };
 /* the open exercise belongs to the workout list (js-core.js). Stack has its own word "open", for the open slab */
 const sxOpen = v => { if (v != null) open = v; return open; };
 const sxAct = (a, d) => act(a, { dataset: Object.assign({}, d), closest: () => null, classList: { toggle() {}, contains: () => false }, setAttribute() {} });
