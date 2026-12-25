@@ -181,10 +181,11 @@ views.home = () => {
   <div class="wx-grid${wEd ? ' ed' : ''}" id="wg">${L.map((o, i) => wTile(o, i, wEd ? 1 : 0)).join('')}${wEd || !L.length ? '<button class="wx-add" style="order:99" data-act="w-add">+ Add a widget</button>' : ''}</div>`;
 };
 function wToast(m, un) {
+  if (skUp()) { SX.toast(m, un); return; }
   toast(m); const t = $('#toast'); if (!un || !t) return;
   const b = document.createElement('button'); b.textContent = 'Undo'; b.className = 'wx-un'; b.onclick = e => { e.stopPropagation(); un(); t.className = ''; }; t.append(b);
   clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, 5000);
-  if ((hzOn() || skOn()) && active && /NEW BEST/.test(m)) hzBest(un);
+  if (hzOn() && active && /NEW BEST/.test(m)) hzBest(un);
 }
 const wSheet = html => { showModal(html); const m = $('#mdl'); if (m) m.classList.add('sheet'); };
 function wStyle(w) {
@@ -200,7 +201,7 @@ function wStyle(w) {
   const nb = $('#mdl .mdl-box'); if (nb) nb.scrollTop = y;
 }
 /* ---------- change workout while one is open ---------- */
-function startPicked(k, how) {
+function startPicked(k, how, made) {
   const d = dayOf(k); if (!d) return;
   if (active && active.dayKey === k && !how) { act('resume', { dataset: {} }); return; }
   const n = active ? doneCount(active) : 0;
@@ -209,7 +210,7 @@ function startPicked(k, how) {
   }
   closeModal();
   if (active) { if (n && how === 'save') finishWorkout(true); else { active = null; timer = null; saveTimer(); } }
-  tapeSel = null; trainSel = null; startSession({ week: nextWorkout().week, dayKey: k });
+  tapeSel = null; trainSel = null; startSession({ week: nextWorkout().week, dayKey: k }, made);
 }
 function switchSheet() {
   const wk0 = nextWorkout().week;

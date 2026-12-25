@@ -36,6 +36,7 @@ function render() {
   if (ALIAS[view.name]) view.name = ALIAS[view.name];
   if (!views[view.name]) view.name = 'home';
   if (!isAuthed()) { app.innerHTML = loginHTML(false); $('#tabs').style.display = 'none'; skPaint(); return; }
+  if (skOn()) { app.innerHTML = ''; $('#tabs').style.display = 'none'; wake(); skPaint(); return; }
   try {
     app.innerHTML = views[view.name](view.params); track('v:' + view.name);
     $('#tabs').style.display = (view.name === 'workout' || view.name === 'summary') ? 'none' : 'flex';

@@ -61,7 +61,7 @@ function importData(file) {
 async function act(a, el) {
   const i = +el.dataset.i, j = +el.dataset.j;
   track('a:' + a);
-  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || skAct(a, el) || listAct(a, el, i, j)) return;
+  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || listAct(a, el, i, j)) return;
   switch (a) {
     case 'start':
       { const k = el && el.dataset && el.dataset.k; startPicked(k && dayOf(k) ? k : nextWorkout().dayKey); } break;

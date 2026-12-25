@@ -194,7 +194,7 @@ function popupHTML() {
 views.workout = p => {
   const c = cur();
   if (!c) return '<div class="card"><h3>No workout open</h3>' + homeBtn + '</div>';
-  if (!p.edit) return skOn() ? skWork(c) : wlHTML(c);
+  if (!p.edit) return wlHTML(c);
   return `<div class="wh"><button class="mini" data-act="exit">Cancel</button><div style="text-align:center"><b>Editing ${esc(c.name)}</b><small>Week ${c.week} &middot; ${fd(c.finishedAt)}</small></div><span style="width:56px" aria-hidden="true"></span></div>
   <div class="pad">${c.exercises.map((x, i) => exCard(c, x, i)).join('')}<button class="btn" data-act="save-edit" style="margin-top:6px">Save changes</button></div>`;
 };
