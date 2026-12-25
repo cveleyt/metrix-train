@@ -2,11 +2,12 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
-## Android app 1.1.0, with 3.43.0 (his request from the gym, 2026-12-25)
+## Android app 1.1.0, with 3.44.0 (his request from the gym, 2026-12-25)
 - Rest with the phone locked: a big countdown with the next set, its weight and reps, and on a last set what comes after. Vibrates at 10 and 5 seconds left and when the set starts. Without a tap the next set counts as started and the clock counts up.
 - Rest ends at the minimum of the exercise. The second alarm at the maximum is gone.
 - Two forms. Android 16 and later, when the phone allows live notifications (by reports One UI 8.5 and later): pinned to the lock screen and status bar, with an undocumented mark One UI needs. Otherwise a card with large digits. On a Samsung the lock screen must show notifications as cards, not icons.
 - MetriX says when a new Android app is out: APK in `js-native.js` and `download/MetriX.apk`.
+- When supersets are live: in the rest before a paired set, the `after` text of `restNext()` must name the partner (`wlMate`, `wlOp`), for example "Then Cable Curl, no rest".
 - Not confirmed on his phone.
 
 ## Android app before 1.1.0
@@ -22,6 +23,7 @@ Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this fi
 ## Stack, the new direction (3.42.0, live as an optional look since 2026-12-25)
 - 2026-12-25: Elie approved the whole sample (57 pages plus the coach). It is built on real data as a look, so the other looks stay and one tap goes back. Elie said "Put it live" the same day. Do not make it the default without a separate yes.
 - Goal: Stack becomes the main design once it holds up in the gym. Then decide with Elie which old looks to retire.
+- 3.42.1 (bar weight, workout colors) is on the branch, waits for Elie's yes.
 - Heart rate widget: not built, the app has no source for it yet.
 - Voice uses the browser's speech recognition. In the Android app it points to the microphone on the keyboard.
 - The percentages of the coach (70, 50, 90, 80) are starting values, not from a study.

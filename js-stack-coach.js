@@ -142,7 +142,7 @@ Object.assign(DO, {
     const c = active; toast('Changed for today', () => { if (active !== c) return; normal(1); if (made && !doneCount(c)) { active = null; LSset('mx.active', null); timer = null; saveTimer(); SX.sync(); render(); SX.loadSet(true); } toast('Undone'); });
   }, fxback: () => { sheet(); normal(); },
   felt: v => { const l = fx(), e = openQ(); sheet(); if (!e) return; e.f = v; settings.fx = l; saveSettings(); toast('Saved'); const s = l.filter(x => x.q === e.q && x.f); if (v === 'Worse' && PARTS.some(p => p[0] === e.q) && s[1] && s[1].f === 'Worse') sheet('<h2>Worse twice now</h2><p>Time to have it looked at by a physiotherapist or a doctor. Until then, leave those lifts out.</p><button class="act" data-a="sheet-x">OK</button>'); },
-  kind: s => { const i = s.indexOf(':'), n = s.slice(i + 1); settings.exKind = Object.assign({}, settings.exKind, { [n]: s.slice(0, i) }); saveSettings(); sheet(); render(); }
+  kind: s => { const i = s.indexOf(':'), n = s.slice(i + 1); settings.exKind = Object.assign({}, settings.exKind, { [n]: s.slice(0, i) }); saveSettings(); SX.barNew(n); sheet(); render(); }
 });
 /* once, after Finish */
 const openQ = () => fx().find(e => e.k === TK() && e.q && !e.f && e.d !== 'rested');
@@ -173,7 +173,7 @@ phone.addEventListener('submit', e => { const f = e.target.closest('.mf'); if (!
 
 /* a new exercise whose name does not say what it is done with */
 SX.askKind = async n => {
-  if (settings.ai.key && settings.aiOk) { const r = (await aiText('Which equipment is the gym exercise ' + JSON.stringify(n) + ' normally done with? Answer with one word: machine, barbell, dumbbell or bodyweight. Cables count as machine.')).toLowerCase(), k = /machine|cable/.test(r) ? 'stack' : /barbell/.test(r) ? 'bar' : /dumbbell/.test(r) ? 'bell' : /body/.test(r) ? 'body' : ''; if (k) { settings.exKind = Object.assign({}, settings.exKind, { [n]: k }); saveSettings(); render(); return; } }
+  if (settings.ai.key && settings.aiOk) { const r = (await aiText('Which equipment is the gym exercise ' + JSON.stringify(n) + ' normally done with? Answer with one word: machine, barbell, dumbbell or bodyweight. Cables count as machine.')).toLowerCase(), k = /machine|cable/.test(r) ? 'stack' : /barbell/.test(r) ? 'bar' : /dumbbell/.test(r) ? 'bell' : /body/.test(r) ? 'body' : ''; if (k) { settings.exKind = Object.assign({}, settings.exKind, { [n]: k }); saveSettings(); SX.barNew(n); render(); return; } }
   sheet(`<h2>What is ${esc(low(n))} done with?</h2><div class="cs">${Object.entries(SX.KN).map(([k, t]) => `<button data-do="kind:${k}:${esc(n)}">${t}</button>`).join('')}</div>`);
 };
 SX.read = read; SX.planFor = (F, k) => plan(F, listOf(newSession({ week: 1, dayKey: k }).exercises), new Set());
