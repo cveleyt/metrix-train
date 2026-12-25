@@ -57,7 +57,7 @@
     if (t.dead) { S.state = 'login'; const e = new Error('Sign in again to sync'); throw e; }
     if (now() < t.exp) return t;
     try { const n = await authCall('refresh_token', { refresh_token: t.refresh }); n.user = t.user; LS.setItem('mx.cloud', JSON.stringify(n)); return n; }
-    catch (e) { if (e.status >= 400 && e.status < 500) { t.dead = true; LS.setItem('mx.cloud', JSON.stringify(t)); S.state = 'login'; emit(); } throw e; }
+    catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) { t.dead = true; LS.setItem('mx.cloud', JSON.stringify(t)); S.state = 'login'; emit(); } throw e; }
   }
   async function rest(method, path, body, extra) {
     const t = await token();
@@ -74,7 +74,7 @@
   }
 
   /* local records */
-  const KV = ['settings', 'myfoods', 'meas', 'notes', 'notelog', 'feedback', 'fooddel'];
+  const KV = ['settings', 'myfoods', 'meas', 'notes', 'notelog', 'feedback', 'fooddel', 'errs'];
   let TOMB = {};   // food entry ids deleted on any phone, so a merge never brings them back
   function stripSettings(o) { const c = JSON.parse(JSON.stringify(o)); if (c.ai) delete c.ai.key; return c; }
   function local(P) {
@@ -98,6 +98,7 @@
       return { daily: Object.keys(daily).length ? daily : null, food: food.length ? food : null };
     }
     if (k === 'k:feedback') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + (n.sid || ''), n)); return [...m.values()].sort((a, b) => a.t - b.t); }
+    if (k === 'k:errs') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + n.m, n)); return [...m.values()].sort((a, b) => a.t - b.t).slice(-20); }
     if (k === 'k:notelog') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + n.name, n)); return [...m.values()].sort((a, b) => a.t - b.t); }
     if (k === 'k:notes' || k === 'k:meas' || k === 'k:fooddel') return Object.assign({}, R, L);
     if (k === 'k:myfoods') { const m = new Map(); [...R, ...L].forEach(x => m.set(JSON.stringify(x), x)); return [...m.values()]; }

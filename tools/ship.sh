@@ -22,6 +22,7 @@ for f in *.js; do node --check "$f" || { echo "SYNTAX ERROR in $f"; exit 1; }; d
 grep -q "?v=$OLD" index.html && { echo "old version left in index.html"; exit 1; }
 echo "$ROW" >> docs/DECISIONS.md
 git add -A
-git -c user.name=Elie -c user.email=noreply@users.noreply.github.com commit -q -m "$MSG" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git -c user.name=Elie -c user.email=noreply@users.noreply.github.com commit -q -m "$MSG" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>${CLAUDE_SESSION:+
+Claude-Session: $CLAUDE_SESSION}"
 git push -q
 echo "shipped $OLD -> $NEW, cache v$CN -> v$((CN+1)): $(git log --oneline -1)"

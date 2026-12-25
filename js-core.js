@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.35.0';
+const VERSION = '3.35.1';
 const CHANGELOG = [
+  { v: '3.35.1', items: ['A workout you finish hours or days late now keeps the day and time you really trained', 'A busy server no longer signs you out of sync', 'The app now keeps a short list of its own errors and syncs it, so bugs can be found without a screenshot', 'Messages no longer cover the Done button after a workout, and light mode text is easier to read'] },
   { v: '3.35.0', items: ['Fixed: Estimate with AI works again from the new AI button in Fuel, and its messages show right under the input']  },
   { v: '3.34.0', items: ['Today matches its sample: rings say MET or how much is left, the body card shows your 7-day average, weekly rate and goal ETA, and supplements are one-tap chips', 'Workout matches its sample: End and the set count on top, rest time and each side under the exercise name, a Note button, and the rest of the workout as a simple Up next list', 'Me: back to Today on top, Sync and File backup with their status, About at the bottom', 'Weights logged before you turned on EACH SIDE are converted, so last time, Try and new bests compare like with like (80 total shows as 40 each side)']  },
   { v: '3.33.0', items: ['Fuel now matches the approved sample: protein with a tick where it counts as met, a compact energy row with its tag, and carbs, fat and fiber as thin bars on one line each', 'The meal and numbers options appear only once you type or pick something', 'Meals sit in one list']  },
@@ -96,7 +97,7 @@ function LSset(k, v) {
 function toast(m) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
-  const tb = document.querySelector('.dock') || document.querySelector('.tbar'), nav = document.querySelector('.nav, nav'); t.style.bottom = ((tb ? tb.offsetHeight : 0) + (nav && !tb ? nav.offsetHeight : 0) + 16) + 'px';
+  const tb = document.querySelector('.dock') || document.querySelector('.tbar') || document.querySelector('.sumbar'), nav = document.querySelector('.nav, nav'); t.style.bottom = ((tb ? tb.offsetHeight : 0) + (nav && !tb ? nav.offsetHeight : 0) + 16) + 'px';
   t.textContent = m; t.className = 'show';
   clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = ''; }, 2600);
 }
@@ -147,6 +148,16 @@ document.addEventListener('focusout', () => setTimeout(() => {
   if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
   window.mxNeedRender = false; try { render(); } catch (e) {}
 }, 350));
+/* Keep the last 20 app errors and sync them, so bugs can be found without a screenshot. No personal data. */
+function logErr(m, src) {
+  try {
+    const l = LSget('mx.errs', []), msg = String(m || 'error').slice(0, 200), p = l[l.length - 1];
+    if (p && p.m === msg && p.v === VERSION) { p.n = (p.n || 1) + 1; p.t = Date.now(); } else l.push({ t: Date.now(), v: VERSION, w: view.name, m: msg, s: String(src || '').split('/').pop().slice(0, 60) });
+    localStorage.setItem(K('mx.errs'), JSON.stringify(l.slice(-20)));
+  } catch (e) { /* never let the logger break the app */ }
+}
+window.addEventListener('error', e => { if (e.message) logErr(e.message, (e.filename || '') + ':' + (e.lineno || '')); });
+window.addEventListener('unhandledrejection', e => { const r = e.reason; logErr((r && r.message) || r, 'promise'); });
 let fabMoved = false;
 let view = { name: 'home', params: {} };
 let open = 0;
@@ -235,18 +246,30 @@ function startSession(sel) {
   open = 0; replacing = -1; go('workout');
 }
 
+/* When did this workout really happen? Finish is sometimes tapped a day or more later, so use the times
+   the sets were logged: split them where there is a gap over 3 hours and keep the biggest group.
+   A normal workout (last set under 3 hours ago) still ends when Finish is tapped. */
+function workoutTimes(c, now) {
+  const GAP = 3 * 36e5, at = c.exercises.flatMap(x => x.sets.filter(t => t.done && t.at).map(t => t.at)).sort((a, b) => a - b);
+  if (!at.length) return now - c.startedAt > 2 * GAP ? { start: c.startedAt, end: c.startedAt + 36e5 } : { start: c.startedAt, end: now };
+  const g = [[at[0]]];
+  for (let i = 1; i < at.length; i++) { if (at[i] - at[i - 1] > GAP) g.push([]); g[g.length - 1].push(at[i]); }
+  const b = g.reduce((m, x) => (x.length > m.length ? x : m)), first = b[0], last = b[b.length - 1];
+  return { start: c.startedAt <= first && first - c.startedAt <= GAP ? c.startedAt : first, end: b === g[g.length - 1] && now - last <= GAP ? now : last };
+}
 function finishWorkout() {
-  const c = active;
+  const c = active, wt = workoutTimes(c, Date.now()), late = dkey(wt.end) !== todayKey();
   const s = {
-    id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: c.startedAt, finishedAt: Date.now(), deload: c.deload, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
+    id: c.id, week: c.week, dayKey: c.dayKey, name: c.name, startedAt: wt.start, finishedAt: wt.end, deload: c.deload, skipped: c.exercises.filter(x => x.skipped && !x.sets.some(t => t.done)).map(x => ({ name: x.name, why: x.skipWhy || '' })), note: '', updatedAt: Date.now(),
     exercises: c.exercises.map(x => ({ slotId: x.orig ? null : x.slotId, name: x.name, nw: x.nw, ps: exOpt(x.name).ps || undefined, bar: exOpt(x.name).ps && exOpt(x.name).bar ? exOpt(x.name).bar : undefined, sets: x.sets.filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true, rest: t.rest, rpe: t.rpe })), warm: (x.warm || []).filter(t => t.done).map(t => ({ w: t.w, r: t.r, done: true })) })).filter(x => x.sets.length)
   };
   sessions.push(s); saveSessions();
   active = null; LSset('mx.active', null);
   timer = null; saveTimer();
   settings.override = null; saveSettings();
-  if (typeof autoSupps === 'function') autoSupps('train');
+  if (!late && typeof autoSupps === 'function') autoSupps('train');
   go('summary', { id: s.id }, true);
+  if (late) toast('Saved on ' + fd(wt.end) + ', the day you trained');
 }
 
 function setW(c, i, j, nw) {

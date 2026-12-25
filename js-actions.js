@@ -190,7 +190,7 @@ async function act(a, el) {
       if (rv) { const v = parseInt(rv.value, 10); t.r = isNaN(v) || v < 0 ? 0 : v; }
       fixSet = null; persist(); render(); toast('Set ' + (j + 1) + ' fixed'); break;
     }
-    case 'fix-undo': cur().exercises[i].sets[j].done = false; fixSet = null; persist(); render(); break;
+    case 'fix-undo': cur().exercises[i].sets[j].done = false; delete cur().exercises[i].sets[j].at; fixSet = null; persist(); render(); break;
     case 'rstep': { const q = cur().exercises[i].sets[j]; q.r = Math.max(0, (q.r || 0) + (el.dataset.d === '+' ? 1 : -1)); persist(); render(); break; }
     case 'r-in': {
       const v = parseInt(el.value, 10); cur().exercises[i].sets[j].r = isNaN(v) || v < 0 ? 0 : v; persist(); updGo(i, j); break;
@@ -206,6 +206,7 @@ async function act(a, el) {
         zeroOk = null;
       }
       t.done = !t.done;
+      if (!view.params.edit) { if (t.done) t.at = Date.now(); else delete t.at; }
       let moved = false;
       if (t.done) {
         buzz(20); flashSet = { i, j, t: Date.now() };

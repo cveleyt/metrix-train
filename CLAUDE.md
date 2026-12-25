@@ -23,6 +23,8 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 - CSS is all inside `index.html`. Sizes in rem; anything at or under 13px uses `max(12px, Xrem)`. No CSS zoom. Root font size comes from `settings.scale` (0.82, 0.9, 1 = Small, Medium, Large = 14, 15, 16 px).
 - Color tokens: `--acc`, `--accf` (filled buttons, white text), `--kcal`, `--prot`, `--move`, `--rest`, macros mono (`--carb`, `--fat`, `--fib`), `--dtx` danger.
 - Data in localStorage with prefix `mx.` (or the user prefix in `mx.pfx`): settings, daily, food, sessions, myfoods, notes, feedback, fooddel (food tombstones).
+- App errors: last 20 are kept in `mx.errs` and synced (kv key `errs`). Read them with the Supabase connector before asking for screenshots.
+- Workout times come from `workoutTimes` in js-core.js (set `at` stamps), not from when Finish is tapped.
 - PR rule: one function, `beats` / `bestSet` / `isPR` in js-workout.js. Weights can be per side or total; always compare through `sideConv`.
 
 ## Ship a change
@@ -32,6 +34,7 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 ## Test before shipping
 1. `python3 -m http.server 8123` in the repo root.
 2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
+   Also run `tools/late-finish.js`: a workout finished days late must keep the day it was trained.
 3. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
 4. A fix is only confirmed after the owner tries it on his phone. Say so.
 

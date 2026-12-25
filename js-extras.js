@@ -153,7 +153,7 @@ function reviewView() {
     const e1 = (s, n) => { const e = s.exercises.find(y => y.name === n); return e ? Math.max(0, ...e.sets.filter(t => t.done).map(t => score(t.w, t.r))) : 0; };
     const ord = sessions.slice().sort((a, b) => a.finishedAt - b.finishedAt);
     return top.map(n => { const ss = ord.filter(s => e1(s, n) > 0), a = e1(ss[0], n), b = e1(ss[ss.length - 1], n), pc = a ? Math.round((b - a) / a * 100) : 0;
-      return `<div class="li"><span>${pc > 0 ? '<span class="rvm2" aria-label="Up"></span>' : ''}${esc(n)}</span><span style="white-space:nowrap"><b>${r1(dw(b))}</b> <span class="dim">${pc > 0 ? '+' : ''}${pc}%</span></span></div>`; }).join('');
+      return `<div class="li"><span>${pc > 0 ? '<span class="rvm2" role="img" aria-label="Up"></span>' : ''}${esc(n)}</span><span style="white-space:nowrap"><b>${r1(dw(b))}</b> <span class="dim">${pc > 0 ? '+' : ''}${pc}%</span></span></div>`; }).join('');
   })();
   return `<div class="wsheet"><span>SHEET W${String(nextWorkout().week).padStart(2, '0')}</span><span>${fdm(mon0)} TO ${fdm(sun0)}</span></div>
   <p style="margin:0 0 14px;font-size:1.1875rem;font-weight:700;line-height:1.3;color:var(--ink)">${esc(find.charAt(0).toUpperCase() + find.slice(1))}.</p>

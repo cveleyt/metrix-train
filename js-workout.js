@@ -104,8 +104,8 @@ function setRail(ex, x, i) {
   const val = t => ex.noWeight ? t.r + ' reps' : r1(dw(t.w)) + ' &times; ' + t.r;
   const cells = x.sets.map((t, j) => t.done
     ? `<button class="rc f${fixSet && fixSet.i === i && fixSet.j === j ? ' on' : ''}${flashSet && flashSet.i === i && flashSet.j === j && Date.now() - flashSet.t < 1700 ? ' sfresh' : ''}" data-act="fix-open" data-i="${i}" data-j="${j}" aria-label="Set ${j + 1} logged, ${ex.noWeight ? '' : r1(dw(t.w)) + ' ' + UW() + (po.ps ? ' each' : '') + ', '}${t.r} reps. Tap to fix"><span class="rck" aria-hidden="true">${CK_S}</span>${val(t)}</button>`
-    : `<span class="rc ${j === cj ? 'n' : 'u'}" aria-label="Set ${j + 1}, ${j === cj ? 'now' : 'to do'}">${j === cj ? 'Set ' + (j + 1) : j + 1}</span>`);
-  return `<div class="rail" role="list" aria-label="Sets">${cells.join('<span class="rj" aria-hidden="true"></span>')}</div>`;
+    : `<span role="img" class="rc ${j === cj ? 'n' : 'u'}" aria-label="Set ${j + 1}, ${j === cj ? 'now' : 'to do'}">${j === cj ? 'Set ' + (j + 1) : j + 1}</span>`);
+  return `<div class="rail" role="group" aria-label="Sets">${cells.join('<span class="rj" aria-hidden="true"></span>')}</div>`;
 }
 let flashSet = null, moreOpen = -1;
 function exCard(c, x, i, edit) {
@@ -240,6 +240,6 @@ views.summary = p => {
   <div class="mchips" role="group" aria-label="Note type" style="margin-top:8px">${FB_TAGS.map(g => `<button type="button" class="ntg${saved && (saved.tags || []).includes(g) ? ' on' : ''}" data-act="nt-tag" aria-pressed="${!!(saved && (saved.tags || []).includes(g))}">${g}</button>`).join('')}</div>
   <small class="dim" style="display:block;margin-top:8px">Saved when you tap Done. Leave it empty to skip.</small></div>
   <div class="card"><span class="m">NEXT WORKOUT</span><h3 style="margin:4px 0 0">${esc(nd.name)}, week ${n.week}</h3></div>
-  <div class="row" style="position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(transparent,var(--bg) 30%);flex-wrap:nowrap;gap:8px"><button class="btn ghost" style="flex:1" data-act="edit-session" data-id="${esc(s.id)}">Edit</button><button class="btn" style="flex:1.6" data-act="summary-done" data-id="${esc(s.id)}">Done</button></div><button class="mini" style="display:block;margin:0 auto 20px;min-height:44px;background:none;border:0;color:var(--dtx)" data-act="delete-session" data-id="${esc(s.id)}">Delete this workout</button>`;
+  <div class="row sumbar" style="position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(transparent,var(--bg) 30%);flex-wrap:nowrap;gap:8px"><button class="btn ghost" style="flex:1" data-act="edit-session" data-id="${esc(s.id)}">Edit</button><button class="btn" style="flex:1.6" data-act="summary-done" data-id="${esc(s.id)}">Done</button></div><button class="mini" style="display:block;margin:0 auto 20px;min-height:44px;background:none;border:0;color:var(--dtx)" data-act="delete-session" data-id="${esc(s.id)}">Delete this workout</button>`;
 };
 
