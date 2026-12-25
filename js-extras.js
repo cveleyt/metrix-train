@@ -245,31 +245,33 @@ function fillFood(name, v) {
   [['fd-kcal', Math.round(v.kcal || 0)], ['fd-p', v.p], ['fd-c', v.c], ['fd-f', v.f], ['fd-fi', v.fi]].forEach(([id, val]) => { const i = $('#' + id); if (i) i.value = val == null ? '' : Math.round(val * 10) / 10; });
   const b = $('[data-act=food-add]'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
-async function readLabel(file) {
-  scMsg('Reading the label...');
-  let b64;
+const LABEL_ASK = 'Read this food package nutrition table. Return the values for ONE WHOLE PACK as printed (use the per pack or per serving column that matches the full package; if only per 100 g is printed, scale by the net weight). Also give a short product name with brand. If a value is not printed, use 0.';
+/* asks the AI about a photo and returns its JSON, or null. The photo is made smaller first and goes only to Google, with the user's own key */
+async function aiImage(file, prompt, schema, ok) {
+  let b64, type = 'image/jpeg';
   try {
     const bmp = await createImageBitmap(file), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
     cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-    b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1]; file = { type: 'image/jpeg' };
-  } catch (e) { b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text: 'Read this food package nutrition table. Return the values for ONE WHOLE PACK as printed (use the per pack or per serving column that matches the full package; if only per 100 g is printed, scale by the net weight). Also give a short product name with brand. If a value is not printed, use 0.' }, { inline_data: { mime_type: file.type || 'image/jpeg', data: b64 } }] }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { name: { type: 'STRING' }, grams: { type: 'NUMBER' }, kcal: { type: 'NUMBER' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' }, fiber_g: { type: 'NUMBER' } }, required: ['name', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'] } }
-  });
+    b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1];
+  } catch (e) { type = file.type || type; try { b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); } catch (x) { return null; } }
+  const body = JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: type, data: b64 } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: schema } });
   for (const m of [...new Set([settings.ai.model, 'gemini-2.5-flash', 'gemini-flash-latest'])]) {
     try {
       const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.ai.key }, body });
       clearTimeout(to); if (!r.ok) continue;
-      const j = await r.json(), t = j.candidates && j.candidates[0] && j.candidates[0].content.parts[0].text, d = JSON.parse(t || '{}');
-      if (!(d.kcal > 0)) continue;
-      closeModal();
-      fillFood((d.name || 'Scanned product') + (d.grams ? ' (' + Math.round(d.grams) + ' g)' : ''), { kcal: d.kcal, p: d.protein_g, c: d.carbs_g, f: d.fat_g, fi: d.fiber_g });
-      toast('Check the numbers, then add. The barcode is saved with it.'); return;
+      const j = await r.json(), t = j.candidates && j.candidates[0] && j.candidates[0].content.parts[0].text, d = JSON.parse(t || 'null'); if (ok(d)) return d;
     } catch (e) { /* next model */ }
   }
-  scMsg('Could not read the label. Try a sharper photo of the table, flat and well lit, or type the numbers in Fuel.');
+  return null;
+}
+async function readLabel(file) {
+  scMsg('Reading the label...');
+  const d = await aiImage(file, LABEL_ASK, { type: 'OBJECT', properties: { name: { type: 'STRING' }, grams: { type: 'NUMBER' }, kcal: { type: 'NUMBER' }, protein_g: { type: 'NUMBER' }, carbs_g: { type: 'NUMBER' }, fat_g: { type: 'NUMBER' }, fiber_g: { type: 'NUMBER' } }, required: ['name', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'] }, x => x && x.kcal > 0);
+  if (!d) { scMsg('Could not read the label. Try a sharper photo of the table, flat and well lit, or type the numbers in Fuel.'); return; }
+  closeModal();
+  fillFood((d.name || 'Scanned product') + (d.grams ? ' (' + Math.round(d.grams) + ' g)' : ''), { kcal: d.kcal, p: d.protein_g, c: d.carbs_g, f: d.fat_g, fi: d.fiber_g });
+  toast('Check the numbers, then add. The barcode is saved with it.');
 }
 async function lookupCode(code) {
   code = String(code || '').replace(/\D/g, '');

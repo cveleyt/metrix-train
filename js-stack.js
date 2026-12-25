@@ -524,7 +524,7 @@ addEventListener('pointermove', e => {
 const up = e => {
   if (!g || e.pointerId !== g.pid) return; const q = g; g = null;
   if (q.c) return;
-  if (q.w) { const d = dragW, kb = $('#kg').getBoundingClientRect(); dragW = null; keepSoon(); if (d.m < 5 && e.clientX > kb.left && e.clientX < kb.right && e.clientY > kb.top && e.clientY < kb.bottom) return typeSheet(); if (kind() !== 'stack') return gearUp(e, d); if (d.m < 5) { const i = Math.floor(scroll.v + (e.clientY - stage.getBoundingClientRect().top - head) / pitch); pinS.go(Math.max(0, i)); follow(i); buzz(6); } else pinS.go(Math.max(0, Math.round(pinS.v))); return; }
+  if (q.w) { const d = dragW, kb = $('#kg').getBoundingClientRect(); dragW = null; keepSoon(); if (d.m < 5 && e.clientX > kb.left && e.clientX < kb.right && e.clientY > kb.top && e.clientY < kb.bottom) return void setTimeout(typeSheet, 40); if (kind() !== 'stack') return gearUp(e, d); if (d.m < 5) { const i = Math.floor(scroll.v + (e.clientY - stage.getBoundingClientRect().top - head) / pitch); pinS.go(Math.max(0, i)); follow(i); buzz(6); } else pinS.go(Math.max(0, Math.round(pinS.v))); return; }
   const dy = e.clientY - q.y;
   if (open) { if (dy > 110 || q.vy > 600) { shut(); Y[q.id].s = clamp(q.vy, 0, 2500); } else Y[q.id].go(0, q.vy); return; }
   if (e.type !== 'pointercancel' && (q.m < 6 || dy < -50 || q.vy < -500)) { show(q.id); Y[q.id].s = clamp(q.vy, -3000, 0); } else Y[q.id].go(q.base, q.vy);
@@ -780,7 +780,7 @@ function boot() {
 }
 let rw = 0; addEventListener('resize', () => { if (!SX.ready || host.hidden) return; if (phone.clientWidth === rw && (phone.classList.contains('asking') || SX.typing())) return; rw = phone.clientWidth; measure(); arrange(true); if (!st.done && open !== 'train') sizeStage(); buildW(); if (editing) panel(); stir(1); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SX.ready && !host.hidden) stir(1); });
-Object.assign(SX, { root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
+Object.assign(SX, { root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, guard, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
 for (const [k, f, w] of [['st', () => st], ['H', () => H], ['W', () => W], ['open', () => open], ['dayK', () => dayK], ['LIFTS', () => LIFTS], ['C', () => C], ['ex', () => ex0, v => { st.ex = v; }], ['pick', () => pick, v => { pick = v; dr = null; }]]) Object.defineProperty(SX, k, { get: f, set: w || (() => {}) });
 { const l = root.querySelector('link'), ok = () => { rw = phone.clientWidth; SX.parts.length && boot(); if (document.fonts) document.fonts.ready.then(() => { if (!st.done) sizeStage(); place(); }); }; l.onload = ok; l.onerror = ok; }
 });

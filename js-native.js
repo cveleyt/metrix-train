@@ -59,7 +59,7 @@ const NX = (() => {
   /* permissions */
   N.askHealth = async () => {
     try {
-      if (N.st && N.st.steps && N.st.sleep) { await N.pull(); sheet(); return; }
+      if (N.st && N.st.steps && N.st.sleep) { await N.pull(); if (!skHere()) sheet(); return; }
       const t = Date.now(); N.st = await call('askHealth');
       if (!(N.st.steps || N.st.sleep) && Date.now() - t < 1200) await call('openSettings', { page: 'health' });   // Android no longer shows the question
     } catch (e) { toast(e && e.message || 'Could not open Health Connect'); }
@@ -79,6 +79,7 @@ const NX = (() => {
   const lastTxt = () => { const l = N.last; if (!l) return 'From Health Connect, last 7 days'; if (l.err) return 'Health Connect did not answer'; const a = Object.keys(l.steps).length, b = Object.keys(l.sleep).length; return a || b ? 'Found steps on ' + a + ' and sleep on ' + b + ' of 7 days' : 'Health Connect has no steps or sleep'; };
   const APPS = { 'com.sec.android.app.shealth': 'Samsung Health', 'com.google.android.apps.fitness': 'Google Fit' };
   const appName = p => APPS[p] || (/^com\.android\.healthconnect\.phone/.test(p) || p === 'android' ? 'this phone' : p);
+  N.appName = appName; N.code = () => call('scan');
   function sheet() {
     const l = N.last || {}, say = (f, v) => v == null ? 'none' : f === 'steps' ? Math.round(v).toLocaleString() : sleepTxt(v / 60);
     const line = k => `<div class="nx-d"><span>${k === todayKey() ? 'Today' : fd(kDate(k))}</span>${['steps', 'sleep'].map(f => `<b>${say(f, (l[f] || {})[k])}</b>`).join('')}</div>`;

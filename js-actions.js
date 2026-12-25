@@ -3,6 +3,13 @@
 /* ---------- actions ---------- */
 function firstIncomplete(c) { const i = c.exercises.findIndex(x => !x.skipped && x.sets.some(t => !t.done)); return i < 0 ? 0 : i; }
 
+/* deletes everything on this phone and, through sync, in the cloud. The caller asks first */
+function wipeAll() {
+  ['mx.sessions', 'mx.active', 'mx.settings', 'mx.timer', 'mx.daily', 'mx.food', 'mx.myfoods', 'mx.meas', 'mx.notes', 'mx.notelog', 'mx.feedback', 'mx.usage'].forEach(k => localStorage.removeItem(K(k)));
+  sessions = []; daily = {}; food = {}; myfoods = []; meas = {}; notes = {}; notelog = []; feedback = []; phKeys = []; try { indexedDB.deleteDatabase('mx-photos-' + (USER ? USER.id : 'x')); } catch (e) {} active = null; timer = null; settings = { inc: {}, sound: true, vibrate: true, override: null, theme: 'system', goals: { steps: 10000, sleep: 8, protein: 130 }, ai: { key: '', model: 'gemini-3.1-flash-lite' } };
+  toast('All data deleted'); go('home', {}, true);
+}
+
 /* remember a food for next time, with its latest numbers */
 function keepFood(e) {
   const m = myfoods.find(f => f.name.toLowerCase() === e.name.toLowerCase());
@@ -529,11 +536,7 @@ async function act(a, el) {
     case 'mdl-close': closeModal(); break;
     case 'whatsnew-ok': try { localStorage.setItem('mx.seenVer', VERSION); localStorage.removeItem('mx.fromVer'); } catch (e) {} closeModal(); break;
     case 'reset':
-      if (confirm('Delete ALL your data on this phone and your cloud copy? Export a backup first.') && confirm('Really delete everything? This cannot be undone.')) {
-        ['mx.sessions', 'mx.active', 'mx.settings', 'mx.timer', 'mx.daily', 'mx.food', 'mx.myfoods', 'mx.meas', 'mx.notes', 'mx.notelog', 'mx.feedback', 'mx.usage'].forEach(k => localStorage.removeItem(K(k)));
-        sessions = []; daily = {}; food = {}; myfoods = []; meas = {}; notes = {}; notelog = []; feedback = []; phKeys = []; try { indexedDB.deleteDatabase('mx-photos-' + (USER ? USER.id : 'x')); } catch (e) {} active = null; timer = null; settings = { inc: {}, sound: true, vibrate: true, override: null, theme: 'system', goals: { steps: 10000, sleep: 8, protein: 130 }, ai: { key: '', model: 'gemini-3.1-flash-lite' } };
-        toast('All data deleted'); go('home', {}, true);
-      }
+      if (confirm('Delete ALL your data on this phone and your cloud copy? Export a backup first.') && confirm('Really delete everything? This cannot be undone.')) wipeAll();
       break;
     case 'reload': location.reload(); break;
   }
