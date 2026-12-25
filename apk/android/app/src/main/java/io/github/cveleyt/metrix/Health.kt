@@ -55,7 +55,8 @@ object Health {
     /**
      * Totals per day for the last days: {steps: {day: count}, sleep: {day: minutes}}.
      * Health Connect removes double counting between phone and watch, but it leaves out apps missing from its priority list.
-     * Those days are filled from the entries themselves. apps names who wrote the entries.
+     * Steps are never lower than the best single app (Tally). Sleep is filled from the entries on days without a total.
+     * apps names who wrote the entries, by has today's steps of each app.
      * A night belongs to the day he woke up: from 18:00 the day before to 18:00.
      */
     suspend fun read(c: Context, days: Int): JSObject {
@@ -79,16 +80,22 @@ object Health {
             }
         }
         val apps = sortedSetOf<String>()
+        val by = JSObject()
         if (STEPS in got) {
             val all = raw(c, StepsRecord::class, first.atStartOfDay(), LocalDateTime.now())
             apps += all.map { "steps from " + it.metadata.dataOrigin.packageName }
-            fill(steps, all, { it.startTime.atZone(it.startZoneOffset ?: ZoneId.systemDefault()).toLocalDate() }, { it.count })
+            all.groupBy { it.startTime.atZone(it.startZoneOffset ?: ZoneId.systemDefault()).toLocalDate() }.forEach { (d, l) ->
+                val per = l.groupBy({ it.metadata.dataOrigin.packageName }, { Entry(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), it.count) })
+                val n = Tally.day(steps.optLong(d.toString(), 0), per)
+                if (n > 0) steps.put(d.toString(), n)
+                if (d == today) per.forEach { (app, e) -> by.put(app, Tally.one(e)) }
+            }
         }
         if (SLEEP in got) {
             val all = raw(c, SleepSessionRecord::class, first.minusDays(1).atTime(18, 0), today.atTime(18, 0))
             apps += all.map { "sleep from " + it.metadata.dataOrigin.packageName }
             fill(sleep, all, { it.endTime.atZone(it.endZoneOffset ?: ZoneId.systemDefault()).toLocalDateTime().plusHours(6).toLocalDate() }, { minutes(it) })
         }
-        return JSObject().put("steps", steps).put("sleep", sleep).put("apps", apps.joinToString(", "))
+        return JSObject().put("steps", steps).put("sleep", sleep).put("apps", apps.joinToString(", ")).put("by", by)
     }
 }
