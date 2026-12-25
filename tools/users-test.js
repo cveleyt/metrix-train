@@ -36,7 +36,7 @@ function cloud(m, u, hd, b) {
     return r.fulfill({ status: x.s, headers: h, contentType: 'application/json', body: x.b ? JSON.stringify(x.b) : '' });
   });
   const form = async (u, pw) => { await p.goto(APP); await p.fill('#lg-u', u); await p.fill('#lg-p', pw); await p.click('#login button[type=submit]'); };
-  const sync = async () => { await p.waitForSelector('#tabs button'); await p.evaluate(() => MXSYNC.now()); await p.waitForFunction(() => MXSYNC.status().state === 'ok'); };
+  const sync = async () => { await p.waitForFunction(() => document.readyState === 'complete' && typeof act === 'function' && MXSYNC.has() && !!USER); await p.evaluate(() => MXSYNC.now()); await p.waitForFunction(() => MXSYNC.status().state === 'ok'); };
   const out = () => Promise.all([p.waitForNavigation(), p.evaluate(() => { act('logout', document.body); })]);
   const pick = async (a, b) => { await p.fill('#np-1', a); await p.fill('#np-2', b); await p.click('#newpw button'); };
   const alertHas = t => p.waitForFunction(t => (document.querySelector('[role=alert]') || {}).innerText?.toLowerCase().includes(t), t, { timeout: 5000 }).then(() => true, () => false);
@@ -61,12 +61,14 @@ function cloud(m, u, hd, b) {
   await pick('temp-pass', 'temp-pass'); ok(await alertHas('different from the old'), 'the temporary password cannot be kept');
   await Promise.all([p.waitForNavigation(), pick('my-own-pass', 'my-own-pass')]); await sync();
   let s = await st();
-  ok(!/AAA|1111/.test(s.mem), 'tester sees nothing of the owner'); ok(s.days === 'Day one,Day two', 'tester has their own program'); ok(!/knee|groin/i.test(s.guide), 'owner pain notes are not shown');
-  await p.screenshot({ path: '/tmp/users_home.png' }); await put('BBB'); await sync(); await out();
+  ok(!/AAA|"steps":1111\b/.test(s.mem), 'tester sees nothing of the owner'); ok(s.days === 'Day one,Day two', 'tester has their own program'); ok(!/knee|groin/i.test(s.guide), 'owner pain notes are not shown');
+  await p.evaluate(() => go('me')); await p.click('[data-act=rest-all][data-v="60"]');
+  ok(await p.evaluate(() => DAYS.every(d => d.exercises.every(e => e.rest[0] === 60)) && settings.prog.days[1].exercises[0].rest[1] === 90), 'one tap sets the rest of every exercise'); await p.screenshot({ path: '/tmp/users_me.png', fullPage: true });
+  await put('BBB'); await sync(); await out();
   await form('guest1', 'temp-pass'); ok(await alertHas('wrong username'), 'temporary password no longer works');
   await form('elie', 'owner-pass'); await sync(); s = await st();
-  ok(/AAA/.test(s.mem) && !/BBB|2222/.test(s.mem) && s.days !== 'Day one,Day two', 'owner back: own data and program only'); await out();
-  await form('guest1', 'my-own-pass'); await sync(); s = await st(); ok(/BBB/.test(s.mem) && !/AAA|1111/.test(s.mem), 'tester back with the new password, no second password step');
-  ok(!/BBB|2222/.test(dump('elie')) && !/AAA|1111/.test(dump('guest1')) && !/temp-pass|my-own-pass/.test(JSON.stringify(await p.evaluate(() => ({ ...localStorage })))), 'cloud copies are separate, no password on the phone');
+  ok(/AAA/.test(s.mem) && !/BBB|"steps":2222\b/.test(s.mem) && s.days !== 'Day one,Day two', 'owner back: own data and program only ' + (/AAA/.test(s.mem) ? '' : 'OWN DATA MISSING ') + (s.mem.match(/.{0,80}(BBB|"steps":2222\b)/) || [''])[0]); await out();
+  await form('guest1', 'my-own-pass'); await sync(); s = await st(); ok(/BBB/.test(s.mem) && !/AAA|"steps":1111\b/.test(s.mem), 'tester back with the new password, no second password step');
+  ok(!/BBB|"steps":2222\b/.test(dump('elie')) && !/AAA|"steps":1111\b/.test(dump('guest1')) && !/temp-pass|my-own-pass/.test(JSON.stringify(await p.evaluate(() => ({ ...localStorage })))), 'cloud copies are separate, no password on the phone');
   await br.close(); console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
 })();

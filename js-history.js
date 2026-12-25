@@ -237,6 +237,6 @@ views.exsheet = p => {
   }
   const nt = notes[name];
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap">${back}<span class="m" style="margin:0">EXERCISE SHEET</span><span style="width:56px"></span></div>
-  <h2 style="margin:12px 0 2px">${esc(name)}</h2><div class="dim" style="margin-bottom:12px">${days.length ? esc(days.map(d => d.name).join(' and ')) : 'Not in your program'}${ex && ex.lo ? ', ' + ex.sets + ' x ' + ex.lo + '-' + ex.hi : ''}${rows.length ? ', logged ' + rows.length + (rows.length === 1 ? ' time' : ' times') : ''}</div>
+  <h2 style="margin:12px 0 2px">${esc(name)}</h2><div class="dim" style="margin-bottom:12px">${days.length ? esc(days.map(d => d.name).join(' and ')) : 'Not in your program'}${ex && ex.lo ? ', ' + ex.sets + ' x ' + (ex.lo === ex.hi ? ex.lo : ex.lo + '-' + ex.hi) : ''}${rows.length ? ', logged ' + rows.length + (rows.length === 1 ? ' time' : ' times') : ''}</div>
   ${body}${nt && (nt.note || nt.machine) ? `<div class="card"><span class="m">YOUR NOTE</span><div style="margin-top:4px">${nt.machine ? '<b>Machine:</b> ' + esc(nt.machine) + '<br>' : ''}${esc(nt.note || '')}</div></div>` : ''}`;
 };
