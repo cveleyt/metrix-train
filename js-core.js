@@ -2,8 +2,10 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.43.0';
+const VERSION = '3.45.0';
 const CHANGELOG = [
+  { v: '3.45.0', items: ['One rest time for every exercise, in Me (or You in Stack). A single exercise can still differ, in Program', 'Friends who test the app can sign in with their own program and choose their own password. Nobody sees your data', 'Long workout names fit on the home widget'] },
+  { v: '3.44.0', items: ['Rest: when the countdown ends, the next set counts as started by itself. No tap needed, and the rest is written down for you', 'The phone vibrates at 10 seconds left, at 5, and when the set starts', 'Android app 1.1.0: with the phone locked you see a large countdown, the next set with its weight, and what comes after the last set', 'MetriX tells you when a new Android app is out, with a download button'] },
   { v: '3.43.0', items: ['Supersets: pair two exercises and they take turns. Log the first and the second one comes up right away, rest starts after both. It works in every look', 'Pair them for today under Change, Make a superset. To keep a pair, open Program, the day, then the exercise', 'Skip, swap, do it later and undo know about pairs. If one of the two is finished, the other goes on as a normal exercise'] },
   { v: '3.42.1', items: ['Barbells have a weight now: 20 kg for the big bar, 10 kg for the EZ bar, picked from the exercise. In Stack, tap the bar button under the plates to change it. The total for both sides and the bar shows under the number', 'Kilos moved now count the bar, also in old workouts, so they compare fairly. Your logged weights and bests did not change', 'Stack: pick a color for each workout. Tap the workout name, then Color'] },
   { v: '3.42.0', items: ['New look: Stack. Up to four widgets you choose on top, the whole app as a stack below: Train, Food, Body and Weeks. Each workout has its own color', 'In a workout you hold the weight: a stack with a pin, a barbell, dumbbells, or a belt with plates for pull-ups. Rings behind it react to every set. Logging is still one tap', 'Say or type that something is off, like my knee hurts or I only have 30 minutes, and today changes with you. Your program stays as it is', 'Food by text, voice, photo or barcode. Hold a plate until it lifts, then drop it in the bin to delete it', 'Every page of the app is in the new style. In You, Where everything went lists them all. Turn Stack on in Me, Look and units. The other looks did not change'] },
@@ -186,7 +188,7 @@ const saveSessions = () => LSset('mx.sessions', sessions);
 const saveSettings = () => LSset('mx.settings', settings);
 const saveTimer = () => { LSset('mx.timer', timer); NX.rest(); };
 const cur = () => (view.params.edit ? editing : active);
-const persist = () => { if (!view.params.edit) LSset('mx.active', active); };
+const persist = () => { if (!view.params.edit) { LSset('mx.active', active); NX.rest(); } };
 
 const doneCount = s => s.exercises.reduce((n, x) => x.skipped ? n : n + x.sets.filter(t => t.done).length, 0);
 const totalCount = s => s.exercises.reduce((n, x) => x.skipped ? n : n + x.sets.length, 0);
@@ -333,12 +335,26 @@ function syncInputs(i) {
 const tel = t => ((t.acc || 0) + (t.state === 'run' && t.start ? (Date.now() - t.start) / 1000 : 0));
 function startTimer(min, max, next, ref, force) {
   const run = force || settings.autoStart !== false;
-  timer = { state: run ? 'run' : 'idle', start: run ? Date.now() : null, acc: 0, min, max, f1: 0, f2: 0, pop: false, next: next || '', ref: ref || null };
+  timer = { state: run ? 'run' : 'idle', start: run ? Date.now() : null, acc: 0, min, max, f1: 0, w: 0, pop: false, next: next || '', ref: ref || null };
   saveTimer();
+}
+/* The rest is over and nobody has to tap: the next set counts as started, and the rest is written on the set before it. */
+const setOn = () => !!(timer && timer.ref && timer.state !== 'idle' && tel(timer) >= timer.min);
+function restDone() {
+  const f = timer && timer.ref, x = f && active && active.exercises[f.i], t = x && x.sets[f.j];
+  if (t && t.done && t.rest !== timer.min) { t.rest = timer.min; LSset('mx.active', active); }
+}
+/* What comes after this rest: {title: the set, text: exercise and weight, after: what follows the last set}. */
+function restNext() {
+  const c = active; if (!c || !timer || !timer.ref) return null;
+  const i = c.exercises[open] && wlOp(c.exercises[open]) ? open : wlNext(c, open < 0 ? -1 : open), x = c.exercises[i]; if (!x) return null;
+  const m = wlMate(c, i), pm = m >= 0 && wlOp(c.exercises[m]) ? c.exercises[m] : null, wlDn = e => e.sets.filter(t => t.done).length;   // the other one of a superset, while it has sets left
+  const ex = exOf(x), n = x.sets.length, j = x.sets.findIndex(t => !t.done), t = x.sets[j], k = c.exercises.findIndex((y, m) => m > i && wlOp(y)), y = c.exercises[k >= 0 ? k : c.exercises.findIndex((q, m) => m !== i && wlOp(q))];
+  return { title: 'Set ' + (j + 1) + ' of ' + n, text: x.name + ', ' + (ex.noWeight || !t.w ? '' : r1(dw(t.w)) + ' ' + UW() + (exOpt(x.name).ps ? ' each side' : '') + ' \u00d7 ') + (t.r || 0) + (ex.noWeight || !t.w ? ' reps' : ''), after: pm && wlDn(pm) <= wlDn(x) ? 'Then ' + pm.name + ', no rest' : j < n - 1 ? '' : pm ? 'Last set. Then ' + pm.name : y ? 'Last set. Then ' + y.name : 'Last set of the workout' };
 }
 function stopTimer(log) {
   if (!timer) return;
-  const el = Math.round(tel(timer)), ref = timer.ref;
+  const el = Math.round(Math.min(tel(timer), timer.min)), ref = timer.ref;
   if (log && el > 0 && ref && active && active.exercises[ref.i] && active.exercises[ref.i].sets[ref.j]) { active.exercises[ref.i].sets[ref.j].rest = el; persist(); toast('Rest logged: ' + fdur(el * 1000)); }
   timer = null; saveTimer();
 }
@@ -357,9 +373,10 @@ function beep(n) {
   } catch (e) {}
 }
 function buzz(p) { if (settings.vibrate && navigator.vibrate) navigator.vibrate(p); }
-function alertUser(level) {
-  if (NX.rang(level)) return;
-  if (level === 1) { beep(2); buzz([200, 100, 200]); } else { beep(3); buzz([300, 100, 300, 100, 300]); }
+/* one long at 10 seconds left, two short at 5, three strong ones and a beep when the set starts. The Android app does the same with the screen locked (Buzz.kt) */
+function alertUser(left) {
+  if (NX.rang(left)) return;
+  if (left) buzz(left === 10 ? 400 : [250, 150, 250]); else { beep(3); buzz([500, 150, 500, 150, 800]); }
 }
 function tick() {
   const c = cur(), el = $('#elapsed');
@@ -369,17 +386,18 @@ function tick() {
   const st = timer.state || 'run', s = tel(timer);
   if (st === 'run') {
     if (!timer.f1 && s >= timer.min) {
-      timer.f1 = 1; saveTimer(); alertUser(1);
+      timer.f1 = 1; restDone(); saveTimer(); alertUser(0);
     }
-    if (!timer.f2 && timer.max > timer.min && s >= timer.max) { timer.f2 = 1; saveTimer(); alertUser(2); }
+    const left = timer.min - s, w = left <= 0 ? 0 : left <= 5 ? 5 : left <= 10 ? 10 : 0;
+    if (w && timer.w !== w) { timer.w = w; saveTimer(); if (left > w - 2 && timer.min > w) alertUser(w); }
   }
   const ready = st !== 'idle' && s >= timer.min, rem = Math.max(0, timer.min - s);
   const wt = document.querySelector('[data-wt]'); if (wt) wt.textContent = ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
   const pp = $('#pp-time');
   if (pp) {
     pp.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
-    $('#pp-label').textContent = st === 'idle' ? 'READY TO START' : st === 'pause' ? 'PAUSED' : ready ? 'READY FOR THE NEXT SET' : 'REST';
-    $('#pp-sub').textContent = ready ? (timer.max > timer.min && s < timer.max ? 'up to ' + fdur(timer.max * 1000) : 'Rest complete') : 'ready at ' + fdur(timer.min * 1000) + (timer.max > timer.min ? ', up to ' + fdur(timer.max * 1000) : '');
+    $('#pp-label').textContent = st === 'idle' ? 'READY TO START' : st === 'pause' ? 'PAUSED' : setOn() ? 'SET STARTED' : ready ? 'REST IS OVER' : 'REST';
+    $('#pp-sub').textContent = ready ? 'Rest was ' + fdur(timer.min * 1000) : 'of ' + fdur(timer.min * 1000);
     setTicks(st === 'idle' ? 0 : ready ? 1 : 1 - rem / timer.min);
     $('#pp-card').classList.toggle('ready', ready && st === 'run');
   }

@@ -14,4 +14,13 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_fg</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
+    <!-- Notification text follows the light or dark background the phone uses. -->
+    <style name="RestTitle" parent="TextAppearance.Compat.Notification.Title" />
+    <style name="RestText" parent="TextAppearance.Compat.Notification" />
+    <style name="RestTime" parent="TextAppearance.Compat.Notification.Title">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+    </style>
 </resources>

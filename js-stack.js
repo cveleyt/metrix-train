@@ -313,7 +313,7 @@ const mmss = v => { const s = Math.ceil(v); return `${Math.floor(s / 60)}:${Stri
 let restK = '';
 function restText(force) {
   const c = $('.cap'); if (!c || st.done) return; const q = restNow(), l = L(), nt = l.note && [l.note.machine, l.note.note].filter(Boolean).join('. '), j = curJ(), pm = wlMate(C, st.ex), tn = pm >= 0 && j >= 0 && wlOp(C.exercises[pm]) ? st.log[pm].length <= st.log[st.ex].length ? `Then ${mid(LIFTS[pm].id)}, no rest` : 'Rest comes after this one' : '', tip = l.off || tn || (nt ? 'Your note: ' + nt : l.up && j === 0 ? 'Every set was at the top last time, so this is one step up.' : l.first && !st.log[st.ex].length ? 'First time. Find a weight you can move cleanly.' : (l.lo ? `${l.lo === l.hi ? l.lo : `${l.lo} to ${l.hi}`} reps${l.side ? ' a side' : ''}. ` : '') + l.tip);
-  const t = q.k === 'run' ? 'Rest ' + mmss(q.left) : q.k === 'pause' ? `Rest is paused at ${mmss(q.left)}. Tap to go on` : q.k === 'idle' ? `Rest ${mmss(timer.min)}. Tap to start` : q.k === 'over' && tel(timer) < timer.max + 20 ? 'Rest is over. Go' : tip;
+  const t = q.k === 'run' ? 'Rest ' + mmss(q.left) : q.k === 'pause' ? `Rest is paused at ${mmss(q.left)}. Tap to go on` : q.k === 'idle' ? `Rest ${mmss(timer.min)}. Tap to start` : q.k === 'over' && tel(timer) < timer.max + 20 ? (setOn() && restNext() ? `${restNext().title} is on, ${mmss(Math.floor(tel(timer) - timer.min))}` : 'Rest is over. Go') : tip;
   if (restK === t && !force) return; const was = restK; restK = t; c.textContent = t; c.classList.toggle('on', q.k === 'run'); if (q.k === 'run') { fill(q.p, /^Rest \d/.test(was)); FD.train.tick(); } else fill(q.k === 'pause' ? q.p : 1);
 }
 let logAt = 0;

@@ -57,7 +57,7 @@ function progAct(a, el) {
     case 'rest-all': {
       const v = +el.dataset.v; if (restAll() === v) return true;
       if (!restAll() && !confirm('Your exercises have different rest times now. Use ' + v + ' seconds for all of them?')) return true;
-      setRestAll(v); toast('Rest is ' + v + ' to ' + (v + 30) + ' seconds for every exercise'); render(); return true;
+      setRestAll(v); toast('Rest is ' + v + ' seconds for every exercise'); render(); return true;
     }
     case 'prog-open': pdraft = PROG_NOW(); go('prog'); return true;
     case 'prog-cancel': pdraft = null; go('me'); return true;

@@ -32,6 +32,7 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 - Quick protein: `daily[day].pq` {b,l,d,s} 0 none to 3 high, grams from `pqG`; `roughP` skips meals that have real food. Use `hasPro` for protein averages and leave calories out on those days.
 - Starting or changing a workout always goes through `startPicked(dayKey)`; never start one with confirm().
 - Workout screen: one list (`wl*` functions in js-workout.js, class prefix `wl-`). `open` is the open exercise, `listAct` handles go to, undo, later, skip and swap. Sets that are logged always stay with the exercise they were done on, and `timer.ref` moves with its exercise. `exCard` is only for editing a finished workout.
+- Rest: ends at the exercise's minimum rest. Nothing has to be tapped: `restDone` writes the rest down and the next set counts as started (`setOn`), the clock then counts up. Vibration at 10, 5 and 0 seconds left: `alertUser` on screen, `Buzz.kt` with the phone locked. `restNext()` makes the lock screen text, sent by `NX.rest` on every save of the timer or the workout. `NX.buzz(times, strengths)` is for looks that want richer vibration.
 - Supersets: two exercises of one day or workout with the same `pair` text. `wlMate`, `wlAfter` (what is next, rest or not), `wlPair` / `wlUnpair` and `wlPairDo` (today, with undo) in js-workout.js serve every look; the `done` action uses `wlAfter`. Anything that removes, moves or replaces an exercise must keep pairs whole (`pairsOk`).
 - Views live in `views.<name>`: home (Today), train, fuel, trends (Progress), me, goals, prog, datasync, summary, exsheet, day.
 - Clicks: any `[data-act]` element goes to `act(a, el)` in `js-actions.js` (homeAct in js-today.js and dailyAct in js-daily.js get first look). Inputs use the change listener; text fields use the input listener.
@@ -39,6 +40,7 @@ Cloud sync: Supabase (`sync.js`, schema in `supabase/schema.sql`).
 - Color tokens: `--acc`, `--accf` (filled buttons, white text), `--kcal`, `--prot`, `--move`, `--rest`, macros mono (`--carb`, `--fat`, `--fib`), `--dtx` danger.
 - Data in localStorage with prefix `mx.` (or the user prefix in `mx.pfx`): settings, daily, food, sessions, myfoods, notes, feedback, fooddel (food tombstones).
 - App errors: last 20 are kept in `mx.errs` and synced (kv key `errs`). Read them with the Supabase connector before asking for screenshots.
+- Users: only the owner is in `users.js`. A tester's name and program come from Supabase (`profiles`, `programs`) at sign in and are kept on the phone in `mx.who`; the first sign in makes them choose a password. Nothing may store the login (`MXSYNC.keep`) before the user prefix is set. How to add one: `docs/TESTERS.md`. This repo is public: never write a tester's name or program in it.
 - Workout times come from `workoutTimes` in js-core.js (set `at` stamps), not from when Finish is tapped.
 - PR rule: one function, `beats` / `bestSet` / `isPR` in js-workout.js. Weights can be per side or total; always compare through `sideConv`.
 
@@ -49,13 +51,13 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 ## Test before shipping
 1. `python3 -m http.server 8123` in the repo root.
 2. `NODE_PATH=$(npm root -g) node tools/smoke.js` runs Playwright on a 390x844 phone with seeded data, opens every main view in dark and light, and reports page errors, text under 12px and horizontal overflow. Screenshots go to /tmp/smoke_*.png. Look at them.
-   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon, Dusk and Horizon on every page, layout untouched) and `tools/list-test.js` (workout list: log, undo, later, skip, swap, finish) and `tools/native-test.js` (Android app side with a fake phone) and `tools/superset-test.js` (supersets, Classic and Stack) and `tools/stack-test.js` (Stack look).
+   Also run `tools/late-finish.js` (workout finished days late keeps its day) and `tools/order-test.js` (workouts in any order) and `tools/home-test.js` (widget home) and `tools/looks-test.js` (Carbon, Dusk and Horizon on every page, layout untouched) and `tools/list-test.js` (workout list: log, undo, later, skip, swap, finish) and `tools/native-test.js` (Android app side with a fake phone) and `tools/superset-test.js` (supersets, Classic and Stack) and `tools/stack-test.js` (Stack look) and `tools/users-test.js` (owner and tester on one phone, first sign in).
 3. After any change to `sync.js` or to how data is saved, also run `NODE_PATH=$(npm root -g) node tools/sync-test.js` (same server, about 15 seconds). It runs two phones on one account against a mock Supabase and prints PASS or FAIL per case, with what was lost. It never contacts the real Supabase. New synced data needs a new case there.
 4. For a specific fix, copy smoke.js and add the steps. Mock outside calls (Gemini, Supabase) with `page.route`; they are blocked in the test box.
 5. A fix is only confirmed after the owner tries it on his phone. Say so.
 
 ## Build the APK
-Only for a change inside `apk/`. Raise `versionCode` and `versionName` in `apk/android/app/build.gradle`, then run `apk/build.sh /mnt/project-files/apk` (needs dl.google.com allowed; it installs the Android SDK itself). The signing key is in the project files, folder `signing`, never in this public repo. The same key must sign every version, or the phone refuses the update.
+Only for a change inside `apk/`. Raise `versionCode` and `versionName` in `apk/android/app/build.gradle`, then run `apk/build.sh /mnt/project-files/apk` (needs dl.google.com allowed; it installs the Android SDK itself). The signing key is in the project files, folder `signing`, never in this public repo. The same key must sign every version, or the phone refuses the update. Run the native tests first: in `apk/android`, `./gradlew -I ../central.init.gradle :app:testDebugUnitTest`. Then copy the APK to `download/MetriX.apk` and raise `APK` in `js-native.js`: the app then tells him a new version is out, with a download button. Merge both together.
 
 ## Docs
 - `docs/DECISIONS.md`: every feature and its verdict (KEPT, CHANGED, DROPPED, PARKED, ON HOLD).
