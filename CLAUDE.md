@@ -46,7 +46,9 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 - `docs/DECISIONS.md`: every feature and its verdict (KEPT, CHANGED, DROPPED, PARKED, ON HOLD).
 - `docs/NEXT_UPDATE.md`: items held for the next UI update.
 
-## Roadmap
-Phase 2 now: one week of real use, bug fixes from screenshots.
-Phase 3 testers: onboarding and program templates, edit workout on new components, modals to bottom sheets, weekly report share, Sentry, own domain, 3 testers.
-Phase 4 nutrition lite. Phase 5 intelligence (after about 6 weeks of data). Phase 6 rebuild decision. Phase 7 Android APK (Capacitor, Health Connect, lock-screen rest alarm).
+## Roadmap (reviewed 2026-12-25, order proposed, owner to confirm)
+Testers are postponed. The widget home (3.36.0) and samples pass 3 (3.37.0) are live.
+1. Gym floor: workout screen rethink, sample first (fewer controls per set, 15 of 450 sets ever used How hard).
+2. Android APK (Capacitor): steps and sleep from Health Connect, rest alarm on the lock screen, then real home screen widgets.
+3. Fuel around quick answers and saved meals. 4. Coach from strength data first. 5. Testers.
+Dropped for now: adaptive calorie target (needs steady food logging).

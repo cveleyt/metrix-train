@@ -562,7 +562,7 @@ async function act(a, el) {
   }
 }
 
-function updGo(i, j) { const x = cur().exercises[i], t = x && x.sets[j], g = $('#r1go-t-' + i); if (!t || !g) return; const ex = exOf(x), po = exOpt(x.name); g.textContent = 'Log ' + (ex.noWeight ? '' : r1(dw(t.w || 0)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x ') + (t.r || 0); }
+function updGo(i, j) { const x = cur().exercises[i], t = x && x.sets[j], g = $('#r1go-t-' + i); if (!t || !g) return; g.textContent = logTxt(x, j); }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   const a = e.target.closest('[data-act]');

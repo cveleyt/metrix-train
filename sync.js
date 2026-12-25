@@ -75,6 +75,7 @@
 
   /* local records */
   const KV = ['settings', 'myfoods', 'meas', 'notes', 'notelog', 'feedback', 'fooddel', 'errs'];
+  let SBASE = null;   // settings as last synced, for merge3
   let TOMB = {};   // food entry ids deleted on any phone, so a merge never brings them back
   function stripSettings(o) { const c = JSON.parse(JSON.stringify(o)); if (c.ai) delete c.ai.key; return c; }
   function local(P) {
@@ -112,6 +113,7 @@
     if (k === 'k:notelog') { const m = new Map(); [...R, ...L].forEach(n => m.set(n.t + '|' + n.name, n)); return [...m.values()].sort((a, b) => a.t - b.t); }
     if (k === 'k:notes' || k === 'k:meas' || k === 'k:fooddel') return Object.assign({}, R, L);
     if (k === 'k:myfoods') { const m = new Map(); [...R, ...L].forEach(x => m.set(JSON.stringify(x), x)); return [...m.values()]; }
+    if (k === 'k:settings' && B !== undefined && isO(SBASE)) return merge3(L, R, SBASE);   // a goal changed here and a color changed there are both kept
     return B === undefined ? R : L;   // sessions, settings: remote wins on a first sync, otherwise this phone wins
   }
 
@@ -126,6 +128,7 @@
     rk.forEach(r => { RM['k:' + r.key] = r.value; });
     TOMB = Object.assign({}, RM['k:fooddel'] || {}, rdj(P + 'fooddel') || {});
     const base = rdj(P + 'sync') || {}, L = local(P), nb = {}, up = {}, del = [], app = {};
+    SBASE = rdj(P + 'syncset');
     const dayBase = rdj(P + 'syncday') || {}, NONE = { daily: null, food: null };   // dayBase: daily numbers as last synced, for merge3
     const hasActive = !!rdj(P + 'active');   // parsed, because a finished workout is stored as the text null
     for (const k of new Set([...Object.keys(L), ...Object.keys(RM), ...Object.keys(base)])) {
@@ -195,7 +198,8 @@
       const d = k.slice(2), v = [L[k], RM[k], up[k], app[k]].find(x => x !== undefined && hash(x) === nb[k]), c = v ? v.daily : dayBase[d];
       if (c) nd[d] = c;
     });
-    busy = true; try { LS.setItem(P + 'syncday', JSON.stringify(nd)); LS.setItem(P + 'sync', JSON.stringify(Object.fromEntries(Object.entries(nb).filter(e => e[1] !== undefined)))); } finally { busy = false; }
+    const sv = nb['k:settings'] === undefined ? null : [L['k:settings'], RM['k:settings'], up['k:settings'], app['k:settings']].find(x => x !== undefined && hash(x) === nb['k:settings']) || SBASE;
+    busy = true; try { if (sv) LS.setItem(P + 'syncset', JSON.stringify(sv)); LS.setItem(P + 'syncday', JSON.stringify(nd)); LS.setItem(P + 'sync', JSON.stringify(Object.fromEntries(Object.entries(nb).filter(e => e[1] !== undefined)))); } finally { busy = false; }
   }
   function reloadSoon(n) {
     if (n > 20) return;

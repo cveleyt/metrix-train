@@ -159,6 +159,14 @@ const CASES = [
     const o = await settle(A, B, cloud);
     eq('answers', o.daily[TODAY], { pq: { b: 2, l: 3 } });
   }],
+  ['Settings: a goal changed on one device, a home widget on the other', async (A, B, cloud) => {
+    await settle(A, B, cloud);
+    await A.p.evaluate(() => { settings.goals.protein = 155; saveSettings(); });
+    await B.p.evaluate(() => { const b = wBoards(); b.gym[0].c = 'amber'; wSave(b); });
+    await settle(A, B, cloud); await settle(A, B, cloud);
+    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.goals.protein, s.home && s.home.gym[0].c]; });
+    eq('phone A', await get(A), [155, 'amber']); eq('phone B', await get(B), [155, 'amber']);
+  }],
   ['Same day: one device corrects a meal, the other adds a meal', async (A, B, cloud) => {
     await addFood(A, TODAY, 'oats', 400); await settle(A, B, cloud);
     await editFood(A, 'oats', 550); await addFood(B, TODAY, 'rice', 300);

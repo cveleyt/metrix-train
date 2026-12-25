@@ -47,7 +47,7 @@ function r1Sets(ex, x, i, sg, prev) {
   const dtxt = (t, j) => {
     const p = prev ? (prev.sets[j] || prev.sets[prev.sets.length - 1]) : null; if (!p) return '';
     if (!ex.noWeight && t.w !== p.w) return (t.w > p.w ? '+' : '') + r1(dw(t.w - p.w)) + ' ' + UW() + ' vs last';
-    return t.r === p.r ? 'same as last' : (t.r > p.r ? '+' : '') + (t.r - p.r) + (Math.abs(t.r - p.r) === 1 ? ' rep' : ' reps') + ' vs last';
+    return t.r === p.r ? 'same as last time' : (t.r > p.r ? '+' : '') + (t.r - p.r) + (Math.abs(t.r - p.r) === 1 ? ' rep' : ' reps') + ' vs last';
   };
   const po = exOpt(x.name), lastDone = sets.reduce((m, t, j) => t.done ? j : m, -1);
   const fresh = j => flashSet && flashSet.i === i && flashSet.j === j && Date.now() - flashSet.t < 1700;
@@ -67,9 +67,8 @@ function r1Sets(ex, x, i, sg, prev) {
   const stepBtns = (act, extra) => `<div class="fstep"><button data-act="${act}" ${extra} data-d="-" aria-label="Decrease">&minus;</button><button data-act="${act}" ${extra} data-d="+" aria-label="Increase">+</button></div>`;
   const wfield = ex.noWeight ? '' : `<div class="ffield"><div class="m wrow"><span>${esc(ex.wlabel || 'WEIGHT')}</span><button class="eachtg${po.ps ? ' on' : ''}" data-act="ps-tog" data-n="${esc(x.name)}" aria-pressed="${!!po.ps}">${po.ps ? '&#10003; ' : ''}EACH SIDE</button></div><label class="fnum"><input data-act="w-in" data-i="${i}" data-j="${cj}" type="number" inputmode="decimal" step="any" min="0" value="${t.w ? cur_ : ''}" placeholder="0" aria-label="Weight of set ${cj + 1}"><span class="dim">${UW()}</span></label><div class="dim fsub" id="pstot-${i}">${po.ps ? psTot(x, t.w || 0) : (pv ? 'last time ' + r1(dw(pv.w)) : '')}</div>${stepBtns('wchip', 'data-i="' + i + '" data-j="' + cj + '"')}</div>`;
   const rfield = `<div class="ffield"><div class="m">${ex.side ? 'REPS PER SIDE' : 'REPS'}</div><label class="fnum"><input data-act="r-in" data-i="${i}" data-j="${cj}" type="number" inputmode="numeric" min="0" value="${t.r || ''}" placeholder="0" aria-label="Reps of set ${cj + 1}"></label><div class="dim fsub">${pv ? 'last time ' + pv.r : 'target ' + lo + ' to ' + hi}</div>${stepBtns('rstep', 'data-i="' + i + '" data-j="' + cj + '"')}</div>`;
-  const chips = ex.noWeight ? '' : `<div class="rchips" style="margin-top:10px">${prevW ? chip('SET ' + cj + ' ' + r1(dw(prevW)), prevW, 0, t.w === prevW) : ''}${lastW && lastW !== prevW ? chip('LAST ' + r1(dw(lastW)), lastW, 0, t.w === lastW) : ''}${tryW && tryW !== lastW ? chip('TRY ' + r1(dw(tryW)), tryW, 0, t.w === tryW) : ''}</div>`;
-  const beat = pv ? 'BEAT ' + (ex.noWeight ? '' : r1(dw(pv.w)) + ' x ') + pv.r : 'FIRST TIME';
-  return resultPanel + `<div class="r1c"><div class="dim" style="font-size:0.875rem;margin:0 0 8px">${esc(beat.charAt(0) + beat.slice(1).toLowerCase())}</div><div class="fgrid">${wfield}${rfield}</div>${chips}</div>`;
+  const chips = ex.noWeight ? '' : `<div class="rchips" style="margin-top:10px">${prevW && prevW !== lastW ? chip('Set ' + cj + ': ' + r1(dw(prevW)), prevW, 0, t.w === prevW) : ''}${lastW ? chip('Last ' + r1(dw(lastW)), lastW, 0, t.w === lastW) : ''}${tryW && tryW !== lastW ? chip('Try ' + r1(dw(tryW)), tryW, 0, t.w === tryW) : ''}</div>`;
+  return resultPanel + `<div class="r1c"><div class="fgrid">${wfield}${rfield}</div>${chips}</div>`;
 }
 /* One rule for a personal record, used on every screen: more weight, or same weight and more reps.
    Bodyweight exercises compare reps only. Only sessions finished before `before` count. */
@@ -166,12 +165,17 @@ function popupHTML() {
   <div class="row" style="margin-bottom:10px"><button class="btn ghost" data-act="t-30" style="font-size:1.125rem;padding:11px">- 30 s</button><button class="btn ghost" data-act="t+30" style="font-size:1.125rem;padding:11px">+ 30 s</button></div>
   ${main}<p style="margin:10px 0 0"><small>${hint}</small></p></div>`;
 }
+/* Dock label, also used when weight or reps change: "Log set 2 · 26 each × 12". */
+function logTxt(x, j) {
+  const t = x.sets[j], ex = exOf(x);
+  return 'Log set ' + (j + 1) + ' \u00b7 ' + (ex.noWeight ? (t.r || 0) + ' reps' : r1(dw(t.w || 0)) + ' ' + (exOpt(x.name).ps ? 'each' : UW()) + ' \u00d7 ' + (t.r || 0));
+}
 function dockHTML(c) {
   const oi = open != null && c.exercises[open] && !c.exercises[open].skipped ? open : -1;
   let btn = '';
   if (oi >= 0) {
-    const x = c.exercises[oi], ex = exOf(x), po = exOpt(x.name), cj = x.sets.findIndex(t => !t.done);
-    if (cj >= 0) { const t = x.sets[cj]; btn = `<button class="r1go dk" id="r1go-${oi}" data-act="done" data-i="${oi}" data-j="${cj}"><span id="r1go-t-${oi}">Log ${ex.noWeight ? '' : r1(dw(t.w || 0)) + ' ' + UW() + (po.ps ? ' each' : '') + ' x '}${t.r || 0}</span><span aria-hidden="true">&#10003;</span></button>`; }
+    const x = c.exercises[oi], cj = x.sets.findIndex(t => !t.done);
+    if (cj >= 0) btn = `<button class="r1go dk" id="r1go-${oi}" data-act="done" data-i="${oi}" data-j="${cj}"><span id="r1go-t-${oi}">${logTxt(x, cj)}</span><span aria-hidden="true">&#10003;</span></button>`;
   }
   if (!btn) {
     const ni = c.exercises.findIndex((x, k) => k !== oi && !x.skipped && x.sets.some(t => !t.done));
@@ -185,7 +189,7 @@ function timerBar() {
     const ctl = st === 'idle' ? '<button class="mini" data-act="tstart">Start</button>' : st === 'pause' ? '<button class="mini" data-act="tresume">Resume</button>' : '<button class="mini" data-act="t+30">+30 s</button>';
     const mn = timer.min, mx = Math.max(timer.max, timer.min), pm = mx ? mn / mx * 100 : 100;
     return `<div class="tbar rb" id="rbar" role="timer" aria-live="off"><div class="tin2"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;align-items:flex-end">
-    <div style="min-width:0"><div class="m" id="rb-lab" style="margin:0">REST${timer.next ? ', NEXT ' + esc(timer.next.replace(/,.*$/, '').toUpperCase()) : ''}</div><b id="rb-time" class="rbt">${fdur(mn * 1000)}</b></div>
+    <div style="min-width:0"><div class="m" id="rb-lab" style="margin:0">REST${timer.next ? ', THEN ' + esc(timer.next.replace(/,.*$/, '').toUpperCase()) : ''}</div><b id="rb-time" class="rbt">${fdur(mn * 1000)}</b></div>
     <div class="row" style="flex-wrap:nowrap;gap:8px">${ctl}<button class="mini" data-act="tskip">Skip</button></div></div>
     <div class="rbtrack"><i id="rb-fill"></i>${mx > mn ? `<b style="left:${pm.toFixed(1)}%"></b>` : ''}<b style="left:calc(100% - 2px)"></b></div>
     <div class="row m" style="margin:0;justify-content:space-between;flex-wrap:nowrap"><span>0:00</span>${mx > mn ? `<span>READY ${fdur(mn * 1000)}</span>` : ''}<span>${mx > mn ? 'MAX ' : 'READY '}${fdur(mx * 1000)}</span></div></div></div>`;

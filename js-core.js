@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.36.0';
+const VERSION = '3.37.0';
 const CHANGELOG = [
+  { v: '3.37.0', items: ['Train: dates like Mon 23, quieter DONE tags, and tap and 3 more to see the whole workout', 'Progress: a clearer finding on top, then the scorecard, then strength on the same each side basis', 'Workout: the Log button says which set it logs', 'Dark mode: cards stand out more from the background', 'Sync: settings changed on two devices are now both kept, including your widget boards'] },
   { v: '3.36.0', items: ['Today is now a widget home you design: two boards, Gym day and Rest day. Hold a widget or tap Edit to move, resize, add or remove', 'Style each widget: 10 colors, 3 designs, and a number, bar or ring where it fits. Board looks recolors everything at once', 'Quick protein: tap Low, OK or High per meal, no typing. Real food you log replaces the answer', 'Do another workout any time: if Upper is open, tap Switch and pick Push. The app asks whether to save or drop the sets you already logged', 'Pick any day from Today with the arrows', 'Weight, steps and sleep log with one tap. Tap the number for the exact value'] },
   { v: '3.35.2', items: ['Do your workouts in any order: tap a day in Train and Start now opens that day, not the next one in line', 'Missed workouts come back: next is the first one you have not done this week, and a new week starts when all are done', 'Fixed: after a finished workout, that phone stopped receiving data from your other devices', 'Fixed: when two devices change the same day, both changes are kept, and a deleted food stays deleted'] },
   { v: '3.35.1', items: ['A workout you finish hours or days late now keeps the day and time you really trained', 'A busy server no longer signs you out of sync', 'The app now keeps a short list of its own errors and syncs it, so bugs can be found without a screenshot', 'Messages no longer cover the Done button after a workout, and light mode text is easier to read'] },
@@ -346,7 +347,7 @@ function tick() {
   if (rb) {
     rb.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000);
     const mx = Math.max(timer.max, timer.min), f = $('#rb-fill'); if (f) f.style.width = (st === 'idle' ? 0 : Math.min(100, s / mx * 100)) + '%';
-    const lb = $('#rb-lab'); if (lb) lb.textContent = (st === 'idle' ? 'REST, TAP START' : st === 'pause' ? 'PAUSED' : ready ? (s >= mx ? 'REST IS OVER' : 'READY') : 'REST') + (timer.next ? ', NEXT ' + timer.next.replace(/,.*$/, '').toUpperCase() : '');
+    const lb = $('#rb-lab'); if (lb) lb.textContent = (st === 'idle' ? 'REST, TAP START' : st === 'pause' ? 'PAUSED' : ready ? (s >= mx ? 'REST IS OVER' : 'READY') : 'REST') + (timer.next ? (st === 'run' && !ready ? ', THEN ' : ', NEXT ') + timer.next.replace(/,.*$/, '').toUpperCase() : '');
     const bar = $('#rbar'); if (bar) bar.classList.toggle('rdy', ready && st === 'run');
   }
   const ir = $('#ir-time'); if (ir) { ir.textContent = st === 'idle' ? fdur(timer.min * 1000) : ready ? 'GO' : fdur(Math.ceil(rem) * 1000); const f = $('#ir-fill'); if (f) f.style.width = (st === 'idle' ? 0 : Math.min(100, s / timer.max * 100)) + '%'; }
