@@ -2,10 +2,11 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
-## Android app 1.0.0, with 3.40.0
+## Android app 1.0.1, with 3.40.1
 - `apk/` is a Capacitor shell that loads the live site. Web releases reach it by themselves; a new APK is only needed for native changes. How to build: CLAUDE.md.
 - Its storage is separate from Chrome. Signing in brings everything in the cloud. Not in the cloud: photos, the Gemini key, a workout in progress.
 - Steps and sleep: last 7 days, on opening and every 10 minutes while open. Typed numbers win; clearing one goes back to automatic.
+- 2026-12-25: installed on his phone, permission on, but no steps or sleep came in. Cause not proven: Health Connect gave nothing for past days, and typed numbers blocked today. 1.0.1 also reads the entries themselves (not only the totals), Me, Steps and sleep lists what came in, and a read that finds nothing is logged in `errs` with the source apps.
 - Rest: a countdown on the lock screen, an alarm at the minimum and at the maximum rest. The alarm uses the alarm volume, so it also rings when the phone is on silent, unless Rest timer sound is off in Me.
 - Not in version 1: home screen widgets, a Stop button on the notification, reading in the background while the app is closed.
 - The signing key is in the project files, folder `signing`. If it is lost, he must uninstall and install again.
