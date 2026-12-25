@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MetriX air look</title>
+<meta name="claude:search" content="Interactive sample of a calm, light look for a gym app. A home screen of translucent widgets and a workout screen float over a sky that changes from morning to night, with thin numbers and very little text. The viewer switches the time of day and between the two screens. Also called a glass, minimal or weather-app style interface concept.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:#fff;font:400 16px/1.35 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#0b1026}
+button{font:400 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#sky,#sky i{position:fixed;inset:0;z-index:-1}#sky i{opacity:0;transition:opacity 1.2s}
+#sky .on{opacity:1}
+#sky [data-t=morning]{background:radial-gradient(120% 60% at 80% 100%,#96604c 0,transparent 70%),linear-gradient(#2a4676,#46608c 55%,#735a76)}
+#sky [data-t=day]{background:radial-gradient(90% 50% at 85% 0,#3c78b0 0,transparent 70%),linear-gradient(#1c5291,#2a659f 55%,#356fa6)}
+#sky [data-t=evening]{background:radial-gradient(110% 45% at 20% 100%,#b5603f 0,transparent 70%),linear-gradient(#262552,#5a3a6e 60%,#8d4a5c)}
+#sky [data-t=night]{background:radial-gradient(80% 40% at 75% 8%,#24356b 0,transparent 70%),linear-gradient(#070b1d,#101a3c 60%,#1a2550)}
+main{max-width:430px;margin:auto;padding:14px 16px 100px}
+.smp{font-size:14px;margin:0;text-align:center;opacity:.9}
+.hd{text-align:center;padding:24px 0 26px}.hd h1{font-weight:300;font-size:36px;line-height:1.1;margin:0}.hd p{margin:6px 0 0}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.w{border-radius:24px;padding:16px 18px;background:rgba(8,14,40,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:158px}
+.f{grid-column:span 2;min-height:0}
+.t{display:flex;align-items:center;gap:8px;font-size:15px}.t svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.t span+span{margin-left:auto}
+.n{font-weight:300;font-size:46px;line-height:1;letter-spacing:-.02em}.n small{font-size:18px;letter-spacing:0;font-weight:400}
+@media(max-width:375px){.g .w{padding:14px}.g .w .r{gap:4px}}.r{display:flex;gap:8px;align-items:center}.r button{flex:1;height:44px;border-radius:22px;background:rgba(255,255,255,.12);font-size:15px;padding:0 2px}
+.r .s{background:#fff;color:#14204a;flex:1.45!important}
+.go{height:52px!important;border-radius:26px!important;background:#fff!important;color:#14204a;font-size:17px!important}
+.ln{height:4px;border-radius:2px;background:rgba(255,255,255,.22);position:relative}.ln i{position:absolute;inset:0 auto 0 0;border-radius:2px;background:#fff}
+.wk{display:flex;justify-content:space-between}.wk button{display:grid;justify-items:center;gap:8px;font-size:14px;min-height:52px}.wk i{width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);display:grid;place-items:center;font-style:normal;font-size:12px}.wk .d i{background:#fff;color:#14204a}
+</style>
+<div id="sky" aria-hidden="true"><i data-t="morning"></i><i data-t="day"></i><i data-t="evening"></i><i data-t="night"></i></div>
+<main id="m"></main>
+<style>
+.ctl{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;display:flex;justify-content:center;gap:8px;background:linear-gradient(transparent,rgba(5,8,24,.75) 45%)}
+.ctl button{height:46px;padding:0 18px;border-radius:23px;background:#1b2550}.ctl .on{background:#fff;color:#14204a}
+.big{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin:8px 0 0}.big .n{font-size:clamp(76px,25vw,104px);font-weight:300}.big p{margin:0 0 8px}.big .r{padding:16px 14px 0}.big .r button{font-size:22px;height:50px;border-radius:25px}
+.dots{display:flex;justify-content:center;gap:10px;margin:22px 0 26px}.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid #fff}.dots .d{background:#fff}
+</style>
+<div class="ctl"><button id="sc"></button><button id="sk"></button></div>
+<script>
+{
+const $=q=>document.querySelector(q),I={
+ lift:'<path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/>',leaf:'<path d="M12 3c4 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2-6 6-10z"/>',scale:'<circle cx="12" cy="12" r="8.5"/><path d="M12 12l3-4"/>',step:'<path d="M4 17l5-6 4 3 7-8"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',cal:'<rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/>'};
+const ic=(k,t,e='')=>`<div class="t"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span>${e?`<span>${e}</span>`:''}</div>`;
+const D=['Lower A','Upper','Lower B','Push','Pull'],K=['morning','day','evening','night'],G={morning:'Good morning',day:'Good afternoon',evening:'Good evening',night:'Good night'};
+const h=new Date().getHours();let S={k:h<6?'night':h<11?'morning':h<17?'day':h<21?'evening':'night',v:'home',p:3,done:[0,1],meal:1,g:35,kg:78.3,wd:0,set:1,w:26,r:12,rest:0};
+const B=(a,t,c='',l='')=>`<button data-a="${a}" class="${c}" ${l?`aria-label="${l}"`:''}>${t}</button>`;
+const V={home(){const m=['breakfast','lunch','dinner','snacks'][S.meal];return `<p class="smp">Sample with made-up numbers</p><div class="hd"><h1>${G[S.k]}</h1><p>${S.done.includes(S.p)?D[S.p]+' is done':D[S.p]+' is next, 18 sets'}</p></div><div class="g">
+<div class="w f">${ic('lift','Workout','Week 5')}<div class="r" style="justify-content:space-between"><div class="n">${D[S.p]}</div><div class="r" style="flex:none">${B('pv','&#8249;','','Previous workout').replace('<button','<button style="width:44px;flex:none"')}${B('nx','&#8250;','','Next workout').replace('<button','<button style="width:44px;flex:none"')}</div></div><div class="r">${B('start','Start','go')}</div></div>
+<div class="w">${ic('leaf','Protein')}<div><div class="n">${S.g}<small> g</small></div>${m?`<div style="margin-top:6px">How was ${m}?</div>`:`<div style="margin-top:6px">${S.g>=112?'Goal met':'Below goal'}</div>`}</div>${m?`<div class="r">${B('m18','Low')}${B('m35','OK')}${B('m53','High')}</div>`:''}</div>
+<div class="w">${ic('scale','Weight')}<div><div class="n">${S.kg.toFixed(1)}<small> kg</small></div><div style="margin-top:6px">${S.wd?'Logged':'Last time'}</div></div><div class="r">${B('k-','&minus;','','Less')}${B('same',S.wd?'Undo':'Same',S.wd?'':'s')}${B('k+','+','','More')}</div></div>
+<div class="w" style="min-height:0">${ic('step','Steps')}<div class="n">5.2k</div><div class="ln"><i style="width:52%"></i></div><div>4.8k to go</div></div>
+<div class="w" style="min-height:0">${ic('moon','Sleep')}<div class="n">7:15</div><div class="ln"><i style="width:91%"></i></div><div>Goal met</div></div>
+<div class="w f">${ic('cal','This week',S.done.length+' of 5')}<div class="wk">${D.map((d,i)=>`<button data-a="d${i}" class="${S.done.includes(i)?'d':''}" aria-label="${d}, ${S.done.includes(i)?'done':'to do'}"><i>${S.done.includes(i)?'&#10003;':''}</i>${d}</button>`).join('')}</div></div></div>`},
+work(){const dn=S.set>3;return `<p class="smp">Sample with made-up numbers</p><div class="hd" style="padding-bottom:0"><h1>Incline press</h1><p>${dn?'All 3 sets done':'Set '+S.set+' of 3'}</p></div><div class="dots" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<S.set?'d':''}"></i>`).join('')}</div>
+<div class="big"><div><p>kg each side</p><div class="n">${S.w}</div><div class="r">${B('w-','&minus;','','Less weight')}${B('w+','+','','More weight')}</div></div><div><p>reps</p><div class="n">${S.r}</div><div class="r">${B('r-','&minus;','','Fewer reps')}${B('r+','+','','More reps')}</div></div></div>
+<p style="text-align:center;margin:26px 0 18px">Last time 26 &times; 11</p>
+<div class="w" style="min-height:104px"><div class="r" style="justify-content:space-between"><div><span id="rl">${S.rest?'Rest':'Ready when you are'}</span><div class="n" id="rt" style="margin-top:6px">${rt()}</div></div>${S.rest?B('sk','Skip').replace('<button','<button style="flex:none;width:84px"'):''}</div><div class="ln"><i id="rb" style="width:${rp()}%"></i></div></div>
+<div class="r" style="margin-top:14px">${B(dn?'back':'log',dn?'Next exercise':'Log set '+S.set,'go').replace('class="go"','class="go" style="height:60px!important;border-radius:30px!important"')}</div>`}};
+const el=()=>(Date.now()-S.rest)/1000,rt=()=>{const l=S.rest?Math.max(0,Math.ceil(120-el())):120;return S.rest&&!l?'Go':Math.floor(l/60)+':'+String(l%60).padStart(2,'0')},rp=()=>S.rest?Math.min(100,el()/1.2):0;
+function draw(){$('#m').innerHTML=V[S.v]();document.querySelectorAll('#sky i').forEach(i=>i.classList.toggle('on',i.dataset.t==S.k));$('#sk').textContent='Sky: '+S.k;$('#sc').textContent=S.v=='home'?'See workout':'Back home';$('#sc').className='on'}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(b.id=='sk')S.k=K[(K.indexOf(S.k)+1)%4];else if(b.id=='sc'){S.v=S.v=='home'?'work':'home';scrollTo(0,0)}
+ else if(a=='nx'||a=='pv')S.p=(S.p+(a=='nx'?1:4))%5;else if(a=='start'){S.v='work';S.set=1;S.rest=0;scrollTo(0,0)}
+ else if(/^m\d/.test(a)){S.g+=+a.slice(1);S.meal++}else if(a=='same')S.wd^=1;else if(a=='k+'||a=='k-'){S.kg=Math.round((S.kg+(a=='k+'?.1:-.1))*10)/10;S.wd=1}
+ else if(/^d\d/.test(a)){const i=+a[1];if(!S.done.includes(i))S.p=i}
+ else if(a=='w+')S.w+=2;else if(a=='w-')S.w=Math.max(0,S.w-2);else if(a=='r+')S.r++;else if(a=='r-')S.r=Math.max(0,S.r-1);
+ else if(a=='log'){S.set++;S.rest=Date.now()}else if(a=='sk')S.rest=0;else if(a=='back'){S.set=1;S.rest=0}
+ draw()});
+setInterval(()=>{if(S.v=='work'&&S.rest){$('#rt').textContent=rt();$('#rb').style.width=rp()+'%'}},500);
+draw();
+}
+</script></body></html>

@@ -44,6 +44,8 @@ Every release must: bump `VERSION` and add a `CHANGELOG` entry in js-core.js, up
 
 ## Docs
 - `docs/DECISIONS.md`: every feature and its verdict (KEPT, CHANGED, DROPPED, PARKED, ON HOLD).
+- `docs/HANDOFF.md`: current state, open decisions and next steps. Read it at the start and update it at the end of each session.
+- `docs/samples/`: design samples, approved or waiting.
 - `docs/NEXT_UPDATE.md`: items held for the next UI update.
 
 ## Roadmap (reviewed 2026-12-25, order proposed, owner to confirm)

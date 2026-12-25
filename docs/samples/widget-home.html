@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MetriX widget home</title>
+<meta name="claude:search" content="Interactive sample of a gym app home screen made of widgets. The user drags, resizes, adds and removes widgets on two boards, Gym day and Rest day, and logs protein, weight, steps and sleep directly on them. Large condensed numbers on solid violet, blue, amber and white blocks over near black. Also called a bento dashboard or widget board prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark light;--bg:light-dark(#eceef5,#07080c);--ink:light-dark(#0d0f1a,#f4f6fb);--dim:light-dark(#555d70,#98a1b4);--card:light-dark(#fff,#171a25);--in:light-dark(rgba(13,15,26,.08),rgba(255,255,255,.1));--steps:light-dark(#1d2130,#f2f4f8);--stepsi:light-dark(#fff,#0d0f1a);--vio:#6250ea;--blu:#1f66c4;--amb:#ffb23e;--sle:light-dark(#dfe4f3,#2b3554);--num:"Barlow Condensed","Arial Narrow",sans-serif}
+:root:not([data-theme]){color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:600 14px/1.15 Inter,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:430px;margin:auto;padding:12px 14px 110px}
+.smp{font-size:13px;color:var(--dim);margin:0 0 12px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font:800 44px/.95 var(--num);margin:0}
+.pill{height:44px;padding:0 18px;border-radius:22px;background:var(--card)}
+.on.pill,.ed #edit{background:var(--ink);color:var(--bg)}
+nav.b{display:flex;gap:8px;margin:14px 0}
+nav.b .pill{flex:1}
+#hint{display:none;color:var(--dim);font-size:14px;margin:0 0 12px}.ed #hint{display:block}
+</style>
+<main>
+<p class="smp">Sample with made-up numbers. Your real app is not changed.</p>
+<header><h1 id="day">Friday</h1><button class="pill" id="edit">Edit</button></header>
+<nav class="b" aria-label="Board"><button class="pill" data-b="gym" id="b-gym">Gym day</button><button class="pill" data-b="rest" id="b-rest">Rest day</button></nav>
+<p id="hint">Drag the dots to move. Tap the size to change it. Your two boards are separate.</p>
+<style>
+#g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:92px;gap:10px;grid-auto-flow:dense}
+.t{position:relative;border-radius:24px;padding:13px 14px;background:var(--card);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;text-align:left}
+.sq{grid-row:span 2}.bar{grid-column:span 2}.wide{grid-column:span 2;grid-row:span 2}.big{grid-column:span 2;grid-row:span 3}
+.train{background:var(--vio);color:#fff}.protein{background:var(--blu);color:#fff}.weight{background:var(--amb);color:#1a1204}.steps{background:var(--steps);color:var(--stepsi)}.sleep{background:var(--sle)}
+.l{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.tag{font-size:13px;font-weight:700}
+.n{font:800 58px/.86 var(--num)}.n small{font:600 15px/1 Inter,sans-serif}
+.mini .n,.bar .n{font-size:38px}
+.s{font-size:13px;line-height:1.3}
+.r{display:flex;gap:6px;align-items:center}
+.r>.k{flex:1}
+.k{height:44px;border-radius:14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px}
+.weight .k{background:rgba(26,18,4,.13)}.steps .k{background:color-mix(in srgb,var(--stepsi) 13%,transparent)}.sleep .k,.plain .k{background:var(--in)}
+.k.sel,.k.go{background:#fff;color:#0d0f1a}
+.steps .k.sel{background:var(--stepsi);color:var(--steps)}.weight .k.sel{background:#1a1204;color:#fff}.plain .k.sel,.sleep .k.sel{background:var(--ink);color:var(--bg)}
+.tap{position:absolute;inset:0;border-radius:24px;outline-offset:-3px!important}
+.ex{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-top:1px solid rgba(255,255,255,.25)}
+.meal{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:6px}
+.wk{display:flex;gap:6px;height:44px}.wk div{flex:1;white-space:nowrap;border-radius:12px;font-size:13px;font-weight:600;display:grid;place-content:center;text-align:center;line-height:1.15;border:1.5px dashed var(--dim)}.wk .d{background:var(--ink);color:var(--bg);border:0}
+svg{display:block;width:100%;flex:1;min-height:0;margin:8px 0}
+.tools{display:none}
+.ed .t>*:not(.tools){opacity:.28;pointer-events:none}
+.ed .tools{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:6px}
+.tools button{height:46px;min-width:46px;border-radius:23px;background:#0d0f1a;color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.55);font-size:14px;padding:0 8px}
+.mv{touch-action:none;cursor:grab}
+.drg{opacity:.25}
+.gh{position:fixed!important;z-index:9;pointer-events:none;margin:0;transform:scale(1.04);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.add{grid-column:span 2;border-radius:24px;border:2px dashed var(--dim);display:none;font-size:15px}.ed .add{display:block}
+</style>
+<div id="g"></div>
+</main>
+<style>
+.bot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);display:flex;justify-content:center;padding:8px 10px 14px;gap:4px}
+.bot button{flex:0 1 100px;height:44px;border-radius:22px;color:var(--dim)}.bot .on{background:var(--card);color:var(--ink)}
+#sh{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#sh.o{display:flex}
+#sh>div{background:var(--bg);width:min(430px,100%);max-height:82vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 14px 26px}
+#sh h2{font:800 32px/1 var(--num);margin:0}
+.gi{display:flex;width:100%;gap:14px;align-items:center;text-align:left;background:var(--card);border-radius:20px;padding:12px;margin-top:8px}
+.gi i{width:46px;height:46px;border-radius:14px;flex:none;border:1.5px solid var(--in)}.gi b{display:block;font-size:16px}.gi span span{color:var(--dim);font-weight:500;font-size:14px;line-height:1.3}
+#ts{position:fixed;left:50%;bottom:78px;translate:-50% 0;z-index:30;background:var(--ink);color:var(--bg);border-radius:22px;padding:4px 18px;min-height:44px;display:none;align-items:center;gap:14px;font-size:14px;width:max-content;max-width:92vw}#ts button{text-decoration:underline;height:44px}
+</style>
+<div class="bot"><button class="on">Today</button><button data-x>Train</button><button data-x>Fuel</button><button data-x>Progress</button></div>
+<div id="sh" role="dialog" aria-modal="true" aria-label="Add a widget"><div><header><h2>Add a widget</h2><button class="pill" id="shx">Close</button></header><div id="gal"></div></div></div>
+<div id="ts" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),KEY='mxw1';
+const W={
+ train:['Next workout','Swap the day with the arrows, then start',['wide','big','sq']],
+ protein:['Protein check','Low, OK or High. No typing, no grams',['sq','bar','big']],
+ weight:['Weight','Same as last time, or nudge it',['sq','mini']],
+ steps:['Steps','Three taps to choose from',['mini','sq']],
+ sleep:['Sleep','Three taps to choose from',['mini','sq']],
+ supp:['Supplements','Tick them off',['bar','sq']],
+ week:['This week','All 5 workouts, done or to do',['bar']],
+ lift:['Lift trend','One lift, first session to now',['sq','wide']],
+ rest:['Rest timer','Start and stop, right here',['mini','sq']],
+ body:['Weight trend','Last 4 weeks and your goal',['wide']]};
+const CLS={supp:'plain',week:'plain',lift:'plain',rest:'plain',body:'plain'},SZ={mini:'S',sq:'M',bar:'Strip',wide:'L',big:'XL'};
+const DEF=()=>({gym:[['train','wide'],['protein','sq'],['weight','sq'],['week','bar'],['steps','mini'],['sleep','mini'],['supp','bar']],rest:[['protein','big'],['sleep','sq'],['steps','sq'],['body','wide'],['week','bar']]});
+let B=DEF(),bd='gym',ed=false;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.gym&&s.rest)for(const k of['gym','rest'])B[k]=s[k].filter(x=>W[x[0]]&&W[x[0]][2].includes(x[1]))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(B))}catch(e){}};
+const DAYS=[['Lower A',18,['Leg press','Romanian deadlift','Leg extension']],['Upper',25,['Incline press','Lat pulldown','Chest supported row']],['Lower B',22,['Seated leg curl','Leg press','Calf raise']],['Push',18,['Incline dumbbell press','Chest press','Lateral raise']],['Pull',22,['Weighted pull up','Chest supported row','Seated cable row']]];
+const S={done:[0,1,2],pick:3,go:false,meal:[1,null,null,null],kg:78.3,wd:false,steps:null,sleep:null,sup:[1,0],t0:0};
+const ML=['Breakfast','Lunch','Dinner','Snacks'],LV=['Low','OK','High'],GR=[15,32,45];
+const k=(a,t,c='')=>`<button class="k ${c}" data-a="${a}">${t}</button>`;
+const lab=(a,b='')=>`<div class="l"><span>${a}</span><span class="tag">${b}</span></div>`;
+const lv=m=>`<div class="r">${LV.map((x,i)=>k('m'+m+i,x,S.meal[m]===i?'sel':'')).join('')}</div>`;
+const time=()=>{const s=S.t0?Math.floor((Date.now()-S.t0)/1000):0;return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const T={
+ train(z){const d=DAYS[S.pick],dn=S.done.includes(S.pick);
+  const top=lab(S.go?'In progress':dn?'Done':'Next workout',S.done.length+' of 5'),btn=k(S.go?'fin':'go',S.go?'Finish '+d[0]:(dn?'Do again':'Start '+d[0]),'go');
+  if(z=='sq')return top+`<div><div class="n" style="font-size:44px">${d[0]}</div><span class="s">${d[1]} sets</span></div><div class="r">${S.go?'':k('nx','Swap')}${k(S.go?'fin':'go',S.go?'Finish':'Start','go')}</div>`;
+  return top+`<div class="r" style="justify-content:space-between"><div><div class="n">${d[0]}</div>${z=='big'?'':`<span class="s">${d[1]} sets, starts with ${d[2][0].toLowerCase()}</span>`}</div>${S.go?'':`<div class="r"><button class="k" style="width:44px" data-a="pv" aria-label="Previous workout">&#8249;</button><button class="k" style="width:44px" data-a="nx" aria-label="Next workout">&#8250;</button></div>`}</div>`+(z=='big'?`<div>${d[2].map(x=>`<div class="ex"><span>${x}</span><span>3 sets</span></div>`).join('')}</div>`:'')+`<div class="r">${btn}</div>`},
+ protein(z){const g=S.meal.reduce((a,m)=>a+(m==null?0:GR[m]),0),n=S.meal.indexOf(null),tg=g>=112?'MET':n<0?'LOW':'';
+  if(z=='big')return lab('Protein, about '+g+' g',tg||'GOAL 140')+ML.map((m,i)=>`<div class="meal"><span>${m}</span>${lv(i)}</div>`).join('');
+  if(n<0)return lab('Protein',tg)+`<div class="n">${g}<small> g, rough</small></div>`+(z=='sq'?`<div class="r">${k('mu','Undo last')}</div>`:'');
+  if(z=='bar')return lab('Protein at '+ML[n].toLowerCase()+'?',tg||'about '+g+' g')+lv(n);
+  return lab('Protein',tg||g+' g')+`<div><div class="n" style="font-size:42px">${ML[n]}?</div><span class="s">${n} of 4 answered</span></div>`+lv(n)},
+ weight(z){const v=S.kg.toFixed(1);if(z=='mini')return lab('Weight',S.wd?'LOGGED':'')+`<div class="n">${v}<small> kg</small></div><button class="tap" data-a="same" aria-label="Log weight ${v}"></button>`;
+  return lab('Weight',S.wd?'LOGGED':'')+`<div class="n">${v}<small> kg</small></div><div class="r">${k('w-','&minus;')}${k('same',S.wd?'Undo':'Same',S.wd?'':'sel')}${k('w+','+')}</div>`},
+ steps(z){return pick('steps','Steps',['5k','8k','10k+'],z)},
+ sleep(z){return pick('sleep','Sleep',['6h','7h','8h+'],z)},
+ supp(){return lab('Supplements',S.sup[0]&&S.sup[1]?'DONE':'')+`<div class="r">${['Creatine','Whey'].map((x,i)=>k('p'+i,(S.sup[i]?'&#10003; ':'')+x,S.sup[i]?'sel':'')).join('')}</div>`},
+ week(){return `<div class="l"><span>Week 5 of 8</span><span class="tag">${S.done.length>4?'DONE':5-S.done.length+' TO GO'}</span></div><div class="wk">${DAYS.map((d,i)=>`<div class="${S.done.includes(i)?'d':''}">${d[0]}<br>${S.done.includes(i)?'&#10003;':'to do'}</div>`).join('')}</div>`},
+ lift(){return lab('Leg press','+24%')+line([210,218,226,224,238,247,262],262,200)+`<div class="n" style="font-size:40px">262<small> kg max</small></div>`},
+ body(){return lab('Weight, 4 weeks','DOWN 0.3 A WEEK')+line([79.5,79.3,79.4,79,78.9,78.6,78.7,78.3],80,77.8)+`<div class="n" style="font-size:40px">78.3<small> kg, goal 76</small></div>`},
+ rest(z){const n=`<div class="n" data-time>${time()}</div>`;return z=='mini'?lab('Rest',S.t0?'STOP':'START')+n+`<button class="tap" data-a="tm" aria-label="Rest timer"></button>`:lab('Rest')+n+`<div class="r">${k('tm',S.t0?'Stop':'Start','sel')}</div>`}};
+function pick(f,n,o,z){const v=S[f];if(z=='mini')return lab(n,v==null?'TAP':'LOGGED')+`<div class="n">${v==null?'?':o[v]}</div><button class="tap" data-a="c${f}" aria-label="${n}, tap to change"></button>`;
+ return lab(n,v==null?'':'LOGGED')+`<div class="n">${v==null?'?':o[v]}</div><div class="r">${o.map((x,i)=>k('s'+f+i,x,v===i?'sel':'')).join('')}</div>`}
+function line(p,hi,lo){const q=p.map((v,i)=>[4+i*292/(p.length-1),6+(hi-v)/(hi-lo)*68]);return `<svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><polyline points="${q.join(' ')}" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
+function draw(){
+ document.body.classList.toggle('ed',ed);$('#edit').textContent=ed?'Done':'Edit';
+ for(const b of['gym','rest']){$('#b-'+b).classList.toggle('on',b==bd);$('#b-'+b).setAttribute('aria-pressed',b==bd)}
+ $('#g').innerHTML=B[bd].map(([w,z],i)=>`<section class="t ${w} ${z} ${CLS[w]||''}" style="order:${i}" data-w="${w}" aria-label="${W[w][0]}">${T[w](z)}${ed?`<div class="tools"><button class="mv" aria-label="Move ${W[w][0]}. Drag, or use arrow keys"><svg viewBox="0 0 16 16" style="width:18px;height:18px;margin:auto;flex:none" fill="currentColor"><circle cx="5" cy="3" r="1.6"/><circle cx="11" cy="3" r="1.6"/><circle cx="5" cy="8" r="1.6"/><circle cx="11" cy="8" r="1.6"/><circle cx="5" cy="13" r="1.6"/><circle cx="11" cy="13" r="1.6"/></svg></button>${W[w][2].length>1?`<button class="sz" aria-label="Size ${SZ[z]}, tap to change">${SZ[z]}</button>`:''}<button class="rm" aria-label="Remove ${W[w][0]}">&#10005;</button></div>`:''}</section>`).join('')+`<button class="add" id="add" style="order:99">+ Add a widget</button>`;
+}
+let th;function toast(m,un){const t=$('#ts');t.textContent=m;if(un){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{un();t.style.display='none'};t.append(b)}t.style.display='flex';clearTimeout(th);th=setTimeout(()=>t.style.display='none',un?5000:2200)}
+function act(a){
+ if(a=='nx'||a=='pv')S.pick=(S.pick+(a=='nx'?1:4))%5;
+ else if(a=='go')S.go=true;
+ else if(a=='fin'){S.go=false;if(!S.done.includes(S.pick))S.done.push(S.pick);const n=[0,1,2,3,4].find(i=>!S.done.includes(i));toast(DAYS[S.pick][0]+' done');if(n!=null)S.pick=n}
+ else if(a=='mu')S.meal[3]=null;
+ else if(a[0]=='m'){const m=+a[1],v=+a[2];S.meal[m]=S.meal[m]===v?null:v;toast(ML[m]+(S.meal[m]==null?' cleared':': '+LV[v]),S.meal[m]==null?null:()=>{S.meal[m]=null;draw()})}
+ else if(a=='same')S.wd=!S.wd;
+ else if(a=='w-'||a=='w+'){S.kg=Math.round((S.kg+(a=='w+'?.1:-.1))*10)/10;S.wd=true}
+ else if(a=='csteps'||a=='csleep'){const f=a.slice(1);S[f]=S[f]==null?0:S[f]==2?null:S[f]+1}
+ else if(/^s(steps|sleep)\d/.test(a)){const f=a.slice(1,-1),v=+a.slice(-1);S[f]=S[f]===v?null:v}
+ else if(a[0]=='p')S.sup[+a[1]]^=1;
+ else if(a=='tm')S.t0=S.t0?0:Date.now();
+ draw();
+}
+let swallow=false;
+document.addEventListener('click',e=>{
+ if(swallow){swallow=false;e.preventDefault();return}
+ const q=s=>e.target.closest(s),t=q('.t'),i=t?B[bd].findIndex(x=>x[0]==t.dataset.w):-1;let b;
+ if(b=q('[data-a]'))act(b.dataset.a);
+ else if(b=q('[data-b]')){bd=b.dataset.b;draw()}
+ else if(q('#edit')){ed=!ed;draw()}
+ else if(q('.sz')){const o=W[B[bd][i][0]][2];B[bd][i][1]=o[(o.indexOf(B[bd][i][1])+1)%o.length];save();draw()}
+ else if(q('.rm')){const o=bd,x=B[o].splice(i,1)[0];save();draw();toast(W[x[0]][0]+' removed',()=>{B[o].splice(i,0,x);save();draw()})}
+ else if(q('#add')){const l=Object.keys(W).filter(w=>!B[bd].some(x=>x[0]==w));$('#gal').innerHTML=l.map(w=>`<button class="gi" data-n="${w}"><i class="${w}" ${CLS[w]?'style="background:color-mix(in srgb,var(--dim) 45%,transparent)"':''}></i><span><b>${W[w][0]}</b><span>${W[w][1]}</span></span></button>`).join('')||'<p>Every widget is already on this board.</p>';$('#ts').style.display='none';$('#sh').classList.add('o');$('#shx').focus()}
+ else if(b=q('[data-n]')){B[bd].push([b.dataset.n,W[b.dataset.n][2][0]]);save();$('#sh').classList.remove('o');draw();toast(W[b.dataset.n][0]+' added');$('#add').scrollIntoView({block:'center'})}
+ else if(q('#shx')||e.target.id=='sh')$('#sh').classList.remove('o');
+ else if(q('[data-x]'))toast('Only Today works in this sample');
+});
+/* hold a widget to edit */
+let hold,hx,hy;
+document.addEventListener('pointerdown',e=>{
+ swallow=false;const mv=e.target.closest('.mv');if(mv)return drag(e,mv);
+ if(ed||!e.target.closest('.t'))return;hx=e.clientX;hy=e.clientY;
+ hold=setTimeout(()=>{swallow=true;ed=true;draw();if(navigator.vibrate)navigator.vibrate(20)},500);
+});
+document.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-hx,e.clientY-hy)>10)clearTimeout(hold)});
+for(const x of['pointerup','pointercancel'])document.addEventListener(x,()=>{clearTimeout(hold);setTimeout(()=>swallow=false,60)});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.t'))e.preventDefault()});
+/* order is changed with CSS while dragging, so the finger never loses the widget */
+function drag(e,mv){
+ e.preventDefault();const t=mv.closest('.t'),r=t.getBoundingClientRect(),gh=t.cloneNode(true),dx=e.clientX-r.left,dy=e.clientY-r.top;let last=0,x=e.clientX,y=e.clientY,run=true;
+ gh.classList.add('gh');gh.style.width=r.width+'px';gh.style.height=r.height+'px';document.body.append(gh);t.classList.add('drg');mv.setPointerCapture(e.pointerId);
+ const place=()=>{gh.style.left=x-dx+'px';gh.style.top=y-dy+'px';if(performance.now()-last<220)return;
+  const o=document.elementsFromPoint(x,y).map(n=>n.closest('.t')).find(n=>n&&n!=gh);if(!o||o==t)return;
+  const L=B[bd],a=L.findIndex(w=>w[0]==t.dataset.w),b=L.findIndex(w=>w[0]==o.dataset.w);L.splice(b,0,L.splice(a,1)[0]);last=performance.now();flip(()=>document.querySelectorAll('.t:not(.gh)').forEach(n=>n.style.order=L.findIndex(w=>w[0]==n.dataset.w)))};
+ const loop=()=>{if(!run)return;const s=y<90?-7:y>innerHeight-120?7:0;if(s){scrollBy(0,s);place()}requestAnimationFrame(loop)};loop();
+ const move=v=>{x=v.clientX;y=v.clientY;place()},end=()=>{run=false;gh.remove();mv.removeEventListener('pointermove',move);save();draw()};
+ mv.addEventListener('pointermove',move);mv.addEventListener('pointerup',end,{once:true});mv.addEventListener('pointercancel',end,{once:true});place();
+}
+function flip(fn){const l=[...document.querySelectorAll('.t:not(.gh)')],a=l.map(n=>n.getBoundingClientRect());fn();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;l.forEach((n,i)=>{const b=n.getBoundingClientRect(),x=a[i].left-b.left,y=a[i].top-b.top;if(x||y)n.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:200,easing:'ease-out'})})}
+document.addEventListener('keydown',e=>{
+ if(e.key=='Escape'){if($('#sh').classList.contains('o'))$('#sh').classList.remove('o');else if(ed){ed=false;draw()}return}
+ const m=e.target.closest&&e.target.closest('.mv'),d={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!m||!d)return;e.preventDefault();
+ const w=m.closest('.t').dataset.w,L=B[bd],i=L.findIndex(x=>x[0]==w),j=i+d;if(j<0||j>=L.length)return;L.splice(j,0,L.splice(i,1)[0]);save();draw();$(`[data-w=${w}] .mv`).focus();
+});
+setInterval(()=>{if(S.t0)document.querySelectorAll('[data-time]').forEach(n=>n.textContent=time())},500);
+$('#day').textContent=new Date().toLocaleDateString('en',{weekday:'long'});
+draw();
+}
+</script></body></html>
