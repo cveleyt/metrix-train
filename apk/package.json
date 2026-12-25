@@ -1,0 +1,12 @@
+{
+  "name": "metrix-apk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android shell for MetriX Train. The web app itself is loaded from GitHub Pages.",
+  "scripts": { "build": "./build.sh" },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  }
+}

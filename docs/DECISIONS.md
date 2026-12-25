@@ -27,7 +27,7 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | - | Text size setting | ON HOLD | |
 | - | Password hardening | CHANGED | Replaced by Supabase Auth in 2.9 |
 | 2.9 | Automatic backup and sync | KEPT | Done through Supabase |
-| - | Locked-phone timer alarm, automatic steps and sleep | PARKED | Needs the Android wrapper (Capacitor) and Health Connect |
+| - | Locked-phone timer alarm, automatic steps and sleep | CHANGED | Built in the Android app, see 3.40.0 |
 
 ## Open questions for the rebuild
 - Native Android, React Native, or keep the web app inside a wrapper?
@@ -85,3 +85,4 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.37.0 | Merged PR 3 with the widget home; settings merge field by field (mx.syncset) | KEPT | Full app review |
 | 3.38.0 | Looks: Carbon and Dusk next to Classic, on every page, switch in Me and Board looks (settings.look), small charts in the widgets (js-looks.js), Figtree, sentence case labels. Both looks are always dark; Theme and Metric colors belong to Classic | KEPT | User chose both looks from the sample and wants to switch inside the app |
 | 3.39.0 | Workout list: all exercises in one list, open one in place, dock with rest and Log, Change sheet (later, skip, swap, search, tools), Undo everywhere, history bars on rows, How hard off by default, tools/list-test.js | KEPT | User approved the sample and kept the bars for now |
+| 3.40.0 | Android app 1.0.0 (apk/, Capacitor shell that loads the live site, js-native.js): steps and sleep from Health Connect (as, al mark automatic numbers), rest countdown and alarm on the lock screen, Play services barcode scanner, share sheet for exports, tools/native-test.js | KEPT | Agreed roadmap step 2 |

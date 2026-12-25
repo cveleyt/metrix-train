@@ -1,0 +1,5 @@
+// Maven Central through Google's official mirror. The main address answers 404 at random in the cloud box.
+def fix = { h -> h.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { r ->
+    if (r.url.host == 'repo.maven.apache.org') r.url = uri('https://maven-central.storage-download.googleapis.com/maven2/') } }
+settingsEvaluated { s -> fix(s.pluginManagement.repositories) }
+allprojects { p -> fix(p.buildscript.repositories); fix(p.repositories) }

@@ -123,6 +123,14 @@ const CASES = [
     const o = await settle(A, B, cloud);
     eq('steps', o.daily, { [TODAY]: { steps: 5000 } }); eq('food', kcals(o, TODAY), { oats: 400 });
   }],
+  ['Automatic steps (Android app) on one device, weight and a typed number on the other', async (A, B, cloud) => {
+    const auto = (d, n) => d.p.evaluate(([k, n]) => { daily[k] = Object.assign({}, daily[k], { steps: n, as: n }); saveDaily(); }, [TODAY, n]);
+    await auto(A, 4000); await settle(A, B, cloud);
+    await auto(A, 5200); await setDay(B, TODAY, 'weight', 78);
+    let o = await settle(A, B, cloud); eq('automatic', o.daily[TODAY], { steps: 5200, as: 5200, weight: 78 });
+    await setDay(B, TODAY, 'steps', 9000);
+    o = await settle(A, B, cloud); eq('typed number', o.daily[TODAY], { steps: 9000, as: 5200, weight: 78 });
+  }],
   ['Different days on each device', async (A, B, cloud) => {
     await setDay(A, TODAY, 'steps', 5000); await addFood(A, TODAY, 'oats', 400);
     await setDay(B, YDAY, 'sleep', 7.5); await addFood(B, YDAY, 'rice', 300);

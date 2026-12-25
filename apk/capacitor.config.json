@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.cveleyt.metrix",
+  "appName": "MetriX",
+  "webDir": "www",
+  "backgroundColor": "#07080c",
+  "server": {
+    "url": "https://cveleyt.github.io/metrix-train/",
+    "errorPath": "offline.html"
+  },
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}

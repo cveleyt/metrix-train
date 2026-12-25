@@ -1,0 +1,50 @@
+apply plugin: 'com.android.application'
+
+// The key never goes in this public repository. build.sh passes it in from outside.
+def ksFile = System.getenv('METRIX_KEYSTORE')
+
+android {
+    namespace = "io.github.cveleyt.metrix"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = "io.github.cveleyt.metrix"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        // Raise both for every APK, or the phone refuses the update.
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile = file(ksFile)
+                storePassword = System.getenv('METRIX_KEYSTORE_PASS')
+                keyAlias = 'metrix'
+                keyPassword = System.getenv('METRIX_KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+            if (ksFile) signingConfig = signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
+    implementation "androidx.activity:activity-ktx:${rootProject.ext.androidxActivityVersion}"
+    implementation "androidx.core:core-ktx:${rootProject.ext.androidxCoreVersion}"
+    implementation "androidx.core:core-splashscreen:${rootProject.ext.coreSplashScreenVersion}"
+    implementation "androidx.health.connect:connect-client:1.1.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    implementation "com.google.android.gms:play-services-code-scanner:16.1.0"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
