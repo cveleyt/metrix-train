@@ -2,6 +2,13 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
+## Shake (built 2026-12-26, NOT released, no version yet)
+- Approved on a sample. He wants it out with the update after the console, so merge main in first, then do the release steps (VERSION, CHANGELOG, `?v=`, sw.js, DECISIONS).
+- `js-stack-shake.js`: the page `shake` in Stack. Tap a tub or lift its scoop, slide a layer for the amount, Shake it. Data is explained at the top of the file. Test: `tools/shake-test.js`.
+- `tubOf` and `factOf` in js-daily.js turn the dose text and the label lines into amounts for one scoop. Also fixes Caffeine today, which stayed at 0 because the AI writes "240 mg Caffeine".
+- The label lookup now also asks for the grams of one scoop. Only tested with a made-up answer, not the real AI. Not tried on a phone.
+- Next, his ideas of the same day: the same treatment for pills (sample first), and where both live (own stack card or the console).
+
 ## Dumbbell step (3.49.0, 2026-12-26)
 - 2 or 2.5 kg for all dumbbells, in the equipment list.
 - Update button at the top of You (E) in Stack, only when the site has a newer version (`checkNew` in js-core.js). Not confirmed on his phone.
