@@ -50,6 +50,12 @@ const out = [], eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.string
   await p.click('#edit [data-a=w-sw]'); await T(400); eq('swap the two', await ev(() => [settings.top.gym[0].d, settings.top.gym[0].d2]), ['protein', 'steps']);
   await p.click('#edit [data-a=w-2][data-k=""]'); await T(300); await p.click('#edit [data-a=w-t][data-k=p]'); await T(900);
   eq('percent', await ev(() => [settings.top.gym[0].d2 || null, /%/.test(SX.$('#w').textContent)]), [null, true]); await p.click('#edit [data-a=w-done]'); await T(400);
+  /* water and tilt */
+  const mot = (x, y) => ev(([x, y]) => { const e = new Event('devicemotion'); e.accelerationIncludingGravity = { x, y, z: 3 }; dispatchEvent(e); }, [x, y]), lean = async () => { await T(3000); return ev(() => Math.round(SX.lean * 5.73) * 10); };
+  await board([{ d: 'protein', s: 'tile', c: 2 }, { d: 'steps', s: 'tube', c: 0 }]); const still = await ev(() => SX.$('.wtf').style.clipPath);
+  await mot(-4, 8); eq('right side down: the water rises on the right', await lean(), 30); eq('the edge moved', await ev(() => SX.$('.wtf').style.clipPath) !== still, true);
+  await mot(4, 8); eq('and the other way', await lean(), -30); await mot(0, 9.8); eq('upright: level again', await lean(), 0);
+  await ev(() => SX.show('food')); await T(900); await mot(-4, 8); eq('home out of sight: tilt does nothing', await lean(), 0); await ev(() => SX.shut()); await T(900);
   /* every value in every design, alone and as a pair, on a wide and on a small widget */
   eq('every value fits in every new design', await ev(async () => {
     const bad = [], root = SX.$('#w');
