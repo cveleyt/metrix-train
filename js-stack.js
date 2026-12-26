@@ -58,8 +58,8 @@ const HUES = [['Orange', '#ff8a4c'], ['Apricot', '#ffc08a'], ['Yellow', '#f1d36b
 const colorOf = k => (settings.wcol || {})[k] || WC[k] || WCX[Math.max(0, DAYS.findIndex(d => d.key === k)) % WCX.length];
 const PAL = { a: '#0d0d0c', b: '#23211f', k: .5 }, COLORS = ['#ff8a4c', '#f1eee6', '#b9a0ff', '#6fd392', '#8fd0ff'];
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lum = a => { const q = a.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * q[0] + .7152 * q[1] + .0722 * q[2]; };
-const onC = () => colorOf(dayK), wcol = () => host.style.setProperty('--wc', onC());
-const iron = () => hx(onC()), mix = (a, b, t) => { const p = hx(a), q = hx(b); t = clamp(t, 0, 1); return '#' + p.map((v, k) => Math.round(v + (q[k] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const onC = () => colorOf(dayK), wcol = () => { host.style.setProperty('--wc', hmC()); if (SX.ready && SX.tint) SX.tint(); }, hmC = () => { const t = SX.theme && SX.theme('home'); return t ? t.h : onC(); };
+const trC = () => { const t = SX.theme && SX.theme('train'); return t ? t.h : onC(); }, iron = () => hx(trC()), mix = (a, b, t) => { const p = hx(a), q = hx(b); t = clamp(t, 0, 1); return '#' + p.map((v, k) => Math.round(v + (q[k] - v) * t).toString(16).padStart(2, '0')).join(''); };
 
 /* ---------- the week plan: which workout belongs to which weekday, Monday first. Saved in settings.wplan once it is changed.
    Until then it is read from the days each workout was really done on, then from the training days ---------- */
@@ -137,7 +137,7 @@ function arrange(jump) {
     const y = editing ? H + 60 : open === id ? 0 : open && i > at ? H + 40 : homeY(i);
     jump ? Y[id].set(y) : Y[id].go(y);
   });
-  const hide = open === 'train' || open === 'week' || editing;
+  const hide = open === 'train' || open === 'week' || editing || phone.classList.contains('pal');
   boxY.go(hide ? 140 : 0);
   if (!st.done && !jump) scroll.go(restTop(pinS.to));
   box.classList.toggle('bd', open === 'body'); say.placeholder = open === 'food' ? 'What did you eat?' : open === 'body' ? 'Weight, sleep or steps' : 'Tell me anything';
@@ -226,7 +226,7 @@ function drawWeight(sel) {
   const t0 = kDate(ks[0]), day = k => Math.round((kDate(k) - t0) / 864e5), P = ks.map(k => [day(k), dw(daily[k].weight), k]), vs = P.map(p => p[1]), mid = (Math.min(...vs) + Math.max(...vs)) / 2, half = Math.max(1, (Math.max(...vs) - Math.min(...vs)) * .7), lo = mid - half, hi = mid + half, end = Math.max(1, P[P.length - 1][0]);
   const x = d => P.length < 2 ? w / 2 : 6 + d / end * (w - 12), y = v => h - 8 - (v - lo) / (hi - lo) * (h - 24), xy = p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`, i = sel == null ? P.length - 1 : sel, c = P[i]; let solid = '', gap = '';
   P.forEach((p, k) => { const b = P[k - 1], far = b && p[0] - b[0] > 6; solid += (!b || far ? 'M' : 'L') + xy(p); if (far) gap += `M${xy(b)}L${xy(p)}`; });
-  a.innerHTML = `<svg id="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Weight, ${P.length} weigh-ins"><path d="${solid}" fill="none" style="stroke:var(--line)" stroke-width="5" stroke-linecap="round"/><path d="${gap}" fill="none" style="stroke:var(--line)" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/><path d="M${x(c[0])},0V${h}" stroke="#fff" stroke-width="2" opacity=".4"/><circle cx="${x(c[0])}" cy="${y(c[1])}" r="11" fill="#fff"/></svg>`;
+  a.innerHTML = `<svg id="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Weight, ${P.length} weigh-ins"><path d="${solid}" fill="none" style="stroke:var(--line)" stroke-width="5" stroke-linecap="round"/><path d="${gap}" fill="none" style="stroke:var(--line)" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/><path d="M${x(c[0])},0V${h}" stroke="currentColor" stroke-width="2" opacity=".4"/><circle cx="${x(c[0])}" cy="${y(c[1])}" r="11" fill="currentColor"/></svg>`;
   drawWeight.at = px => { let b = 0; P.forEach((p, k) => { if (Math.abs(x(p[0]) - px) < Math.abs(x(P[b][0]) - px)) b = k; }); return b; };
   drawWeight.p = P; if (sel != null) FD.body.poke();
 }
@@ -596,11 +596,17 @@ const WD = {
   coach: () => { const r = settings.review, on = r && r.text && r.at >= kAdd(tk(), -7); return { n: 'Coach note', words: 1, small: 1, t: on ? r.text : 'No note this week', l: on ? 'this week' : 'tap to write one', g: 1, v: () => 0, f: String, h: [], to: 'pg:review' }; },
   streak: () => ({ n: 'Weeks in a row', g: 8, v: streakWeeks, f: v => String(Math.round(v)), l: streakWeeks() === 1 ? 'week in a row' : 'weeks in a row', h: [], to: 'pg:cal' })
 };
+const WCOL = [...COLORS, ...HUES.map(h => h[1]).filter(h => !COLORS.includes(h))];
+/* the first five follow the color of the whole app or of home, the rest are always what they are */
+const colOf = i => { const c = settings.sxc || {}, h = c.home || c.all; return !h || i > 4 ? WCOL[i] : [h, mix(h, '#ffffff', .75), mix(h, '#ffffff', .4), mix(h, '#ffffff', .6), mix(h, '#ffffff', .5)][i]; };
+/* what the number says: the value, percent of the target, or what is left */
+const SAYS = { n: 'Number', p: 'Percent', l: 'Left to go' }, says = o => /^(steps|protein|sleep|week|energy|sets|supps|rings)$/.test(o.d) && !o.d2;
+const view = (m, o) => !o.t || o.t === 'n' || !says(o) ? m : Object.assign(Object.create(m), { v: m.v, f: o.t === 'p' ? v => Math.round(v / m.g * 100) + '%' : v => v >= m.g ? 'Done' : m.f(m.g - v), l: o.t === 'p' ? m.n.toLowerCase() : 'to go, ' + m.n.toLowerCase() });
 const mod = o => { const k = o.d + '|' + (o.x || ''); if (!MODS.has(k)) MODS.set(k, WD[o.d](o)); return MODS.get(k); };
 const SHAPES = { ring: 'Ring', tube: 'Tube', plates: 'Plates', dial: 'Dial', days: 'Days', line: 'Line', number: 'Number', words: 'Words' };
-const shapesOf = o => { const m = mod(o); return m.words ? ['words'] : Object.keys(SHAPES).filter(s => s !== 'words' && (s !== 'days' || m.h.length) && (s !== 'line' || m.line || m.h.length)); };
-const START = () => ({ two: 0, gym: [{ d: 'steps', s: 'ring', c: 0 }, { d: 'protein', s: 'tube', c: 1 }, { d: 'sleep', s: 'dial', c: 2 }, { d: 'week', s: 'plates', c: 3 }], rest: [{ d: 'protein', s: 'ring', c: 1 }, { d: 'steps', s: 'days', c: 4 }, { d: 'sleep', s: 'tube', c: 2 }, { d: 'weight', s: 'line', c: 0 }] });
-const boards = () => { const b = Object.assign(START(), settings.top); ['gym', 'rest'].forEach(k => { b[k] = (Array.isArray(b[k]) ? b[k] : START()[k]).filter(o => o && WD[o.d] && SHAPES[o.s] && COLORS[o.c]).slice(0, 4).map(o => ({ ...o })); }); return b; };
+const ONE = ['tile', 'dots', 'stairs', 'moon'], shapesOf = o => { const m = mod(o); return o.d2 ? ['rings2', 'tubes2', 'split'] : m.heart ? ['glow', 'ripple', 'number'] : m.words ? ['words'] : ['ring', 'tube', 'tile', 'dots', 'stairs', 'moon', 'plates', 'dial', 'days', 'line', 'number'].filter(s => (!ONE.includes(s) || !m.line) && (s !== 'days' || m.h.length) && (s !== 'line' || m.line || m.h.length)); };
+const START = () => ({ two: 0, gym: [{ d: 'steps', s: 'ring', c: 0 }, { d: 'protein', s: 'tube', c: 1 }, { d: 'sleep', s: 'dial', c: 2 }, SX.demoHeart ? { d: 'heart', s: 'glow', c: 0 } : { d: 'week', s: 'plates', c: 3 }], rest: [{ d: 'protein', s: 'ring', c: 1 }, { d: 'steps', s: 'days', c: 4 }, { d: 'sleep', s: 'tube', c: 2 }, { d: 'weight', s: 'line', c: 0 }] });
+const boards = () => { const b = Object.assign(START(), settings.top); ['gym', 'rest'].forEach(k => { b[k] = (Array.isArray(b[k]) ? b[k] : START()[k]).filter(o => o && WD[o.d] && SHAPES[o.s] && WCOL[o.c] && (!o.d2 || WD[o.d2])).slice(0, 4).map(o => ({ ...o })); }); return b; };
 let bdE = null; const bdK = () => bdE || (boards().two && restDay() ? 'rest' : 'gym');
 let board = [], boardS = ''; const readBoard = () => { board = boards()[bdK()]; boardS = JSON.stringify(board); };
 const keep = () => { const b = boards(); b[bdK()] = board; settings.top = b; boardS = JSON.stringify(board); saveSettings(); };
@@ -609,10 +615,14 @@ const frac = (m, v) => { const b = m.base || 0; return clamp((v - b) / ((m.g - b
 /* Each shape draws itself once, then only moves its parts. w, h: room. p: how full, 0 to 1 */
 const S$ = (n, a) => `<${n} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`;
 function shape(e, o, w, h) {
-  const m = mod(o), c = COLORS[o.c], off = 'rgba(255,255,255,.13)', wide = w > h * 1.55 && w - h > 110, q = s => e.querySelector(s), svg = (s, W = w) => `<svg viewBox="0 0 ${W} ${h}" width="${W}" height="${h}">${s}</svg>`;
+  const m = view(mod(o), o), c = colOf(o.c), off = 'rgba(255,255,255,.13)', wide = w > h * 1.55 && w - h > 110, q = s => e.querySelector(s), svg = (s, W = w) => `<svg viewBox="0 0 ${W} ${h}" width="${W}" height="${h}">${s}</svg>`;
   const text = (x, y, W, al, cls = '') => `<div class="tx ${al} ${cls}" style="left:${x}px;top:${y}px;width:${W}px"><b></b><span>${esc(m.l)}</span></div>`;
   const fit = (W, max) => { const L = Math.max(m.f(m.v()).length, m.f(m.g).length, 2); return Math.floor(Math.min(max, W / (L * .56))); };
   let set = () => {}, fs = 30;
+  if (SX.SH2[o.s]) {
+    const m2 = o.d2 && mod({ d: o.d2, x: o.x2 }), c2 = colOf(o.c2 == null ? (o.c + 1) % 5 : o.c2), R = SX.SH2[o.s](e, o, w, h, { m, m2, c, c2, wide, fit, legend: m2 && SX.legend(o, c, c2, m, m2) }), B = [...e.querySelectorAll('.tx b')], N = [0, 1].map(i => [...e.querySelectorAll('.n' + i)]), w0 = []; B.forEach(b => { b.style.fontSize = R.fs + 'px'; });
+    return (p, val, sl, q, v2) => { R.set(p, sl, q); [[B.concat(N[0]), m, val], [N[1], m2, v2]].forEach(([l, k, v], i) => { if (!k || !l.length) return; const t = k.f(Math.max(0, v)); if (t !== w0[i]) { w0[i] = t; l.forEach(b => { b.textContent = t; }); } }); };
+  }
   if (o.s === 'ring') {
     const s = Math.min(h, w), sw = s < 110 ? 9 : 16, r = s / 2 - 10, cx = wide ? s / 2 : w / 2, C = 2 * Math.PI * r; fs = wide ? fit(w - s - 24, 46) : fit(r * 1.5, 40);
     e.innerHTML = svg(S$('circle', { cx, cy: h / 2, r, fill: 'none', stroke: off, 'stroke-width': sw }) + S$('circle', { class: 'm', cx, cy: h / 2, r, fill: 'none', stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-dasharray': C, transform: `rotate(-90 ${cx} ${h / 2})` }) + S$('circle', { class: 'k', r: 5, fill: 'var(--night)' })) + (wide ? text(s + 20, h / 2 - fs * .75, w - s - 20, 'l') : text(cx - r, h / 2 - fs * .72 - (s < 110 ? 3 : 0), r * 2, s < 110 ? 'c sm' : 'c'));
@@ -649,20 +659,21 @@ const wBox = document.createElement('div'); wBox.id = 'w'; $('#top').after(wBox)
 const edit = document.createElement('section'); edit.id = 'edit'; edit.setAttribute('aria-label', 'Edit widgets'); $('#box').before(edit);
 let W4 = [], editing = false, wpick = 0, pan = null, hold = 0;
 const F0 = 60, S0 = 44, topY = i => H - FOOT - S0 * 3 - (i ? S0 * (i - 1) * -1 : F0), stackY = i => i ? H - FOOT - STRIP * (4 - i) : HOME;
-const T = new Spring(0, 190, 25, () => { phone.style.setProperty('--p', clamp(1 - T.v * 2.6, 0, 1)); phone.style.setProperty('--t', clamp(1 - T.v, 0, 1)); phone.style.setProperty('--h', clamp((T.v - .2) * 2.2, 0, 1)); phone.classList.toggle('up', T.v > .22); drawW(); FD.home.poke(); FD.train.poke(); if (!open && !editing) order.forEach((id, i) => { const y = homeY(i); if (i) Y[id].go(y); else Y[id].set(y); }); if (T.v > .9) T.far = 1; else if (T.v < .35 && T.far) { T.far = 0; wind(); } }); T.eps0 = .0015;
+const T = new Spring(0, 190, 25, () => { phone.style.setProperty('--p', clamp(1 - T.v * 2.6, 0, 1)); phone.style.setProperty('--t', clamp(1 - T.v, 0, 1)); phone.style.setProperty('--h', clamp((T.v - .2) * 2.2, 0, 1)); phone.classList.toggle('up', T.v > .22); drawW(); FD.home.poke(); FD.train.poke(); if (!open && !editing) order.forEach((id, i) => { const y = homeY(i); if (i) Y[id].go(y); else Y[id].set(y); }); if (T.v < .22) SX.beat(); if (T.v > .9) T.far = 1; else if (T.v < .35 && T.far) { T.far = 0; wind(); } }); T.eps0 = .0015;
 const homeY = i => { const a = topY(i), b = stackY(i), t = T.v; return a + (b - a) * (t > 1 ? 1 + (t - 1) * .25 : t); };
 const slosh = new Spring(0, 90, 3.6, () => W4.forEach(w => w.draw())); slosh.eps0 = .006; 
 const cells = n => { const top = 80, bot = editing ? top + Math.min(330, H * .42) : topY(0) - 20, L = 24, G = 22, w = (W - L * 2 - G) / 2, h = (bot - top - G) / 2, full = W - L * 2; return n === 1 ? [[L, top, full, bot - top]] : n === 2 ? [[L, top, full, h], [L, top + h + G, full, h]] : n === 3 ? [[L, top, w, h], [L + w + G, top, w, h], [L, top + h + G, full, h]] : [0, 1, 2, 3].map(i => [L + (i % 2) * (w + G), top + (i >> 1) * (h + G), w, h]); };
-const sigOf = o => { const m = mod(o); return [m.t, m.l, m.g, m.h, m.line].join('|'); };
+const two = o => o.d2 ? mod({ d: o.d2, x: o.x2 }) : null, sigOf = o => [mod(o), two(o)].map(m => m && [m.t, m.l, m.g, m.h, m.line].join('|')).join();
 function buildW(jump = true) {
   wBox.innerHTML = ''; const C = cells(board.length); W4 = board.map((o, i) => {
     const e = document.createElement('button'), m = mod(o), [x, y, w, h] = C[i]; e.className = 'wd'; e.style.cssText = `width:${w}px;height:${h}px`; e.innerHTML = '<div class="in"></div><svg class="mini" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15"/><circle class="mm" cx="20" cy="20" r="15" pathLength="100" stroke-dasharray="100" transform="rotate(-90 20 20)"/></svg>'; wBox.append(e); e.dataset.i = i;
-    const inn = e.firstChild, mm = e.querySelector('.mm'), draw = shape(inn, o, w, h), r = { o, e, w, h, i }; mm.style.stroke = COLORS[o.c];
-    r.val = new Spring(jump === 'wind' ? 0 : m.v(), 70, 11, () => r.draw()); r.val.eps0 = Math.max(.003, m.g / 900); r.draw = () => { const p = frac(m, r.val.v); draw(m.base && r.val.v < m.base ? 0 : p, r.val.v, slosh.v); mm.style.strokeDashoffset = 100 - clamp(p, 0, 1) * 100; };
+    const inn = e.firstChild, mm = e.querySelector('.mm'), draw = shape(inn, o, w, h), r = { o, e, w, h, i }; mm.style.stroke = colOf(o.c); r.m2 = two(o);
+    r.val = new Spring(jump === 'wind' ? 0 : m.v(), 70, 11, () => r.draw()); r.val.eps0 = Math.max(.003, m.g / 900); r.draw = () => { const p = frac(m, r.val.v); draw(m.base && r.val.v < m.base ? 0 : p, r.val.v, slosh.v, r.m2 ? frac(r.m2, r.v2.v) : 0, r.v2 && r.v2.v); mm.style.strokeDashoffset = 100 - clamp(p, 0, 1) * 100; };
+    if (r.m2) { r.v2 = new Spring(jump === 'wind' ? 0 : r.m2.v(), 70, 11, () => r.draw()); r.v2.eps0 = Math.max(.003, r.m2.g / 900); }
     r.x = new Spring(x, 300, 24, drawW); r.y = new Spring(y, 300, 24, drawW); r.press = new Spring(1, 500, 16, drawW); r.press.eps0 = .002; r.sig = sigOf(o); r.draw(); return r;
   }); label(); drawW();
 }
-function label() { W4.forEach(r => { const m = mod(r.o), v = m.v(); r.e.setAttribute('aria-label', `${m.n}, ${m.words ? m.t + ', ' + m.l : m.f(v) + ' ' + m.l}${!m.words && v >= m.g && /body|food|week/.test(m.to || '') && r.o.d !== 'weight' ? ', met' : ''}. ${editing ? 'Edit' : m.tap ? 'Tap' : 'Open'}`); r.e.classList.toggle('sel', editing && r.i === wpick); }); }
+function label() { W4.forEach(r => { const m = mod(r.o), v = m.v(); r.e.setAttribute('aria-label', `${m.n}, ${m.words ? m.t + ', ' + m.l : m.f(v) + ' ' + m.l}${r.m2 ? `. ${r.m2.n}, ${r.m2.f(two(r.o).v())} ${r.m2.l}` : ''}${!m.words && v >= m.g && /body|food|week/.test(m.to || '') && r.o.d !== 'weight' ? ', met' : ''}. ${editing ? 'Edit' : m.tap ? 'Tap' : 'Open'}`); r.e.classList.toggle('sel', editing && r.i === wpick); }); }
 /* Scrolling up shrinks each widget into a small ring in the header, one after the other */
 function drawW() {
   const t = editing ? 0 : clamp(T.v, 0, 1); W4.forEach((r, i) => {
@@ -671,16 +682,17 @@ function drawW() {
   });
 }
 /* Fill up from empty, with a tick in the hand as each one lands */
-function wind() { W4.forEach((r, i) => { r.val.set(0); setTimeout(() => { r.val.go(mod(r.o).v()); if (calm) return; setTimeout(() => buzz(9), 260); }, 90 * i); }); slosh.go(0, 7); }
+function wind() { SX.beat(); W4.forEach((r, i) => { r.val.set(0); if (r.m2) r.v2.set(0); setTimeout(() => { r.val.go(mod(r.o).v()); if (r.m2) r.v2.go(two(r.o).v()); if (calm) return; setTimeout(() => buzz(9), 260); }, 90 * i); }); slosh.go(0, 7); }
 /* what a tap on a widget does: opens its page, or does its one thing */
-function tapW(r) { const m = mod(r.o); track('w:' + r.o.d); if (m.tap) m.tap(); else if (/^pg:/.test(m.to || '')) SX.go(m.to.slice(3)); else if (m.to) show(m.to); }
-function fresh4() { let ch = 0; if (!editing && W4.some(r => r.sig !== sigOf(r.o))) { buildW(); return; } W4.forEach(r => { const v = mod(r.o).v(); if (Math.abs(r.val.to - v) > 1e-6) { ch = 1; r.val.go(v); } }); if (ch) slosh.go(0, 9); label(); }
+function tapW(r, y) { const t2 = y != null && r.m2 && r.e.querySelector('.t2'), b2 = t2 && t2.getBoundingClientRect(), m = b2 && y > b2.top - 4 && (r.o.s !== 'split' || y < b2.bottom) && (r.o.s !== 'split' || F0x > b2.left) ? two(r.o) : mod(r.o); track('w:' + r.o.d); if (m.tap) m.tap(); else if (/^pg:/.test(m.to || '')) SX.go(m.to.slice(3)); else if (m.to) show(m.to); }
+let F0x = 0; /* where the finger went down, for a widget with two values */
+function fresh4() { let ch = 0; if (!editing && W4.some(r => r.sig !== sigOf(r.o))) { buildW(); return; } W4.forEach(r => { const v = mod(r.o).v(); if (Math.abs(r.val.to - v) > 1e-6) { ch = 1; r.val.go(v); } if (r.m2) { const u = two(r.o).v(); if (Math.abs(r.v2.to - u) > 1e-6) { ch = 1; r.v2.go(u); } } }); if (ch) slosh.go(0, 9); label(); }
 
 /* Finger: the whole home screen is one surface */
 const D = () => topY(0) - HOME;
 function panStart(e, x) { pan = { id: e.pointerId, y: e.clientY, x: e.clientX, t: T.v, m: 0, ly: e.clientY, lt: e.timeStamp, vy: 0, w: null, ...x }; springs.delete(T); T.s = 0; }
 phone.addEventListener('pointerdown', e => {
-  if (SX.top || open || pan || g || e.target.closest('.alt,#toast.on,#box,#sheet.on,#veil,#ideas,#edit,#me,#ed') || phone.classList.contains('asking')) return; const we = e.target.closest('.wd'), sl = e.target.closest('.slab');
+  if (SX.top || open || pan || g || e.target.closest('.alt,#toast.on,#box,#sheet.on,#veil,#ideas,#edit,#me,#ed,#palb,#cols') || phone.classList.contains('asking')) return; const we = e.target.closest('.wd'), sl = e.target.closest('.slab');
   if (editing) { if (we) { e.stopPropagation(); const r = W4[+we.dataset.i]; choose(r.i); pan = { id: e.pointerId, y: e.clientY, x: e.clientX, m: 0, drag: r, bx: r.x.v, by: r.y.v }; r.press.go(1.06); buzz(8); } return; }
   if (sl && T.v > .985) return; e.stopPropagation(); const r = we && W4[+we.dataset.i]; panStart(e, { w: r, sl: sl && sl.id });
   if (r) { r.press.go(.94); buzz(5); FD.home.shock(e.clientX - phone.getBoundingClientRect().left, e.clientY - phone.getBoundingClientRect().top); clearTimeout(hold); if (T.v < .1) hold = setTimeout(() => { if (pan && pan.w === r && pan.m < 6) { pan = null; r.press.go(1); buzz([10, 40, 20]); editOn(r.i); } }, 480); }
@@ -688,38 +700,47 @@ phone.addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!pan || e.pointerId !== pan.id) return; const dy = e.clientY - pan.y; pan.m = Math.max(pan.m, Math.abs(dy), Math.abs(e.clientX - pan.x)); if (pan.m < 6) return;
   if (pan.drag) { const r = pan.drag; r.x.set(pan.bx + e.clientX - pan.x); r.y.set(pan.by + dy); r.e.style.zIndex = 5; const C = cells(W4.length), cx = r.x.v + r.w / 2, cy = r.y.v + r.h / 2, j = C.findIndex(c => cx > c[0] && cx < c[0] + c[2] && cy > c[1] && cy < c[1] + c[3]); if (j >= 0 && j !== r.i) { const i = r.i, a = board[i]; board.splice(i, 1); board.splice(j, 0, a); wpick = j; buzz(12); keep(); const q = [e.clientX, e.clientY, r.x.v, r.y.v]; if (W4.length === 4) { W4.splice(i, 1); W4.splice(j, 0, r); W4.forEach((z, k) => { z.i = k; z.e.dataset.i = k; if (z !== r) { z.x.go(C[k][0]); z.y.go(C[k][1]); } }); label(); } else { buildW(); const n = W4[j]; n.x.set(q[2]); n.y.set(q[3]); n.press.set(1.06); pan = { id: pan.id, x: q[0], y: q[1], m: 9, drag: n, bx: q[2], by: q[3] }; } } return; }
-  clearTimeout(hold); if (pan.w) { pan.w.press.go(1); pan.w = null; } pan.sl = null; const dt = e.timeStamp - pan.lt; if (dt > 0) { pan.vy = .7 * (e.clientY - pan.ly) / dt * 1000 + .3 * pan.vy; slosh.go(0, clamp(slosh.s - (e.clientY - pan.ly) * .22, -12, 12)); pan.ly = e.clientY; pan.lt = e.timeStamp; }
+  clearTimeout(hold); if (pan.w && T.v < .1 && (pan.hz || Math.abs(e.clientX - pan.x) > 14 && Math.abs(e.clientX - pan.x) > Math.abs(dy) * 1.6)) { const r = pan.w, dx = e.clientX - pan.x; if (!pan.hz) { pan.hz = 1; pan.bx = r.x.v; r.press.go(1); buzz(6); } r.x.set(pan.bx + dx * .45); return; }
+  if (pan.w && !pan.hz && T.v < .1 && Math.abs(e.clientX - pan.x) > Math.abs(dy) * 1.6) return; /* still finding out where it is going */
+  if (pan.w) { pan.w.press.go(1); pan.w = null; } pan.sl = null; const dt = e.timeStamp - pan.lt; if (dt > 0) { pan.vy = .7 * (e.clientY - pan.ly) / dt * 1000 + .3 * pan.vy; slosh.go(0, clamp(slosh.s - (e.clientY - pan.ly) * .22, -12, 12)); pan.ly = e.clientY; pan.lt = e.timeStamp; }
   let t = pan.t - (dy - Math.sign(dy) * 6) / D(); if (t < 0) t *= .25; if (t > 1) t = 1 + (t - 1) * .25; const half = T.v > .5; T.v = T.to = t; T.paint(); if (half !== t > .5) buzz(10);
 });
 const panEnd = e => {
   if (!pan || e.pointerId !== pan.id) return; const q = pan; pan = null; clearTimeout(hold); const ok = e.type === 'pointerup';
   if (q.drag) { const c = cells(W4.length)[q.drag.i]; q.drag.press.go(1); q.drag.x.go(c[0]); q.drag.y.go(c[1]); q.drag.e.style.zIndex = ''; return; }
-  if (q.w) q.w.press.go(1); if (q.m < 6) { if (!ok) return T.go(Math.round(T.v)); if (q.sl) return show(q.sl); if (T.v > .5) return T.go(0); if (q.w) { T.go(0); tapW(q.w); return; } return T.go(Math.round(T.v)); }
+  if (q.hz) { const r = q.w, dx = e.clientX - q.x; r.x.go(cells(W4.length)[r.i][0]); if (ok && Math.abs(dx) > 40) nextShape(r.i, dx < 0 ? 1 : -1); return; }
+  if (q.w) q.w.press.go(1); if (q.m < 6) { if (!ok) return T.go(Math.round(T.v)); if (q.sl) return show(q.sl); if (T.v > .5) return T.go(0); if (q.w) { T.go(0); F0x = e.clientX; tapW(q.w, e.clientY); return; } return T.go(Math.round(T.v)); }
   const v = -q.vy / D(), to = T.v + v * .16 > .5 ? 1 : 0; T.go(to, clamp(v, -9, 9)); buzz(to ? 14 : 8);
 }; addEventListener('pointerup', panEnd); addEventListener('pointercancel', panEnd);
 let wheelT = 0; phone.addEventListener('wheel', e => { if (SX.top || open || editing || phone.classList.contains('asking') || Math.abs(e.deltaY) < 8 || Date.now() - wheelT < 500) return; const to = e.deltaY > 0 ? 1 : 0; if (to !== T.to) { wheelT = Date.now(); T.go(to); slosh.go(0, 8); } }, { passive: true });
 addEventListener('keydown', e => { if (SX.top || open || phone.classList.contains('asking')) return; if (e.key === 'Escape' && editing) return editOff(); if (editing) return; if (e.key === 'ArrowDown') T.go(1); if (e.key === 'ArrowUp') T.go(0); });
 wBox.addEventListener('click', e => { if (e.detail) return; const w = e.target.closest('.wd'); if (!w) return; const r = W4[+w.dataset.i]; if (editing) choose(r.i); else if (T.v > .5) T.go(0); else tapW(r); });
 
+/* a swipe sideways on a widget shows its next design */
+function nextShape(i, d) { const o = board[i], l = shapesOf(o); if (l.length < 2) return; o.s = l[(l.indexOf(o.s) + d + l.length) % l.length]; keep(); buildW(); const r = W4[i]; r.val.set(0); r.val.go(mod(o).v()); if (r.m2) { r.v2.set(0); r.v2.go(two(o).v()); } r.press.v = .88; r.press.go(1); buzz(12); toast(SHAPES[o.s]); }
 /* Editor: the stack drops away, the widgets stay live while you change them */
 function editOn(i) { editing = true; wpick = clamp(i || 0, 0, Math.max(0, board.length - 1)); phone.classList.add('ed'); T.set(0); arrange(); buildW(); panel(); guard(); }
 function editOff() { editing = false; phone.classList.remove('ed'); keep(); bdE = null; readBoard(); guard(); arrange(); buildW('wind'); wind(); buzz(12); }
 function choose(i) { wpick = i; label(); panel(); }
 function panel() {
   const o = board[wpick], P = edit.scrollTop, sc = [...edit.querySelectorAll('.sl')].map(e => e.scrollLeft); if (!o) { edit.innerHTML = '<div class="hd"><b>No widgets</b><button data-a="w-done">Done</button></div><p>The stack starts right at the top now.</p><button class="ad" data-a="w-add">Add a widget</button>'; return; }
-  const sh = shapesOf(o), b = boards(), m0 = mod(o), day = b.two ? `<div class="sl bd2">${[['gym', 'Gym day'], ['rest', 'Rest day']].map(([k, n]) => `<button class="ch${k === bdK() ? ' on' : ''}" data-a="w-b" data-k="${k}" aria-pressed="${k === bdK()}">${n}</button>`).join('')}</div>` : '';
-  edit.innerHTML = `<div class="hd"><b>${m0.n}</b><button data-a="w-done">Done</button></div>${day}<div class="sl">${Object.keys(WD).map(k => `<button class="ch${k === o.d ? ' on' : ''}" data-a="w-d" data-k="${k}" aria-pressed="${k === o.d}">${mod({ d: k }).n}</button>`).join('')}</div>${m0.lifts ? `<div class="sl">${m0.lifts.map(n => `<button class="ch${n === (o.x || m0.lifts[0]) ? ' on' : ''}" data-a="w-x" data-k="${esc(n)}" aria-pressed="${n === (o.x || m0.lifts[0])}">${esc(low(n))}</button>`).join('')}</div>` : ''}
-  ${m0.words ? '' : `<div class="sl sh">${sh.map(s => `<button class="${s === o.s ? 'on' : ''}" data-a="w-s" data-k="${s}" aria-pressed="${s === o.s}"><div class="pv" data-k="${s}"></div><span>${SHAPES[s]}</span></button>`).join('')}</div>`}
-  <div class="cl">${COLORS.map((c, i) => `<button data-a="w-c" data-k="${i}" aria-label="Color ${i + 1}" aria-pressed="${i === o.c}" class="${i === o.c ? 'on' : ''}" style="--c:${c}"></button>`).join('')}</div>
+  const sh = shapesOf(o), b = boards(), m0 = mod(o), m2 = two(o), can = Object.keys(WD).filter(k => !WD[k].hide || k === o.d), day = b.two ? `<div class="sl bd2">${[['gym', 'Gym day'], ['rest', 'Rest day']].map(([k, n]) => `<button class="ch${k === bdK() ? ' on' : ''}" data-a="w-b" data-k="${k}" aria-pressed="${k === bdK()}">${n}</button>`).join('')}</div>` : '';
+  const ch = (a, k, on, n) => `<button class="ch${on ? ' on' : ''}" data-a="${a}" data-k="${esc(k)}" aria-pressed="${on}">${n}</button>`, lb = t => `<h4>${t}</h4>`, cl = (a, i0) => `<div class="sl cl">${WCOL.map((c, i) => `<button data-a="${a}" data-k="${i}" aria-label="Color ${i + 1}" aria-pressed="${i === i0}" class="${i === i0 ? 'on' : ''}" style="--c:${colOf(i)}"></button>`).join('')}</div>`, c2 = o.c2 == null ? (o.c + 1) % 5 : o.c2;
+  edit.innerHTML = `<div class="hd"><b>${m0.n}${m2 ? ' and ' + mid(m2.n) : ''}</b><button data-a="w-done">Done</button></div>${day}${lb('Shows')}<div class="sl">${can.map(k => ch('w-d', k, k === o.d, mod({ d: k }).n)).join('')}</div>${m0.lifts ? `<div class="sl">${m0.lifts.map(n => ch('w-x', n, n === (o.x || m0.lifts[0]), esc(low(n)))).join('')}</div>` : ''}
+  ${m0.words ? '' : `${lb('Design')}<div class="sl sh">${sh.map(s => `<button class="${s === o.s ? 'on' : ''}" data-a="w-s" data-k="${s}" aria-pressed="${s === o.s}"><div class="pv" data-k="${s}"></div><span>${SHAPES[s]}</span></button>`).join('')}</div>`}
+  ${m0.words ? '' : `${lb(m2 ? 'Second one, inside' : 'Add a second one to the same widget')}<div class="sl">${ch('w-2', '', !o.d2, 'None')}${m2 ? '<button class="ch" data-a="w-sw">Swap the two</button>' : ''}${can.filter(k => k !== o.d && k !== 'lift' && !mod({ d: k }).words).map(k => ch('w-2', k, k === o.d2, mod({ d: k }).n)).join('')}</div>`}
+  ${lb(m2 ? 'Color of ' + mid(m0.n) : 'Color')}${cl('w-c', o.c)}${m2 ? lb('Color of ' + mid(m2.n)) + cl('w-c2', c2) : ''}
+  ${says(o) ? `${lb('The number')}<div class="sl">${Object.keys(SAYS).map(k => ch('w-t', k, k === (o.t || 'n'), SAYS[k])).join('')}</div>` : ''}
   <div class="ft"><button data-a="w-rm">Remove</button>${board.length < 4 ? '<button data-a="w-add">Add a widget</button>' : '<span>Drag widgets to move them</span>'}<button data-a="w-two">${b.two ? 'One board for every day' : 'Different on rest days'}</button></div>`;
-  edit.querySelectorAll('.pv').forEach(e => { const p = { ...o, s: e.dataset.k }, d = shape(e, p, 150, 150), v = Math.max(m0.v(), m0.g * .3); d(frac(m0, m0.base ? m0.v() : v), m0.v(), 0); }); edit.querySelectorAll('.sl').forEach((e, i) => { e.scrollLeft = sc[i] || 0; }); edit.scrollTop = P;
+  edit.querySelectorAll('.pv').forEach(e => { const p = { ...o, s: e.dataset.k }, d = shape(e, p, 150, 150), v = Math.max(m0.v(), m0.g * .3); d(frac(m0, m0.base ? m0.v() : v), m0.v(), 0, m2 ? Math.max(.25, frac(m2, m2.v())) : 0, m2 ? m2.v() : 0); }); edit.querySelectorAll('.sl').forEach((e, i) => { e.scrollLeft = sc[i] || 0; }); edit.scrollTop = P;
 }
 $('#top').insertAdjacentHTML('beforeend', '<button id="ed">Edit</button>'); $('#me').before($('#ed')); $('#ed').onclick = () => editing ? editOff() : editOn(0);
 edit.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return; e.stopPropagation(); const o = board[wpick], a = b.dataset.a, k = b.dataset.k; buzz(8);
-  if (a === 'w-done') return editOff(); if (a === 'w-b') { keep(); bdE = k; readBoard(); wpick = 0; } if (a === 'w-two') { const z = boards(); z.two = z.two ? 0 : 1; settings.top = z; saveSettings(); bdE = null; readBoard(); wpick = 0; } if (a === 'w-d') { o.d = k; delete o.x; const l = shapesOf(o); if (!l.includes(o.s)) o.s = l[0]; } if (a === 'w-x') o.x = k; if (a === 'w-s') o.s = k; if (a === 'w-c') o.c = +k;
-  if (a === 'w-rm') { board.splice(wpick, 1); wpick = Math.max(0, wpick - 1); } if (a === 'w-add') { const d = Object.keys(WD).find(x => !board.some(q => q.d === x)); const z = { d, s: ['ring', 'number', 'dial', 'days'][board.length], c: board.length }, l = shapesOf(z); if (!l.includes(z.s)) z.s = l[0]; board.push(z); wpick = board.length - 1; }
-  keep(); buildW(); const r = W4[wpick]; if (r) { r.val.set(0); r.val.go(mod(r.o).v()); r.press.v = .9; r.press.go(1); slosh.go(0, 8); } panel();
+  if (a === 'w-done') return editOff(); if (a === 'w-b') { keep(); bdE = k; readBoard(); wpick = 0; } if (a === 'w-two') { const z = boards(); z.two = z.two ? 0 : 1; settings.top = z; saveSettings(); bdE = null; readBoard(); wpick = 0; } if (a === 'w-d') { o.d = k; delete o.x; if (o.d2 === k || mod(o).words) { delete o.d2; delete o.c2; } const l = shapesOf(o); if (!l.includes(o.s)) o.s = l[0]; } if (a === 'w-x') o.x = k; if (a === 'w-s') o.s = k; if (a === 'w-c') o.c = +k; if (a === 'w-c2') o.c2 = +k; if (a === 'w-t') o.t = k;
+  if (a === 'w-2') { if (k) o.d2 = k; else { delete o.d2; delete o.c2; } const l = shapesOf(o); if (!l.includes(o.s)) o.s = l[0]; } if (a === 'w-sw') { const c2 = o.c2 == null ? (o.c + 1) % 5 : o.c2; [o.d, o.d2] = [o.d2, o.d]; o.c2 = o.c; o.c = c2; delete o.x; }
+  if (a === 'w-rm') { board.splice(wpick, 1); wpick = Math.max(0, wpick - 1); } if (a === 'w-add') { const d = Object.keys(WD).find(x => !WD[x].hide && !board.some(q => q.d === x)); const z = { d, s: ['ring', 'number', 'dial', 'days'][board.length], c: board.length }, l = shapesOf(z); if (!l.includes(z.s)) z.s = l[0]; board.push(z); wpick = board.length - 1; }
+  keep(); buildW(); const r = W4[wpick]; if (r) { r.val.set(0); r.val.go(mod(r.o).v()); if (r.m2) { r.v2.set(0); r.v2.go(two(r.o).v()); } r.press.v = .9; r.press.go(1); slosh.go(0, 8); } panel();
 });
 
 /* ---------- the background is part of the machine: Rings ----------
@@ -759,7 +780,7 @@ class Field {
   }
   draw() {
     this.size(); const g = this.g, id = this.id === 'pg' ? SX.top.f : this.id, V = Field.v || (Field.v = {}), v = n => V[n] || (V[n] = getComputedStyle(host).getPropertyValue(n).trim());
-    const A = id === 'train' ? PAL.a : id === 'food' ? v('--ice') : id === 'body' ? v('--violet') : id === 'week' ? v('--navy') : v('--night'), B = id === 'train' ? PAL.b : id === 'food' ? v('--ice2') : id === 'body' ? v('--violet2') : id === 'week' ? v('--navy2') : v('--night2'), K = id === 'train' ? mix(PAL.a, onC(), PAL.k) : mix(A, onC(), id === 'food' ? .6 : id === 'home' ? .27 : .36);
+    const th = SX.theme(id === 'pg' ? 'home' : id), A = th ? th.a : id === 'train' ? PAL.a : id === 'food' ? v('--ice') : id === 'body' ? v('--violet') : id === 'week' ? v('--navy') : v('--night'), B = th ? th.b : id === 'train' ? PAL.b : id === 'food' ? v('--ice2') : id === 'body' ? v('--violet2') : id === 'week' ? v('--navy2') : v('--night2'), K = th ? th.k : id === 'train' ? mix(PAL.a, onC(), PAL.k) : mix(A, onC(), id === 'food' ? .6 : id === 'home' ? .27 : .36);
     const p = this.p.v, a = this.a, hot = clamp((p - .55) / .45, 0, 1), R = (36 + p * 66) * (.2 + .8 * a.rest); g.fillStyle = A; g.fillRect(0, 0, W, H);
     for (let i = 5; i >= 0; i--) { const q = this.t[i]; g.beginPath(); g.arc(q.x, q.y, Math.max(2, (i + 1) * R), 0, 7); g.fillStyle = mix(A, mix(B, K, hot * (1 - i / 7)), (6 - i) / 6); g.fill(); }
     if (this.hit && this.hit.r > 0) { const q = this.hit; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.lineWidth = Math.max(2, 90 * (1 - q.r / (H * 1.3))); g.strokeStyle = mix(A, K, .8); g.stroke(); }
@@ -769,9 +790,9 @@ const FD = { home: new Field('home', phone), train: new Field('train', el.train)
 
 /* ---------- the phone's back button: one entry in the history stands for everything that is open ---------- */
 /* settles once per tick, and never while a step back is still on its way, so closing one thing and opening the next cannot walk out of the app */
-let skip = 0, gT; const deep = () => $('#sheet').classList.contains('on') || !!SX.top || !!open || editing || phone.classList.contains('asking'), ours = () => { try { return !!(history.state && history.state.sx); } catch (e) { return false; } };
-function guard() { clearTimeout(gT); gT = setTimeout(() => { if (!SX.ready || host.hidden || skip) return; try { if (deep()) { if (!ours()) history.pushState({ sx: 1 }, ''); } else if (ours()) { skip = 1; history.back(); setTimeout(() => { if (skip) { skip = 0; guard(); } }, 600); } } catch (e) {} }, 0); }
-SX.pop = () => { if (skip) { skip = 0; return guard(); } if ($('#mdl', document)) closeModal(); if ($('#sheet').classList.contains('on')) sheet(); else if (phone.classList.contains('asking')) { say.blur(); ask(false); } else if (SX.top) SX.back(); else if (editing) editOff(); else if (open) shut(); guard(); };
+let skip = 0, gT; const deep = () => $('#sheet').classList.contains('on') || !!SX.top || !!open || editing || phone.classList.contains('asking') || phone.classList.contains('pal'), ours = () => { try { return !!(history.state && history.state.sx); } catch (e) { return false; } };
+function guard() { SX.beat(); clearTimeout(gT); gT = setTimeout(() => { if (!SX.ready || host.hidden || skip) return; try { if (deep()) { if (!ours()) history.pushState({ sx: 1 }, ''); } else if (ours()) { skip = 1; history.back(); setTimeout(() => { if (skip) { skip = 0; guard(); } }, 600); } } catch (e) {} }, 0); }
+SX.pop = () => { if (skip) { skip = 0; return guard(); } if ($('#mdl', document)) closeModal(); if ($('#sheet').classList.contains('on')) sheet(); else if (phone.classList.contains('asking')) { say.blur(); ask(false); } else if (SX.top) SX.back(); else if (phone.classList.contains('pal')) SX.colorsOff(); else if (editing) editOff(); else if (open) shut(); guard(); };
 
 /* ---------- the app asks for a page or a repaint ---------- */
 SX.route = (name, p) => {
@@ -786,7 +807,7 @@ function paint() {
   if (dragW || held && held.on || pan) { SX.late = 1; return; } const was = st && [st.done, dayK, cid(), curX() && curX().name, curJ()].join(); clearTimeout(keepT); sync(); const now = [st.done, dayK, cid(), curX() && curX().name, curJ()].join();
   if (st.done && open !== 'train') order = order.filter(x => x !== 'train').concat('train'); if (!open && order[0] !== front() && !SX.first) restack(); else words();
   if (!st.done) { if (was !== now || !L().none && r1(dw((curX().sets[curJ()] || { w: 0 }).w || 0)) !== kgAt(st.w)) loadSet(!open || was.split(',')[3] !== now.split(',')[3]); else drawEx(); }
-  if (JSON.stringify(boards()[bdK()]) !== boardS && !editing) { readBoard(); buildW(); } arrange(); if (SX.re && !SX.typing()) SX.re();
+  SX.tint(); if (JSON.stringify(boards()[bdK()]) !== boardS && !editing) { readBoard(); buildW(); } arrange(); if (SX.re && !SX.typing()) SX.re();
 }
 SX.paint = paint; SX.typing = () => { const a = root.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); };
 SX.busy = () => SX.typing() || !!(dragW || held || pan || g);
@@ -795,12 +816,12 @@ SX.toast = (m, un) => { if (quiet && /^Set \d+ logged/.test(m)) return; if (/tap
 
 function measure() { H = phone.clientHeight; W = phone.clientWidth; }
 function boot() {
-  measure(); sync(); readBoard(); order = [...IDS]; words(); IDS.forEach(i => Y[i].set(H + 60)); if (!st.done) { el.train.className = 'slab train is-hero'; sizeStage(); loadSet(true); } T.set(0); T.far = 0; const f = front(); order = [f, ...IDS.filter(i => i !== f && !(i === 'train' && st.done))]; if (f !== 'train' && st.done) order.push('train'); words(); arrange(true); Y[f].set(H); buildW('wind'); arrange(); setTimeout(wind, calm ? 0 : 260);
-  host.style.visibility = ''; SX.ready = true; stir(1); if (SX.want) { const w = SX.want; SX.want = null; SX.route(...w); } else if (active) SX.route('workout', {});
+  measure(); sync(); readBoard(); order = [...IDS]; words(); IDS.forEach(i => Y[i].set(H + 60)); if (!st.done) { el.train.className = 'slab train is-hero'; sizeStage(); loadSet(true); } T.set(0); T.far = 0; const f = front(); order = [f, ...IDS.filter(i => i !== f && !(i === 'train' && st.done))]; if (f !== 'train' && st.done) order.push('train'); words(); arrange(true); Y[f].set(H); SX.tint(1); buildW('wind'); arrange(); setTimeout(wind, calm ? 0 : 260);
+  host.style.visibility = ''; SX.ready = true; SX.beat(); stir(1); if (SX.want) { const w = SX.want; SX.want = null; SX.route(...w); } else if (active) SX.route('workout', {});
 }
 let rw = 0; addEventListener('resize', () => { if (!SX.ready || host.hidden) return; if (phone.clientWidth === rw && (phone.classList.contains('asking') || SX.typing())) return; rw = phone.clientWidth; measure(); arrange(true); if (!st.done && open !== 'train') sizeStage(); buildW(); if (editing) panel(); stir(1); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SX.ready && !host.hidden) stir(1); });
-Object.assign(SX, { HUES, wcol, root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, guard, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
+Object.assign(SX, { WD, SHAPES, shapesOf, el, arrange, fresh4: () => fresh4(), isOpen: () => open, wc0: onC, lumOf: h => lum(hx(h)), repaint: () => { discs.splice(0).forEach(o => o.e.remove()); pool.forEach(e => { e.k = ''; }); wcol(); SX.tint(1); buildW(); if (!st.done) { paintStack(); kgText(); } drawWeight(); }, HUES, wcol, root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, guard, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
 for (const [k, f, w] of [['st', () => st], ['H', () => H], ['W', () => W], ['open', () => open], ['dayK', () => dayK], ['LIFTS', () => LIFTS], ['C', () => C], ['ex', () => ex0, v => { st.ex = v; }], ['pick', () => pick, v => { pick = v; dr = null; }]]) Object.defineProperty(SX, k, { get: f, set: w || (() => {}) });
 { const l = root.querySelector('link'), ok = () => { rw = phone.clientWidth; SX.parts.length && boot(); if (document.fonts) document.fonts.ready.then(() => { if (!st.done) sizeStage(); place(); }); }; l.onload = ok; l.onerror = ok; }
 });

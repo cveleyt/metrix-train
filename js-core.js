@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.47.0';
+const VERSION = '3.48.0';
 const CHANGELOG = [
+  { v: '3.48.0', items: ['Stack home: new widget designs (Tile, Dots, Stairs, Moon) and all twelve colors. Swipe a widget sideways to change its design', 'Two widgets in one: Edit, then Add a second one. Steps on the outer ring and sleep on the inner one, or any two you like, as rings, tubes or two tiles', 'The number on a widget can be the value, the percent of your target, or what is left to go', 'Only for the owner, for testing: the drop button next to Edit recolors the whole app, or each page on its own', 'Only for the owner, for testing: a heartbeat widget with a made-up number, marked as a demo'] },
   { v: '3.47.0', items: ['Stack: not doing every set today? After your first logged set, tap Finish here above the Log button. The sets left are skipped and the next exercise comes up', 'Hold a set button to skip only that set. Tap a skipped set to bring it back', 'Skipped sets are never counted as done, and your history says how many you skipped'] },
   { v: '3.46.0', items: ['Stack: bodyweight exercises are simpler. Slide up and a tank fills with the weight you add, reps are on the same ruler as everywhere. The belt and the tally marks are gone', 'Stack: a small button under the sets changes the equipment for this workout: machine, cable, barbell, Smith machine, dumbbell or bodyweight. Each type keeps its own weights and bests'] },
   { v: '3.45.0', items: ['One rest time for every exercise, in Me (or You in Stack). A single exercise can still differ, in Program', 'Friends who test the app can sign in with their own program and choose their own password. Nobody sees your data', 'Long workout names fit on the home widget'] },

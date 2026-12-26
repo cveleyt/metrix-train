@@ -2,6 +2,12 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
+## Skip sets, colors and home widgets (3.47.0 and 3.48.0, 2026-12-26, one pull request)
+- He chose to ship skip sets together with the rest. Colors and widgets are a design change: they wait for his yes on the sample.
+- Colors are for trying out: once he settles on some, make them the default and decide if the button stays.
+- The heartbeat number is made up. Boards he already edited do not get the widget by themselves: Edit, a widget, Heart rate.
+- Not confirmed on his phone.
+
 ## Bodyweight page and equipment button (3.46.0, 2026-12-26)
 - Stack only. Approved on a sample, not yet confirmed on his phone.
 - Next: the brainstorm on simplifying the app without changing much (friends liked the stack idea but found it a bit confusing).

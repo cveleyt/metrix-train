@@ -185,13 +185,14 @@ function fill(q) {
 }
 const go = SX.go = s => {
   const [id, a] = parse(s), d = PG[id]; if (!d) return; ask(false); sheet(); if (root.activeElement) root.activeElement.blur(); const u = TOP(); if (u.id === id && u.arg === a) return re();
-  const e = document.createElement('section'); e.className = 'pg f-' + d.f; e.setAttribute('role', 'dialog'); e.dataset.size = SZ(); e.dataset.page = id; e.innerHTML = `<div class="bar ph0"><button class="x" data-do="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ph1"></span>${stk.length ? '<button class="x" data-do="home" aria-label="Close all pages"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '<span style="width:44px"></span>'}</div><div class="pb"></div>`;
+  const e = document.createElement('section'); e.className = 'pg f-' + d.f; e.setAttribute('role', 'dialog'); e.dataset.size = SZ(); e.dataset.page = id; SX.pgLook(e, d.f); e.innerHTML = `<div class="bar ph0"><button class="x" data-do="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ph1"></span>${stk.length ? '<button class="x" data-do="home" aria-label="Close all pages"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '<span style="width:44px"></span>'}</div><div class="pb"></div>`;
   const q = { id, arg: a, e, b: e.querySelector('.pb'), f: d.f, p: d.p || .5, y: 0 }; stk.push(q); if (!fill(q)) { stk.pop(); return; } PGS.append(e); SX.top = q; e.prepend(FD.pg.c); FD.pg.cold = 0; track('v:' + id); e.setAttribute('aria-label', e.querySelector('.ph1').textContent);
   q.sp = new Spring(SX.H, 300, 32, () => { e.style.transform = `translate3d(0,${q.sp.v}px,0)`; const v = stk[stk.indexOf(q) - 1]; if (v) v.e.style.setProperty('--d', (.6 * (1 - Math.min(1, q.sp.v / SX.H))).toFixed(3)); }); q.sp.paint(); q.sp.go(0);
   q.b.addEventListener('scroll', () => { q.y = q.b.scrollTop; e.classList.toggle('sc', q.y > 40); if (SX.top === q) FD.pg.poke(); }, { passive: true }); FD.pg.poke(1); buzz(8); SX.guard();
 };
 /* draws the page again where it is, after its data changed */
 const re = SX.re = () => { const q = TOP(); if (!q.b || rl || ch || hd) return; const y = q.b.scrollTop; if (!fill(q)) return back(); q.b.scrollTop = y; FD.pg.poke(); };
+SX.pgTint = () => stk.forEach(q => SX.pgLook(q.e, q.f));
 const back = SX.back = v => {
   const q = stk[stk.length - 1]; if (!q) return; flush(); const off = PG[q.id].off; if (off) off(q); stk.pop(); const u = TOP(); SX.top = u.e ? u : null; if (q.id === 'edits' && !stk.some(x => x.id === 'edits')) ED = null;
   if (u.e) { u.e.style.setProperty('--d', 0); u.e.prepend(FD.pg.c); FD.pg.cold = 0; const y = u.b.scrollTop; if (fill(u)) { u.b.scrollTop = y; FD.pg.poke(1); } else setTimeout(back, 0); } else { SX.sync(); SX.words(); SX.place(); if (SX.open === 'train') SX.drawEx(); for (const k in FD) if (k !== 'pg') { FD[k].cold = 0; FD[k].poke(1); } }
