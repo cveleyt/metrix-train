@@ -110,3 +110,8 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.48.0 | Stack home: two values in one widget, new designs, twelve colors, percent or left to go, swipe sideways for the next design | KEPT | User wants more choice and more to do on the home screen |
 | 3.49.0 | Dumbbell step 2 or 2.5 kg for the whole gym, in the equipment list when dumbbell is picked. A step set for one exercise still wins. Prefilled weights move to the nearest one the gym has, logged ones never change | KEPT | User: his gym has 40, 42, 44. Wants it minimal, no new button on the page |
 | 3.49.0 | Stack: Update button at the top of You, shown only when a newer version is out, one tap | KEPT | User could not find the update button |
+| 3.50.0 | Stack: the shake, before and after the gym, scooped into a shaker that says what is inside | KEPT | User idea, approved on a sample |
+| 3.50.0 | Caffeine today stayed at 0 because the label was read as "240 mg Caffeine" | KEPT | Bug fix |
+| 3.50.0 | One quiet ring beats on the training page with a demo heart rate, owner only, still when idle | KEPT | User: only the second or third ring, minimal, background noise |
+| 3.50.0 | New icon: orange dumbbell with a heartbeat handle. Name stays. The Android icon follows with the next APK | KEPT | User chose it |
+| 3.50.0 | Stack: Update, Log out, Export and Share usage did nothing, because `act` was called without an element | KEPT | Bug found while testing the update in the middle of a workout |

@@ -25,6 +25,7 @@ async function flow(b) {
   /* a newer version on the site: one Update button, only then */
   let site = VV; await p.route(/js-core\.js\?fresh=/, r => site ? r.fulfill({ body: `const VERSION = '${site}';` }) : r.abort());
   const upd = async v => { site = v; await ev(async () => { newAt = 0; await checkNew(); SX.go('you'); }); await T(500); const t = await ev(() => SX.$$('.upd').map(q => q.textContent)); await ev(() => SX.allOff()); await T(500); return t; };
+  eq('actions work without an element (Update, Log out, Export)', await ev(() => act('mdl-close').then(() => 'ok', e => e.message)), 'ok');
   eq('same version: no Update button', await upd(VV), []); eq('newer version: Update', await upd('99.10.0'), ['Update to 99.10.0']); eq('older one on the site, or offline: quiet', [await upd('1.0.0'), await upd('')], [[], []]);
 
   // the box
