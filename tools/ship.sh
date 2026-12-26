@@ -6,7 +6,7 @@ set -e
 cd "$(git rev-parse --show-toplevel)"
 NEW="$1"; ITEMS="$2"; ROW="$3"; MSG="$4"
 [ -z "$MSG" ] && { echo "usage: tools/ship.sh NEW \"['item']\" \"| row |\" \"msg\""; exit 1; }
-OLD=$(grep -oP "VERSION = '\K[^']+" js-core.js)
+OLD=$(grep -oP -m1 "^const VERSION = '\K[^']+" js-core.js)
 CN=$(grep -oP "mx-train-v\K[0-9]+" sw.js)
 python3 - "$OLD" "$NEW" "$ITEMS" <<'P'
 import sys
