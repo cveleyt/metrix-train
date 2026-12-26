@@ -121,7 +121,7 @@ const el = {}, Y = {};
 /* At rest the slabs sit low like cards in a wallet, each one behind a little narrower. They square up as the stack comes up */
 const wallet = id => { const i = order.indexOf(id); return 1 - (3 - i) * .034 * clamp(1 - T.v, 0, 1) * (editing ? 0 : clamp(Y[id].v / topY(i), 0, 1)); };
 IDS.forEach(id => { el[id] = $('#' + id); Y[id] = new Spring(900, 260, 27, () => { el[id].style.transform = `translate3d(0,${Y[id].v}px,0) scale(${wallet(id)})`; }); });
-$('#train').insertAdjacentHTML('beforeend', '<div id="stage"><div id="shaft"></div><div id="rod"></div><div id="pin"></div><div id="bar"></div><div id="bells"><i class="shelf"></i></div><svg id="tally"></svg><svg id="belt"></svg><div id="add"><span></span></div><button id="barb" data-a="bar"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="kg"><b></b><span></span></div></div><div id="pr"></div>');
+$('#train').insertAdjacentHTML('beforeend', `<div id="stage"><div id="shaft"></div><div id="rod"></div><div id="pin"></div><div id="bar"></div><div id="bells"><i class="shelf"></i></div><div id="tank"><i></i><em></em><span>Slide up to add weight</span></div><button id="gear" data-a="gear"><span></span>${X}</button><button id="barb" data-a="bar"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div id="kg"><b></b><span></span></div></div><div id="pr"></div>`);
 $('#food').insertAdjacentHTML('beforeend', '<div class="area" id="plates"></div>');
 $('#body').insertAdjacentHTML('beforeend', '<div class="area" id="wt"></div>');
 $('#week').insertAdjacentHTML('beforeend', '<div class="area" id="wk"></div>');
@@ -242,7 +242,7 @@ const paintStack = () => {
     const i = f + k, on = i <= sel, y = head + (i - sc) * pitch + (on ? up : 0);
     if (i < 0) { e.style.opacity = 0; return; } e.style.opacity = 1;
     e.style.transform = `translate3d(0,${y}px,0)`; e.classList.toggle('on', on);
-    const key = st.ex + ':' + i; if (e.k !== key) { e.k = key; const v = kgAt(i), l = lastSet(), m = v === l[0] ? 'last time' : v === L().best[0] ? 'best' : ''; e.innerHTML = `${v}<i>${m}</i>`; const c = iron(); e.style.setProperty('--hc', `rgb(${c})`); e.style.setProperty('--hi', lum(c) > .185 ? '#14100f' : '#fff'); }
+    const key = st.ex + ':' + i; if (e.k !== key) { e.k = key; const v = kgAt(i), l = lastSet(), m = L().first ? '' : v === l[0] ? 'last time' : v === L().best[0] ? 'best' : ''; e.innerHTML = `${v}<i>${m}</i>`; const c = iron(); e.style.setProperty('--hc', `rgb(${c})`); e.style.setProperty('--hi', lum(c) > .185 ? '#14100f' : '#fff'); }
   });
   const py = head + (pinS.v - sc) * pitch + up + pitch / 2; pinY = py - up * .4; FD.train.poke();
   $('#pin').style.transform = `translate3d(0,${py - 8}px,0)`;
@@ -252,8 +252,8 @@ const paintStack = () => {
 };
 const sideKg = v => L().ps ? v : Math.max(0, (v - L().bar) / 2);
 const kgText = () => {
-  const v = kgAt(st.w), K = kind(), l = L(), x = K === 'body' ? heat(rep, l.best[1]) : heat(v, l.best[0]); el.train.style.setProperty('--glow', `rgb(${x[0]})`); el.train.style.setProperty('--e', clamp(x[1], .15, 1.1).toFixed(2));
-  const b = $('#kg b'); b.textContent = K === 'body' ? rep : v; b.classList.toggle('long', String(v).length > 3); $('#kg span').innerHTML = K === 'body' ? l.side ? 'reps a side' : 'reps' : esc(l.unit) + (K !== 'bar' ? '' : l.ps ? `<br>${r1(v * 2 + l.bar)} in all` : l.bar ? ' with the bar' : ''); if (K === 'bar') $('#barb').firstChild.textContent = l.bar ? `${l.bar} ${UW()} bar` : 'No bar counted'; $('#add span').textContent = v ? `+${v} ${UW()}` : 'Pull down to add'; logText();
+  const v = kgAt(st.w), K = kind(), l = L(), x = l.nw ? heat(rep, l.best[1]) : heat(v, l.best[0]); el.train.style.setProperty('--glow', `rgb(${x[0]})`); el.train.style.setProperty('--e', clamp(x[1], .15, 1.1).toFixed(2));
+  const b = $('#kg b'); b.textContent = l.nw ? rep : K === 'body' ? v ? '+' + v : 'Body' : v; b.classList.toggle('long', b.textContent.length > 3); $('#kg span').innerHTML = l.nw ? l.side ? 'reps a side' : 'reps' : K === 'body' ? v ? UW() + ' added' : 'no weight' : esc(l.unit) + (K !== 'bar' ? '' : l.ps ? `<br>${r1(v * 2 + l.bar)} in all` : l.bar ? ' with the bar' : ''); if (K === 'bar') $('#barb').firstChild.textContent = l.bar ? `${l.bar} ${UW()} bar` : 'No bar counted'; logText();
 };
 const pinS = new Spring(0, 420, 32, paintStack), scroll = new Spring(0, 200, 28, paintStack), lift = new Spring(0, 260, 15, paintStack);
 pinS.eps0 = scroll.eps0 = .004;
@@ -263,10 +263,10 @@ function follow(i) { let t = scroll.to; if (i < t + 2) t = i - 2; if (i > t + n 
 function sizeStage() {
   if (st.done) return;
   const isOpen = open === 'train', isHero = order[0] === 'train' && !open;
-  const full = el.train.querySelector('.full'), top = isOpen || !isHero ? 58 + full.querySelector('.pad').offsetHeight + 4 : heroEnd('train') + 8, bottom = kind() === 'body' ? 118 : 190;
+  const full = el.train.querySelector('.full'), top = isOpen || !isHero ? 58 + full.querySelector('.pad').offsetHeight + 4 : heroEnd('train') + 8, bottom = 190;
   const h = isOpen || !isHero ? H - top - bottom : H - top;
   const oh = H - (58 + full.querySelector('.pad').offsetHeight + 4) - bottom;
-  stage.className = 'k-' + kind() + (belted() ? '' : ' nobelt'); el.train.classList.toggle('kb', kind() === 'body'); head = isHero ? 34 : 44; n = clamp(Math.floor((oh - 44) / 32), 5, 13); pitch = (oh - 44) / n;
+  stage.className = 'k-' + kind() + (L().nw ? ' nw' : '') + (typeOf(L().id) === 'smith' ? ' smith' : ''); $('#gear span').textContent = TN[typeOf(L().id)]; $('#gear').setAttribute('aria-label', `Done with: ${TN[typeOf(L().id)]}. Change it for today`); $('#gear').hidden = !!L().none; tankN = tankMax(); head = isHero ? 34 : 44; n = clamp(Math.floor((oh - 44) / 32), 5, 13); pitch = (oh - 44) / n;
   room(stage, top, h);
   while (pool.length < 24) { const e = document.createElement('div'); e.className = 'pl'; $('#pin').before(e); pool.push(e); }
   pool.forEach(e => { e.style.height = pitch - 4 + 'px'; });
@@ -289,7 +289,7 @@ function keepSet() {
 }
 let rep = 10, repUser = false;
 function setRep(r, jump) { rep = clamp(r, 1, 50); const e = $('#reps'); if (!e) return; e.scrollTo({ left: (rep - 1) * 64, behavior: jump || calm ? 'instant' : 'smooth' }); markRep(); }
-function markRep() { $$('#reps button').forEach((b, i) => b.classList.toggle('on', i + 1 === rep)); logText(); if (st && !st.done && kind() === 'body') { kgText(); paintGear(); } }
+function markRep() { $$('#reps button').forEach((b, i) => b.classList.toggle('on', i + 1 === rep)); logText(); if (st && !st.done && L().nw) { kgText(); paintGear(); } }
 function repScroll() { if (!repUser) return; const r = clamp(Math.round($('#reps').scrollLeft / 64) + 1, 1, 50); if (r !== rep) { rep = r; buzz(6); markRep(); keepSoon(); } }
 root.addEventListener('pointerdown', e => { repUser = !!e.target.closest('#reps'); }, true);
 root.addEventListener('wheel', e => { if (e.target.closest('#reps')) repUser = true; }, { capture: true, passive: true });
@@ -323,7 +323,7 @@ function logSet() {
   if (l.kind === 'body') zeroOk = { i: ex, j, t: Date.now() }; quiet = 1; sxAct('done', { i: ex, j }); quiet = 0; if (!t.done) return; const nx = wlAfter(active, ex).n;
   const pr = beats(t, b, nw) && !had.some(q => !beats(t, q, nw)), set = [nw ? 0 : r1(dw(t.w)), t.r], nj = x.sets.findIndex(q => !q.done), lj = l.last[nj];
   if (nj >= 0 && !nw && !l.first && lj && set[0] < lj[0] && !l.off) { setW(active, ex, nj, rnd(fw(lj[0]))); persist(); }   // last time the next set was heavier, so the pin goes there
-  if (belted()) { swing.s += 90; swing.go(0); } let hit = 0; lift.k = 300; lift.c = 30; lift.go(-40);
+  let hit = 0; lift.k = 300; lift.c = 30; lift.go(-40);
   setTimeout(() => { lift.k = 420; lift.c = 17; lift.tick = () => { if (!hit && lift.v > -1) { hit = 1; buzz(22); } }; lift.go(0); }, calm ? 0 : 260);
   ex0 = ex; sync(); restK = ''; fill(0); if ($('#log i')) $('#log i').offsetWidth; drawEx(); words(); FD.train.shock(W / 2, H - 52);
   if (pr) { const o = $('#pr'); o.innerHTML = `<p>New best</p><b>${fs(l, set)}</b><p>It was ${fs(l, l.best)}</p>`; setTimeout(() => { o.classList.add('on'); buzz([20, 50, 40]); }, 420); setTimeout(() => o.classList.remove('on'), 2300); }
@@ -344,23 +344,15 @@ function typeSheet() {
 function typeOk() { const a = $('#tw'), v = a ? Math.max(0, parseFloat(String(a.value).replace(',', '.')) || 0) : 0, r = clamp(parseInt($('#tr').value, 10) || rep, 1, 50), j = curJ(); if (a) setW(C, st.ex, j, rnd(fw(v))); curX().sets[j].r = r; if (active) persist(); sheet(); sync(); loadSet(true); }
 
 /* ---------- what you hold depends on the exercise ----------
-   stack: pin in a machine. bar: plates on a sleeve. bell: a rack of dumbbells. body: chalk marks, one a rep.
+   stack: pin in a machine. bar: plates on a sleeve. bell: a rack of dumbbells. body: a tank that fills with the weight you add, or with the reps when there is no weight.
    Reps only is always body. A type picked by hand is kept in settings.exKind */
 const classify = gearOf, KN = { stack: 'Machine', bar: 'Barbell', bell: 'Dumbbell', body: 'Bodyweight' };
 const kindOf = l => l.kind, kind = () => kindOf(L());
 const heat = (v, b) => { const c = b > 0 ? iron() : iron(); return [c, b > 0 ? v / b : .5]; };
 const DISCS = { kg: [[25, 1, 38], [20, .94, 34], [15, .82, 30], [10, .7, 28], [5, .54, 26], [2.5, .43, 25], [1.25, .35, 25]], lb: [[45, 1, 38], [35, .9, 34], [25, .8, 30], [10, .62, 28], [5, .48, 26], [2.5, .38, 25]] }, DISC = { forEach: f => DISCS[UW()].forEach(f) };
 let discs = [];
-/* the dip belt: pull the chain down and plates go on, push it up and they come off. It swings with your hand. */
-const belted = () => kind() === 'body' && L().st > 0, swing = new Spring(0, 70, 3.4, () => tiltBelt()), tug = new Spring(0, 210, 9, () => tiltBelt()); swing.eps0 = .02;
-const FACE = { 45: 74, 35: 71, 25: 74, 20: 69, 15: 63, 10: 56, 5: 47, 2.5: 39, 1.25: 33 }; let beltK = '';
-function tiltBelt() { const b = $('#belt .sw'); if (!b) return; const x = W * .74, up = lift.v * .5; b.setAttribute('transform', `translate(0 ${up}) rotate(${swing.v} ${x} 26)`); $('#belt .hg').setAttribute('transform', `translate(0 ${tug.v})`); $('#belt .st').setAttribute('transform', `translate(0 ${up + tug.v * .16})`); const y = +$('#belt').dataset.y + tug.v; $('#belt .v').setAttribute('d', `M${x - 46},26 L${x},${y} L${x + 46},26`); }
-function paintBelt(h, i, c) {
-  const kg = kgAt(i), x = W * .74, y = 26 + Math.min(96, h * .23), key = [kg, h, W, dayK].join(); if (key !== beltK) {
-    beltK = key; let left = kg; const D = []; DISC.forEach(d => { while (left >= d[0] - .001 && D.length < 6) { D.push(d[0]); left -= d[0]; } }); const room = h - y - 52, k = Math.min(1, room / (2 * 74 + D.length * 7));
-    $('#belt').dataset.y = y; $('#belt').innerHTML = `<g class="st"><path class="strap" d="M${x - W * .23},10 Q${x},40 ${x + W * .23},10"/><path class="hole" d="M${x - W * .19},18 Q${x},44 ${x + W * .19},18"/></g><g class="sw"><path class="v"/><circle class="rg" cx="${x - 46}" cy="26" r="8"/><circle class="rg" cx="${x + 46}" cy="26" r="8"/><g class="hg">${D.map((d, n) => { const q = FACE[d] * k, cx = x + (n - (D.length - 1) / 2) * 9, cy = y + 6 + q + n * 5; return `<g class="${n === D.length - 1 ? 'top' : ''}"><circle class="pd" cx="${cx}" cy="${cy}" r="${q}"/><circle class="pi" cx="${cx}" cy="${cy}" r="${q * .72}"/>${n === D.length - 1 ? `<text x="${cx}" y="${cy + q * .52 + 2}">${d}</text>` : ''}<circle class="ph" cx="${cx}" cy="${cy - q * .0}" r="${Math.max(4, q * .15)}"/></g>`; }).join('')}<circle class="ck" cx="${x}" cy="${y + 6}" r="9"/></g></g>`; $('#belt').style.setProperty('--hc', `rgb(${c})`);
-  } tiltBelt();
-}
+/* bodyweight: slide up and the tank fills with the weight you add, slide down and it empties. Its height is the most it holds */
+let tankN = 10; const tankMax = () => { const l = L(), i = v => idxOf(v); return l.nw ? Math.max(12, l.best[1] + 2, lastSet()[1] + 4) : Math.max(10, i(l.best[0]) + 4, i(lastSet()[0]) + 4, st.w + 2); };
 function paintGear() {
   const K = kind(), h = stage.clientHeight, up = lift.v, i = Math.max(0, Math.round(pinS.v));
   if (!h) return; FD.train.poke();
@@ -386,29 +378,24 @@ function paintGear() {
       const c = heat(kg, L().best[0])[0]; e.style.setProperty('--hc', on ? `rgb(${c})` : 'var(--off)');
       e.style.transform = `translate3d(${W / 2 - 70 + (n - v) * sp}px,${y - s / 2 * sc - 60 - f * 26 + (on ? up : 0)}px,0) scale(${sc})`; e.lastChild.textContent = on ? '' : kg;
     }
-    kgY = 2; $('#kg').style.transform = 'translate3d(0,2px,0)';
+    kgY = h > 300 ? 40 : 2; $('#kg').style.transform = `translate3d(0,${kgY}px,0)`;
   } else {
-    const S = $('#tally'), last = lastSet()[1], n = Math.max(rep, last), G = Math.ceil(n / 5), bt = belted(), per = bt ? G > 3 ? 2 : 1 + (G > 2) : G > 4 ? Math.ceil(G / 2) : Math.min(3, Math.max(G, 2)), rows = Math.ceil(G / per), gw = Math.min(104, ((bt ? W * .52 : W) - (bt ? 30 : 52)) / per), rh = Math.min(112, (h - 120) / rows), c = heat(rep, L().best[1])[0]; let o = '';
-    for (let r = 0; r < n; r++) {
-      const q = r / 5 | 0, j = r % 5, x = 26 + q % per * gw, t = 10 + (q / per | 0) * rh, b = t + rh - 22, w = (gw - 34) / 3, z = (r * 37 % 7) - 3, X1 = x + 8 + j * w;
-      const d = j < 4 ? `M${X1 + z * .5},${t + (z & 3)} Q${X1 + z},${(t + b) / 2} ${X1 - z * .4},${b}` : `M${x - 2},${b - 12} Q${x + gw / 2 - 12},${(t + b) / 2 + 5} ${x + gw - 20},${t + 12}`;
-      o += `<path d="${d}" class="${r < rep ? 'on' : ''}"/>`;
-    }
-    S.innerHTML = o; S.style.transform = `translate3d(0,${up * .5}px,0)`; S.style.setProperty('--hc', `rgb(${c})`);
-    kgY = h - 98; $('#kg').style.transform = `translate3d(0,${kgY}px,0)`; if (belted()) paintBelt(h, i, c);
+    const l = L(), c = iron(), top = 52, th = h - top, v = l.nw ? rep : clamp(pinS.v, 0, tankN), y = th * (1 - Math.min(1, v / tankN)), last = l.nw ? lastSet()[1] : idxOf(lastSet()[0]), T = $('#tank'), E = T.children[1];
+    T.style.setProperty('--hc', `rgb(${c})`); T.style.setProperty('--hi', lum(c) > .185 ? '#14100f' : '#fff'); T.style.transform = `translate3d(0,${up * .4}px,0)`; T.firstChild.style.transform = `translate3d(0,${y}px,0)`;
+    const ly = th * (1 - last / tankN); E.hidden = l.first || !last; E.textContent = 'last time'; E.style.transform = `translate3d(0,${ly}px,0)`; E.classList.toggle('in', y <= ly + 1); T.lastChild.hidden = l.nw || v >= .5;
+    pinY = top + y; const py = clamp(pinY, top + 8, h - 12); $('#pin').style.transform = `translate3d(0,${py - 7 + up * .4}px,0)`; kgY = clamp(py - 38, 0, h - 92); $('#kg').style.transform = `translate3d(0,${kgY}px,0)`;
   }
 }
 function gearMove(e) {
-  const dx = e.clientX - dragW.x, K = kind(); dragW.m = Math.max(dragW.m, Math.abs(dx), dragW.belt ? Math.abs(e.clientY - dragW.y) : 0); if (dragW.m < 5) return;
+  const dx = e.clientX - dragW.x, K = kind(); dragW.m = Math.max(dragW.m, Math.abs(dx), K === 'body' ? Math.abs(e.clientY - dragW.y) : 0); if (dragW.m < 5) return;
   const dt = e.timeStamp - dragW.lt; if (dt > 0) { dragW.vx = .7 * (e.clientX - dragW.lx) / dt + .3 * dragW.vx; dragW.lx = e.clientX; dragW.lt = e.timeStamp; }
-  if (K === 'body' && dragW.belt) { const dy = e.clientY - dragW.y; dragW.m = Math.max(dragW.m, Math.abs(dy)); swing.go(clamp(-dx * .3, -30, 30)); tug.go(clamp(dy * .2, -12, 24)); const i = clamp(dragW.i + dy / 26, 0, 60), was = st.w; springs.delete(pinS); pinS.v = pinS.to = i; pinS.s = 0; paintStack(); if (st.w !== was) { buzz(st.w > was ? 16 : 7); swing.s += (st.w > was ? 1 : -1) * 26; swing.go(swing.to); } return; }
-  if (K === 'body') { const r = clamp(Math.round(dragW.r + dx / 20), 1, 50); if (r !== rep) { buzz(6); setRep(r, true); } return; }
+  if (K === 'body') { const up = (dragW.y - e.clientY) / ((stage.clientHeight - 52) / tankN); if (L().nw) { const r = clamp(Math.round(dragW.r + up), 1, 50); if (r !== rep) { buzz(6); setRep(r, true); } return; } springs.delete(pinS); pinS.v = pinS.to = clamp(dragW.i + up, 0, tankN); pinS.s = 0; paintStack(); return; }
   const i = clamp(dragW.i + (K === 'bar' ? dx / 22 : -dx / (W * .33)), -.4, 400); springs.delete(pinS); pinS.v = pinS.to = i; pinS.s = 0; paintStack();
 }
 function gearUp(e, d) {
   const K = kind(), x = e.clientX - phone.getBoundingClientRect().left;
-  if (K === 'body' && d.belt) { swing.go(0); tug.go(0); if (d.m < 5) { pinS.go(clamp(st.w + 1, 0, 60)); tug.s = 160; tug.go(0); buzz(16); } else pinS.go(Math.round(pinS.v)); return; }
-  if (K === 'body') { if (d.m < 5) { setRep(rep + (x > W / 2 ? 1 : -1), true); buzz(6); } return; }
+  /* a tap above the line is one step more, below it one less */
+  if (K === 'body') { const up = e.clientY - stage.getBoundingClientRect().top < pinY + 1 || (!L().nw && !st.w) ? 1 : -1; tankN = tankMax(); if (L().nw) { if (d.m < 5) { setRep(rep + up, true); buzz(6); keepSoon(); } else paintGear(); return; } if (d.m < 5) buzz(6); pinS.go(clamp(d.m < 5 ? st.w + up : Math.round(pinS.v), 0, 400)); return; }
   const go = i => pinS.go(clamp(Math.round(i), 0, 400));
   if (d.m < 5) { buzz(6); return go(st.w + (K === 'bar' ? x > W / 2 ? 1 : -1 : Math.round((x - W / 2) / (W * .33)))); }
   go(pinS.v - (K === 'bell' && e.timeStamp - d.lt < 60 ? clamp(d.vx * 2.2, -8, 8) : 0));
@@ -467,12 +454,39 @@ function planSheet() {
 function useDay(k) { clearTimeout(keepT); if (active) { startPicked(k); return; } pick = k; ex0 = 0; dr = null; discs.splice(0).forEach(o => o.e.remove()); sync(); words(); loadSet(true); arrange(); lift.set(-60); lift.go(0); }
 /* ---------- name and type of an exercise ---------- */
 function editSheet() { const l = L(); if (l.none) return; editSheet.k = null; sheet(`<h2>Name and type</h2><input id="exn" class="fi" value="${esc(l.id)}" aria-label="Exercise name" autocomplete="off"><p id="gs" aria-live="polite"></p><div class="ks"></div><p class="nt">A new name is for today only. The type is remembered for the name.</p><button class="act" data-a="ex-ok">Save</button>`); $('#exn').oninput = () => { editSheet.k = null; guess(); }; guess(); }
-function guess() { const n = $('#exn').value.trim(), nw = n === L().id && L().nw, c = nw ? 'body' : (settings.exKind || {})[n] || classify(n), k = editSheet.k || c; $('#gs').textContent = nw ? 'Reps only, so it is counted in chalk marks.' : editSheet.k ? 'You picked the type.' : c ? `${KN[c]}, worked out from the name. Wrong? Tap the right one.` : 'Not sure about this one. Tap the right type.'; $('.ks').innerHTML = nw ? '' : Object.keys(KN).map(x => `<button data-a="ex-k" data-k="${x}" aria-pressed="${x === k}">${KN[x]}</button>`).join(''); }
+function guess() { const n = $('#exn').value.trim(), nw = n === L().id && L().nw, c = nw ? 'body' : (settings.exKind || {})[n] || classify(n), k = editSheet.k || c; $('#gs').textContent = nw ? 'Reps only, no weight.' : editSheet.k ? 'You picked the type.' : c ? `${KN[c]}, worked out from the name. Wrong? Tap the right one.` : 'Not sure about this one. Tap the right type.'; $('.ks').innerHTML = nw ? '' : Object.keys(KN).map(x => `<button data-a="ex-k" data-k="${x}" aria-pressed="${x === k}">${KN[x]}</button>`).join(''); }
 function saveEx() {
   const l = L(), n = $('#exn').value.trim() || l.id, k = editSheet.k; if (k) { settings.exKind = Object.assign({}, settings.exKind, { [n]: k }); saveSettings(); } SX.barNew(n); sheet(); discs.splice(0).forEach(q => q.e.remove());
   if (n !== l.id) { swapTo(n); return; } sync(); loadSet(true); lift.set(-60); lift.go(0); buzz(14); toast(`${low(n)}: ${KN[L().kind].toLowerCase()}`);
 }
 function swapTo(n) { if (!active) start(); const i = st.ex, was = LIFTS[i].id, un = wlSwap(i, n, wlNW(n)); ex0 = sxOpen(); discs.splice(0).forEach(q => q.e.remove()); if (!classify(n) && !(settings.exKind || {})[n] && SX.askKind) SX.askKind(n); SX.barNew(n); sync(); loadSet(true); lift.set(-60); lift.go(0); buzz(14); toast(`${low(n)} instead of ${mid(was)}`, () => { un(); ex0 = sxOpen(); sync(); loadSet(true); }); }
+
+/* ---------- the same exercise with other equipment, for this workout only ----------
+   Each type is an exercise of its own ("Incline Dumbbell Press" beside "Incline Smith Machine Press"), so weights and bests never mix. */
+const TN = { machine: 'Machine', cable: 'Cable', barbell: 'Barbell', smith: 'Smith machine', dumbbell: 'Dumbbell', body: 'Bodyweight' }, TW = { machine: 'Machine', cable: 'Cable', barbell: 'Barbell', smith: 'Smith Machine', dumbbell: 'Dumbbell', body: 'Bodyweight' }, TK2 = { machine: 'stack', cable: 'stack', barbell: 'bar', smith: 'bar', dumbbell: 'bell', body: 'body' };
+const GW = /\b(smith machine|smith|ez[- ]?bar|barbell|bb|dumbbells?|db|machine|cable|body ?weight|weighted)\b/i;
+const repsOnly = n => !/smith|barbell|dumbbell|machine|cable/i.test(n) && wlNW(n), typeOf = n => { const k = repsOnly(n) ? 'body' : (settings.exKind || {})[n] || classify(n) || 'stack'; return k === 'bar' ? /smith/i.test(n) ? 'smith' : 'barbell' : k === 'bell' ? 'dumbbell' : k === 'body' ? 'body' : /cable|rope|pull.?down|push.?down|press.?down|pull.?through|pallof|crossover|face.?pull/i.test(n) ? 'cable' : 'machine'; };
+const baseOf = n => n.toLowerCase().replace(new RegExp(GW.source, 'gi'), ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+function typeName(n, t) {
+  if (typeOf(n) === t) return n; const b = baseOf(n), h = sessions.flatMap(s => s.exercises.map(e => e.name)), l = wlNames().filter(q => baseOf(q) === b && typeOf(q) === t); if (l.length) return l.find(q => h.includes(q)) || l[0];
+  return (GW.test(n) ? n.replace(GW, TW[t]) : TW[t] + ' ' + n).replace(/\s+/g, ' ').trim();
+}
+function gearSheet() {
+  const l = L(); if (l.none) return; const o = curX().orig || l.id, now = typeOf(l.id), dn = st.log[st.ex].length;
+  sheet(`<h2>Done with</h2><p>${dn ? `The ${dn === 1 ? 'set' : dn + ' sets'} you logged ${dn === 1 ? 'stays' : 'stay'} with ${TN[now].toLowerCase()}. ` : ''}For this workout only.</p><div class="ks ty">${Object.keys(TN).map(t => { const n = t === now ? l.id : typeOf(o) === t ? o : typeName(o, t), i = LIFTS.findIndex((q, k) => k !== st.ex && q.id === n), no = i >= 0 && !st.log[i].length, pv = prevFor({ name: n, id: null }), p = pv && pv.sets[0]; return `<button data-a="gear-ok" data-k="${t}" aria-pressed="${t === now}" ${no ? 'disabled' : ''}>${TN[t]}${no ? '<small>Already in this workout</small>' : p ? `<small>Last time ${p.w ? `${t === 'body' ? '+' : ''}${r1(dw(p.w))} × ${p.r}` : p.r + ' reps'}</small>` : ''}</button>`; }).join('')}</div>`);
+}
+function toType(t) {
+  const l = L(); if (typeOf(l.id) === t) return; clearTimeout(keepT); if (!active) start(); const i = st.ex, c = active, x = c.exercises[i], o = x.orig || x.name, ex = exOf(x), n = typeOf(o) === t ? o : typeName(o, t), dn = x.sets.filter(q => q.done).length, back = c.exercises.find(y => y !== x && y.name === n && y.sets.some(q => q.done)), was = JSON.stringify(c.exercises), ref = timer && timer.ref ? Object.assign({}, timer.ref) : null;
+  if (TK2[t] !== (repsOnly(n) ? 'body' : (settings.exKind || {})[n] || classify(n) || 'stack')) { settings.exKind = Object.assign({}, settings.exKind, { [n]: TK2[t] }); saveSettings(); } SX.barNew(n);
+  if (back) wlEdit(x, () => { const left = x.sets.length - dn; for (let q = 0; q < left; q++) { const p = back.sets[back.sets.length - 1]; back.sets.push({ w: p.w, r: p.r, done: false }); } x.sets = x.sets.filter(q => q.done); if (x.pair) { if (!back.pair) back.pair = x.pair; delete x.pair; } if (!x.sets.length) c.exercises.splice(i, 1); sxOpen(c.exercises.indexOf(back)); });
+  else wlSwap(i, n, repsOnly(n));
+  /* the plan's range and rest stay: only the equipment changed */
+  const y = c.exercises[sxOpen()]; if (y && y !== back && y.name === n) { if (dn) { y.slotId = x.slotId; if (n !== o) y.orig = o; delete y.extra; } if (!prevFor({ name: n, id: null }) && !repsOnly(n)) y.sets.forEach(q => { q.r = ex.lo || q.r; q.w = rnd(fw(W0[UW()][TK2[t]])); }); persist(); }
+  after(); toast(`${TN[t]}, today only`, () => { if (active !== c) return; c.exercises = JSON.parse(was); sxOpen(i); if (timer && ref) { timer.ref = ref; saveTimer(); } persist(); render(); after(); });
+  function after() { ex0 = sxOpen(); discs.splice(0).forEach(q => q.e.remove()); sync(); loadSet(true); lift.set(-60); lift.go(0); buzz(14); }
+}
+/* a light start for a type never done before, the same as when the coach swaps */
+const W0 = { kg: { stack: 20, bar: 10, bell: 10, body: 0 }, lb: { stack: 45, bar: 20, bell: 20, body: 0 } };
 
 /* ---------- moving between places ---------- */
 function restack(first) { const f = first || front(), rest = IDS.filter(i => i !== f && !(i === 'train' && st.done)); order = [f, ...rest]; if (f !== 'train' && st.done) order.push('train'); words(); arrange(); }
@@ -496,7 +510,7 @@ let g = null;
 $('#slabs').addEventListener('pointerdown', e => {
   const s = e.target.closest('.slab'); if (!s || g || e.target.closest('.alt')) return; const id = s.id;
   if (open === 'food' && e.target.closest('.meal')) return mealDown(e);
-  if (open === id && id === 'train' && e.target.closest('#stage') && !e.target.closest('#barb')) { if (L().none) return; dragW = { y: e.clientY, x: e.clientX, i: pinS.v, r: rep, m: 0, belt: belted() && e.clientX - phone.getBoundingClientRect().left > W * .52, lx: e.clientX, lt: e.timeStamp, vx: 0 }; g = { id, w: 1, pid: e.pointerId }; stage.setPointerCapture(e.pointerId); return; }
+  if (open === id && id === 'train' && e.target.closest('#stage') && !e.target.closest('#barb,#gear')) { if (L().none) return; dragW = { y: e.clientY, x: e.clientX, i: pinS.v, r: rep, m: 0, lx: e.clientX, lt: e.timeStamp, vx: 0 }; g = { id, w: 1, pid: e.pointerId }; stage.setPointerCapture(e.pointerId); return; }
   if (open === 'week' && e.target.closest('#wk')) { g = { id, c: 1, wk: 1, pid: e.pointerId }; wkScrub(e); return; }
   if (open === 'body' && e.target.closest('#wt')) { g = { id, c: 1, pid: e.pointerId }; scrub(e); return; }
   if (open === id && (!e.target.closest('[data-grab]') || e.target.closest('button'))) return;
@@ -543,7 +557,7 @@ phone.addEventListener('click', e => {
       if (swap != null) { if (swap < 0) swap = v; else { const p = plan(); [p[swap], p[v]] = [p[v], p[swap]]; swap = -1; buzz(12); savePlan(p); if (!active) { pick = null; dr = null; ex0 = 0; } render(); if (!st.done) loadSet(true); } return planSheet(); }
       const q = k || plan()[v]; sheet(); useDay(q); show('train'); toast(`${D0().n}${v === today0() ? ', as planned' : ' today'}`);
     },
-    bar: () => SX.barSheet(L().id), edit: editSheet, 'ex-k': () => { editSheet.k = k; guess(); buzz(8); }, 'ex-ok': saveEx, 'type-ok': typeOk, 'sheet-x': () => sheet(), voice: () => SX.voice(), photo: () => SX.photo(), code: () => { ask(false); SX.go('scan'); }
+    bar: () => SX.barSheet(L().id), gear: gearSheet, 'gear-ok': () => { sheet(); toType(k); }, edit: editSheet, 'ex-k': () => { editSheet.k = k; guess(); buzz(8); }, 'ex-ok': saveEx, 'type-ok': typeOk, 'sheet-x': () => sheet(), voice: () => SX.voice(), photo: () => SX.photo(), code: () => { ask(false); SX.go('scan'); }
   }; if (F[a]) F[a]();
 });
 
@@ -707,9 +721,9 @@ addEventListener('pointermove', e => { if (!F || !e.buttons) return; F = finger(
 const AIM = {
   pg() { const T = SX.top; if (F) return { x: F.x, y: F.y, p: .5, l: H, rest: 1 }; return { x: W - 46, y: 128 - Math.min(170, T.y * .45), p: T.p, l: H, rest: 1 }; },
   train() {
-    const t = stage.offsetTop, h = stage.clientHeight, K = kind(), p = K === 'body' ? rep / Math.max(1, L().best[1]) : kgAt(clamp(pinS.v, 0, 400)) / (L().best[0] || 1), q0 = restNow(), rest = q0.k === 'run' || q0.k === 'pause' ? q0.p : 1;
-    const y = K === 'stack' ? t + pinY : K === 'bar' ? t + h * .5 : K === 'bell' ? t + h * .55 : t + h * .4, x = belted() ? W * .74 : K === 'stack' ? W * .5 + 30 : K === 'bar' ? 60 + discs.reduce((a, o) => a + o.d[2] + 2, 0) : W / 2;
-    return { x, y, p: clamp(p, 0, 1.15), q: [K === 'stack' ? W * .5 + 58 : K === 'bar' ? W - 150 : K === 'bell' ? W / 2 - 80 : 16, t + kgY - 8, K === 'stack' ? W * .5 - 62 : K === 'body' ? 90 : 160, 112], l: K === 'stack' ? y : t + 24 + clamp(p, 0, 1) * (h - 40), rest };
+    const t = stage.offsetTop, h = stage.clientHeight, K = kind(), p = L().nw ? rep / Math.max(1, L().best[1]) : kgAt(clamp(pinS.v, 0, 400)) / (L().best[0] || 1), q0 = restNow(), rest = q0.k === 'run' || q0.k === 'pause' ? q0.p : 1;
+    const y = K === 'stack' || K === 'body' ? t + pinY : K === 'bar' ? t + h * .5 : t + h * .55, x = K === 'stack' || K === 'body' ? W * .5 + 30 : K === 'bar' ? 60 + discs.reduce((a, o) => a + o.d[2] + 2, 0) : W / 2;
+    return { x, y, p: clamp(p, 0, 1.15), q: [K === 'stack' || K === 'body' ? W * .5 + 58 : K === 'bar' ? W - 150 : W / 2 - 80, t + kgY - 8, K === 'stack' || K === 'body' ? W * .5 - 62 : 160, 112], l: K === 'stack' || K === 'body' ? y : t + 24 + clamp(p, 0, 1) * (h - 40), rest };
   },
   food() { const a = $('#plates'), t = a.offsetTop, h = a.clientHeight, p = prot() / (pGoal() || 140); if (held && held.on && F) return { x: F.x, y: F.y, p: .8, l: t + h * (1 - clamp(p, 0, 1)), rest: 1, up: 1 }; return { x: W / 2, y: t + h * (1 - clamp(p, 0, 1)), p, l: t + h * (1 - clamp(p, 0, 1)), rest: 1, up: 1 }; },
   body() { const a = $('#wt'), c = a.querySelector('circle'); return { x: 26 + (c ? +c.getAttribute('cx') : W / 2), y: a.offsetTop + (c ? +c.getAttribute('cy') : 60), p: .6, l: a.offsetTop + (c ? +c.getAttribute('cy') : 60), rest: 1 }; },

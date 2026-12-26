@@ -2,6 +2,10 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
+## Bodyweight page and equipment button (3.46.0, 2026-12-26)
+- Stack only. Approved on a sample, not yet confirmed on his phone.
+- Next: the brainstorm on simplifying the app without changing much (friends liked the stack idea but found it a bit confusing).
+
 ## Testers (3.45.0)
 - A tester signs in with a name and temporary password, then chooses their own. Steps for adding one: `docs/TESTERS.md`. Names and programs live only in Supabase.
 - Rest for every exercise is one setting in Me and in You (Stack). It writes into the program, so one exercise can still differ.
