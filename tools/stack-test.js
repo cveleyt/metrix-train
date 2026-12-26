@@ -68,7 +68,6 @@ async function flow(b) {
   const alarm = await ev(() => { const bad = []; for (const d of DAYS) for (const v of ['knee', 'back', 'shoulder', 'elbow', 'wrist', 'hip', 'ankle', 'neck']) for (const lv of [1, 2, 3]) SX.planFor([{ t: 'pain', v, n: v, lv }], d.key).forEach(x => { if (!x.out && x.l.last.some(([w], j) => w > Math.max(...x.b.last.map(t => t[0])) + .01) && !x.sw) bad.push([d.key, v, lv, x.l.n]); }); return bad; }); eq('pain never makes a lift heavier', alarm, []);
 
   eq('the other looks keep their widgets', await ev(() => JSON.stringify(settings.home || null)), board);
-  await ev(() => { SX.allOff(); settings.look = 'classic'; applyTheme(); go('home'); }); await T(300); eq('Classic is clean after Stack', await ev(() => [SX.host.hidden, document.documentElement.classList.contains('sx-on'), document.querySelector('#app').children.length > 0]), [true, false, true]); await c.close();
 }
 
 /* every page: overflow, small text, contrast against what is really behind it, dead links */

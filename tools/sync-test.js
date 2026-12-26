@@ -68,7 +68,7 @@ async function phone(cloud, name) {
   await p.goto(APP);
   await p.fill('#lg-u', 'elie'); await p.fill('#lg-p', PW);
   await Promise.all([p.waitForNavigation(), p.click('#login button[type=submit]')]);
-  await p.waitForSelector('#tabs button');
+  await p.waitForFunction(() => typeof SX === 'object' && SX.ready);
   await sync(d);
   return d;
 }
@@ -94,8 +94,9 @@ const setDay = (d, day, f, v) => d.p.evaluate(([day, f, v]) => {   // type steps
   document.body.appendChild(i); i.dispatchEvent(new Event('change', { bubbles: true })); i.remove();
 }, [day, f, String(v)]);
 const addFood = (d, day, id, kcal) => d.p.evaluate(([day, id, kcal]) => { (food[day] = food[day] || []).push({ id, t: Date.now(), m: 'l', name: id, kcal, p: 10 }); saveFood(); }, [day, id, kcal]);
-const delFood = (d, id) => d.p.evaluate(id => { go('fuel'); homeAct('food-rm', { dataset: { id } }); }, id);
-const editFood = async (d, id, kcal) => { await d.p.evaluate(id => { go('fuel'); foodEdit(id); }, id); await d.p.fill('#ef-kcal', String(kcal)); await d.p.click('[data-act=food-save]'); };
+const page = (d, a) => d.p.evaluate(a => { SX.allOff(); SX.go(a); }, a);
+const delFood = async (d, id) => { await page(d, 'fooded:' + id); await d.p.evaluate(() => SX.DO.fdel()); };
+const editFood = async (d, id, kcal) => { await page(d, 'fooded:' + id); await d.p.evaluate(kcal => { SX.S.f_k = kcal; SX.RU.f_k[7](kcal); SX.DO.fsave(); }, kcal); };
 const tickSupp = (d, id) => d.p.evaluate(id => dailyAct('supp-tick', { dataset: { id } }), id);
 const startWorkout = (d, w) => d.p.evaluate(w => { startSession(nextWorkout()); Object.assign(active.exercises[0].sets[0], { w, r: 8, done: true }); persist(); return active.id; }, w);
 const endWorkout = d => d.p.evaluate(() => finishWorkout());
@@ -183,18 +184,18 @@ const CASES = [
   ['Settings: a goal changed on one device, a home widget on the other', async (A, B, cloud) => {
     await settle(A, B, cloud);
     await A.p.evaluate(() => { settings.goals.protein = 155; saveSettings(); });
-    await B.p.evaluate(() => { const b = wBoards(); b.gym[0].c = 'amber'; wSave(b); });
+    await B.p.evaluate(() => { settings.top = { two: 0, gym: [{ d: 'steps', s: 'ring', c: 3 }], rest: [] }; saveSettings(); });
     await settle(A, B, cloud); await settle(A, B, cloud);
-    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.goals.protein, s.home && s.home.gym[0].c]; });
-    eq('phone A', await get(A), [155, 'amber']); eq('phone B', await get(B), [155, 'amber']);
+    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.goals.protein, s.top && s.top.gym[0].c]; });
+    eq('phone A', await get(A), [155, 3]); eq('phone B', await get(B), [155, 3]);
   }],
-  ['Settings: the look picked on one device, a widget moved on the other', async (A, B, cloud) => {
+  ['Settings: a color picked on one device, a widget moved on the other', async (A, B, cloud) => {
     await settle(A, B, cloud);
-    await A.p.evaluate(() => act('look-set', { dataset: { v: 'dusk' } }));
-    await B.p.evaluate(() => { const b = wBoards(); b.gym.unshift(b.gym.pop()); wSave(b); });
+    await A.p.evaluate(() => { settings.sxc = { all: '#8fd0ff' }; saveSettings(); });
+    await B.p.evaluate(() => { settings.top = { two: 0, gym: [{ d: 'sleep', s: 'dial', c: 2 }], rest: [] }; saveSettings(); });
     await settle(A, B, cloud); await settle(A, B, cloud);
-    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.look, s.home && s.home.gym[0].w, document.documentElement.dataset.look]; });
-    eq('phone A', await get(A), ['dusk', 'coach', 'dusk']); eq('phone B', await get(B), ['dusk', 'coach', 'dusk']);
+    const get = d => d.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mx.settings')); return [s.sxc && s.sxc.all, s.top && s.top.gym[0].d]; });
+    eq('phone A', await get(A), ['#8fd0ff', 'sleep']); eq('phone B', await get(B), ['#8fd0ff', 'sleep']);
   }],
   ['Settings: Stack week, widgets, types and a changed day on different devices', async (A, B, cloud) => {
     await settle(A, B, cloud);
@@ -248,12 +249,12 @@ const CASES = [
     cloud.expire(await A.p.evaluate(() => { const t = JSON.parse(localStorage.getItem('mx.cloud')); t.exp = 0; localStorage.setItem('mx.cloud', JSON.stringify(t)); return t; }));
     await setDay(B, TODAY, 'weight', 78); await sync(B);   // the other phone keeps working
     await setDay(A, TODAY, 'sleep', 7); await sync(A, 'login');
-    await addFood(A, TODAY, 'oats', 400); await A.p.reload(); await A.p.waitForSelector('#tabs button');   // not locked out
+    await addFood(A, TODAY, 'oats', 400); await A.p.reload(); await A.p.waitForFunction(() => typeof SX === 'object' && SX.ready);   // not locked out
     await sync(A, 'login');
     const l = await read(A);
     eq('daily while expired', l.daily[TODAY], { steps: 5000, sleep: 7 }); eq('food while expired', kcals(l, TODAY), { oats: 400 }); eq('workouts while expired', l.sessions.map(s => s.id), [w]);
-    await A.p.evaluate(() => go('home')); await A.p.click('[data-act=relogin]'); await A.p.fill('#rl-pass', PW);
-    A.net = true; await A.p.click('[data-act=relogin-go]'); await A.p.waitForSelector('#rl-pass', { state: 'detached' });
+    eq('home says that sync is paused', await A.p.evaluate(() => /Sync is paused/.test(SX.$('#sheet').textContent)), true); await A.p.click('#sheet [data-do=relogin]'); await A.p.fill('#rlp', PW);
+    A.net = true; await A.p.click('[data-do=relog]'); await A.p.waitForSelector('#rlp', { state: 'detached' });
     const o = await settle(A, B, cloud);
     eq('daily after signing in', o.daily[TODAY], { steps: 5000, sleep: 7, weight: 78 }); eq('food after signing in', kcals(o, TODAY), { oats: 400 }); eq('workouts after signing in', o.sessions.map(s => s.id), [w]);
   }]

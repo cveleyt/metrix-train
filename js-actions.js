@@ -68,30 +68,22 @@ function importData(file) {
 async function act(a, el = { dataset: {} }) {
   const i = +el.dataset.i, j = +el.dataset.j;
   track('a:' + a);
-  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || listAct(a, el, i, j)) return;
+  if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || widgetAct(a, el) || listAct(a, el, i, j)) return;
   switch (a) {
     case 'start':
       { const k = el && el.dataset && el.dataset.k; startPicked(k && dayOf(k) ? k : nextWorkout().dayKey); } break;
     case 'resume': closeModal(); open = firstIncomplete(active); go('workout'); break;
     case 'discard': if (confirm('Discard the workout in progress?')) { active = null; LSset('mx.active', null); render(); } break;
     case 'picker': go('train', { picker: true }, true); break;
-    case 'pick-cancel': go('train', {}, true); break;
-    case 'pick-apply':
-      settings.override = { week: Math.max(1, parseInt($('#pk-week').value, 10) || 1), dayKey: $('#pk-day').value };
-      saveSettings(); go('train', {}, true); break;
     case 'toggle': open = open === i ? -1 : i; render(); break;
-    case 'note-open': noteModal(i); break;
-    case 'nt-tag': el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); break;
     case 'note-save': {
       const x = cur().exercises[i], machine = ($('#nt-machine').value || '').trim(), note = ($('#nt-text').value || '').trim(), tags = [...document.querySelectorAll('#mdl .ntg.on')].map(b => b.textContent);
       if (!machine && !note && !tags.length) delete notes[x.name];
       else { notes[x.name] = { machine, note, tags, at: Date.now() }; if (note || tags.length) notelog.push({ t: Date.now(), name: x.name, note, tags }); }
       saveNotes(); closeModal(); toast('Note saved'); render(); break;
     }
-    case 'note-clear': { const x = cur().exercises[i]; delete notes[x.name]; saveNotes(); closeModal(); render(); break; }
     case 'nq-in': { hist.nq = el.value; const l = $('#nt-list'); if (l) l.innerHTML = notesList((hist.nq || '').toLowerCase()); break; }
     case 'skip-undo': { const x = cur().exercises[i]; delete x.skipped; delete x.skipWhy; persist(); render(); break; }
-    case 'add-open': addModal(); break;
     case 'add-do': {
       const name = ($('#ad-name').value || '').trim(), n = Math.max(1, Math.min(10, parseInt($('#ad-sets').value, 10) || 3));
       if (!name) { toast('Type the exercise name.'); break; }
@@ -107,21 +99,11 @@ async function act(a, el = { dataset: {} }) {
       x.warm.push({ w: ex.noWeight ? 0 : Math.max(0, rnd(fw(rd(Math.round(top * f / d) * d)))), r: x.warm.length ? 5 : 8, done: false }); persist(); render(); break;
     }
     case 'warm-rm': { const x = cur().exercises[i]; if (x.warm && x.warm.length) x.warm.pop(); persist(); render(); break; }
-    case 'ww+': case 'ww-': { const x = cur().exercises[i], d = incD(exOf(x)), t = x.warm[j]; t.w = Math.max(0, rnd(fw(rd(dw(t.w || 0) + (a === 'ww+' ? d : -d))))); persist(); render(); break; }
     case 'wr+': case 'wr-': { const t = cur().exercises[i].warm[j]; t.r = Math.max(0, (t.r || 0) + (a === 'wr+' ? 1 : -1)); persist(); render(); break; }
-    case 'ww-in': { const v = parseFloat(String(el.value).replace(',', '.')); cur().exercises[i].warm[j].w = isNaN(v) || v < 0 ? 0 : rnd(fw(v)); persist(); break; }
-    case 'wr-in': { const v = parseInt(el.value, 10); cur().exercises[i].warm[j].r = isNaN(v) || v < 0 ? 0 : v; persist(); break; }
     case 'wdone': { const t = cur().exercises[i].warm[j]; t.done = !t.done; if (t.done) buzz(20); persist(); render(); break; }
     case 'rpe': { const t = cur().exercises[i].sets[j], v = +el.dataset.v; t.rpe = t.rpe === v ? undefined : v; persist(); render(); break; }
-    case 'rpe-in': settings.rpe = el.checked; saveSettings(); break;
-    case 'ps-tog': { const n = el.dataset.n; setExOpt(n, { ps: !exOpt(n).ps }); render(); break; }
     case 'bar-in': { const n = el.dataset.n, v = parseFloat(String(el.value).replace(',', '.')); setExOpt(n, { bar: v > 0 ? rnd(fw(v)) : 0, nb: v === 0 ? 1 : undefined }); render(); break; }
-    case 'unit-set': settings.units = Object.assign({}, settings.units, { [el.dataset.f]: el.dataset.v }); saveSettings(); render(); break;
     case 'csv': exportCsv(el.dataset.k); break;
-    case 'wk-nav':
-      if (el.dataset.k) hist[el.dataset.k] = Math.min(0, (hist[el.dataset.k] || 0) + (+el.dataset.n));
-      else { hist.wk = kAdd(hist.wk || mondayOf(todayKey()), +el.dataset.n); hist.sel = null; }
-      render(); break;
     case 'meas-in': {
       const mon = el.dataset.mon, f = el.dataset.f, v = parseFloat(String(el.value).replace(',', '.'));
       meas[mon] = meas[mon] || {};
@@ -129,27 +111,8 @@ async function act(a, el = { dataset: {} }) {
       if (!Object.keys(meas[mon]).length) delete meas[mon];
       saveMeas(); break;
     }
-    case 'pose-set': hist.pose = el.dataset.v; render(); break;
     case 'ph-pick': $('#ph-file').click(); break;
-    case 'ph-in': {
-      const f = el.files && el.files[0]; if (!f) break;
-      try { const b = await phCompress(f); await phOp('readwrite', s => s.put(b, el.dataset.key)); if (!phKeys.includes(el.dataset.key)) phKeys.push(el.dataset.key); toast('Photo saved'); }
-      catch (e) { toast('Could not save the photo: ' + (e.message || 'error')); }
-      render(); break;
-    }
-    case 'ph-del':
-      if (confirm('Remove this photo from the phone?')) { try { await phOp('readwrite', s => s.delete(el.dataset.key)); phKeys = phKeys.filter(k => k !== el.dataset.key); } catch (e) { toast('Could not remove the photo.'); } render(); }
-      break;
     case 'rv-ai': if (!settings.aiOk) { askAi('rv-ai'); break; } await reviewAi(); break;
-    case 'rv-apply': {
-      const d = +el.dataset.d, n = (settings.goals.calories || 0) + d;
-      if (n > 0 && confirm('Change your calorie goal from ' + settings.goals.calories + ' to ' + n + ' kcal?')) { settings.goals.calories = n; saveSettings(); toast('Calorie goal is now ' + n); render(); }
-      break;
-    }
-    case 'deload-review': showModal(deloadCard() || '<p>Nothing to review right now.</p>'); break;
-    case 'deload-yes': closeModal(); settings.deload = { week: mondayOf(todayKey()) }; saveSettings(); render(); break;
-    case 'deload-no': closeModal(); settings.deloadNo = mondayOf(todayKey()); saveSettings(); render(); break;
-    case 'deload-off': settings.deload = null; saveSettings(); render(); break;
     case 'scan-open': scanBC = null; openScan(); break;
     case 'label-read': { const f = $('#lbl-file'); if (!f) break; f.onchange = () => { if (f.files && f.files[0]) readLabel(f.files[0]); }; f.click(); break; }
     case 'scan-go': lookupCode(($('#sc-num') || {}).value); break;
@@ -159,39 +122,6 @@ async function act(a, el = { dataset: {} }) {
     }
     case 'r+': case 'r-': {
       const t = cur().exercises[i].sets[j]; t.r = Math.max(0, (t.r || 0) + (a === 'r+' ? 1 : -1)); persist(); render(); break;
-    }
-    case 'w-in': {
-      const v = parseFloat(String(el.value).replace(',', '.'));
-      setW(cur(), i, j, isNaN(v) || v < 0 ? 0 : rnd(fw(v))); persist(); syncInputs(i); updGo(i, j); { const pt = $('#pstot-' + i); if (pt) pt.textContent = psTot(cur().exercises[i], isNaN(v) || v < 0 ? 0 : rnd(fw(v))); } break;
-    }
-    case 'ps-tog-e': { const x = editing && editing.exercises[i]; if (!x) break; x.ps = x.ps ? undefined : true; if (!x.ps) x.bar = undefined; render(); break; }
-    case 'ex-open': go('exsheet', { n: el.dataset.n }); break;
-    case 'ex-back': if (history.length > 1) history.back(); else go('trends'); break;
-    case 'day-food': go('fuel', { k: el.dataset.k }); break;
-    case 'fuel-today': go('fuel'); break;
-    case 'fuel-day': { const k = el.dataset.k; go('fuel', k === todayKey() ? {} : { k }, true); break; }
-    case 'log-tile': {
-      const f = el.dataset.f, t = daily[todayKey()] || {}, v = t[f];
-      const lab = { weight: 'Weigh-in (' + UW() + ')', steps: 'Steps today', sleep: 'Sleep last night (hours, like 7.5)' }[f];
-      const val = v == null ? '' : f === 'weight' ? r1(dw(v)) : f === 'sleep' ? rnd(v) : v;
-      showModal(`<div class="m" style="color:var(--acct)">${esc(lab.toUpperCase())}</div><input id="lt-in" class="big" data-act="daily-in" data-f="${f}" type="number" inputmode="${f === 'steps' ? 'numeric' : 'decimal'}" step="any" min="0" value="${val}" placeholder="0" style="margin-top:10px;font-size:2rem;font-weight:800">${f === 'sleep' ? `<div class="ins" style="grid-template-columns:1fr 1fr;margin-top:12px"><label>Or bed time<input data-act="sl-in" data-f="bed" type="time" value="${t.bed || ''}"></label><label>Wake time<input data-act="sl-in" data-f="wake" type="time" value="${t.wake || ''}"></label></div>` : ''}<button class="btn" style="margin-top:12px" data-act="lt-done">Save</button>`);
-      setTimeout(() => { const i = $('#lt-in'); if (i) { i.focus(); i.select && i.select(); } }, 60); break;
-    }
-    case 'lt-done': { const i = $('#lt-in'); if (i) i.dispatchEvent(new Event('change', { bubbles: true })); closeModal(); render(); break; }
-    case 'tdays-open': {
-      const td = (typeof tdays === 'function' ? tdays() : [1, 2, 3, 4, 5]);
-      showModal(`<div class="m" style="color:var(--acct)">TRAINING DAYS</div><p style="margin:8px 0 12px">Pick the days you train. Other days show as rest days on Today.</p><div class="row" style="gap:6px;flex-wrap:wrap">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="mini${td.includes(d) ? ' on' : ''}" style="min-height:44px;min-width:44px" data-act="tdays-tog" data-d="${d}" aria-pressed="${td.includes(d)}">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}</button>`).join('')}</div><button class="btn" style="margin-top:14px" data-act="mdl-close">Done</button>`); break;
-    }
-    case 'tdays-tog': {
-      const d = +el.dataset.d, td = (typeof tdays === 'function' ? tdays() : []).slice(), k = td.indexOf(d);
-      if (k >= 0) td.splice(k, 1); else td.push(d); settings.tdays = td; saveSettings();
-      const on = td.includes(d); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); break;
-    }
-    case 'train-seg': trainSeg = el.dataset.k; render(); break;
-    case 'train-pick': if (active) { startPicked(el.dataset.k); break; } trainSel = el.dataset.k; render(); break;
-    case 'rstep': { const q = cur().exercises[i].sets[j]; q.r = Math.max(0, (q.r || 0) + (el.dataset.d === '+' ? 1 : -1)); persist(); render(); break; }
-    case 'r-in': {
-      const v = parseInt(el.value, 10); cur().exercises[i].sets[j].r = isNaN(v) || v < 0 ? 0 : v; persist(); updGo(i, j); break;
     }
     case 'done': {
       const c = cur(), x = c.exercises[i], t = x.sets[j];
@@ -230,15 +160,10 @@ async function act(a, el = { dataset: {} }) {
       else { const steps = [1, 1.25, 2, 2.5, 5, 10]; settings.inc[ex.name] = steps[(steps.indexOf(getInc(ex)) + 1) % steps.length]; }
       saveSettings(); render(); break;
     }
-    case 'tpre': startTimer(+el.dataset.s, +el.dataset.s, '', null, true); render(); break;
     case 'tskip': timer = null; saveTimer(); render(); break;
     case 'tstart': if (timer) { timer.state = 'run'; timer.start = Date.now(); timer.acc = 0; timer.f1 = 0; timer.w = 0; saveTimer(); render(); } break;
     case 'tpause': if (timer && timer.state === 'run') { timer.acc = tel(timer); timer.state = 'pause'; timer.start = null; saveTimer(); render(); } break;
     case 'tresume': if (timer && timer.state === 'pause') { timer.state = 'run'; timer.start = Date.now(); saveTimer(); render(); } break;
-    case 'tstop': if (timer && (timer.state || 'run') !== 'idle' && tel(timer) < timer.min && !confirm('Stop the rest timer early?')) break; stopTimer(true); render(); break;
-    case 'auto-in': settings.autoStart = el.checked; saveSettings(); break;
-    case 'tmin': if (timer) { timer.pop = false; saveTimer(); } render(); break;
-    case 'tshow': if (fabMoved) { fabMoved = false; break; } if (timer) { timer.pop = true; saveTimer(); } render(); break;
     case 't+30': case 't-30': {
       if (!timer) break;
       const d = a === 't+30' ? 30 : -30;
@@ -246,10 +171,6 @@ async function act(a, el = { dataset: {} }) {
       const s = tel(timer), run = (timer.state || 'run') === 'run'; timer.f1 = run && s >= timer.min ? 1 : 0; timer.w = 0;
       saveTimer(); tick(); break;
     }
-    case 'exit':
-      if (view.params.edit) { if (!confirm('Discard your edits?')) return; const id = editing.id; editing = null; go('session', { id }, true); }
-      else go('home', {}, true);
-      break;
     case 'finish': {
       const c = active, left = totalCount(c) - doneCount(c);
       if (doneCount(c) === 0) { toast('No sets logged yet.'); break; }
@@ -257,53 +178,17 @@ async function act(a, el = { dataset: {} }) {
       finishWorkout(); break;
     }
     case 'finish-ok': closeModal(); if (active && doneCount(active)) finishWorkout(); break;
-    case 'save-edit': {
-      const e = editing;
-      const ex = e.exercises.map(x => ({ slotId: x.slotId, name: x.name, nw: x.nw, adj: x.adj, pair: x.pair, ps: x.ps, bar: x.bar, sets: x.sets.filter(t => t.done).map(t => Object.assign({}, t, { done: true })), warm: x.warm })).filter(x => x.sets.length);
-      if (!ex.length) { toast('A workout needs at least one done set. Use Delete in History instead.'); break; }
-      const k = sessions.findIndex(s => s.id === e.id);
-      if (k >= 0) sessions[k] = Object.assign({}, sessions[k], { exercises: ex, updatedAt: Date.now() });
-      saveSessions(); editing = null; toast('Saved'); go('session', { id: e.id }, true); break;
-    }
     case 'daily-in': {
       const k = el.dataset.k || todayKey(), f = el.dataset.f, v = parseFloat(String(el.value).replace(',', '.'));
       daily[k] = daily[k] || {};
       if (isNaN(v) || v < 0) delete daily[k][f]; else daily[k][f] = f === 'steps' ? Math.round(v) : f === 'weight' ? (UW() === 'lb' ? rnd(fw(v)) : r1(v)) : rnd(v);
       if (!Object.keys(daily[k]).length) delete daily[k];
-      saveDaily(); refreshRings(); if (el.dataset.k) { const ae = document.activeElement; if (!ae || ae === document.body || !/INPUT/.test(ae.tagName)) render(); } break;
+      saveDaily(); if (el.dataset.k) { const ae = document.activeElement; if (!ae || ae === document.body || !/INPUT/.test(ae.tagName)) render(); } break;
     }
     case 'tol-in': {
       const v = Math.min(100, Math.max(70, parseInt(el.value, 10) || 80)); settings.tol = v; saveSettings();
       const a = $('#tol-v'), l = $('#tol-l'); if (a) a.textContent = v + '%'; if (l) l.innerHTML = tolList(); break;
     }
-    case 'fat-rec': {
-      const g = settings.goals; if (!(g.calories > 0)) { toast('Set your energy goal first'); break; }
-      const kg = lastKg(), r = fatRec(g.calories, kg), cur = g.fat > 0 ? Math.round(g.fat * 9 / g.calories * 100) : 0;
-      const tr = (a, b) => `<div class="row" style="padding:9px 0;border-top:1px solid var(--line);font-size:0.875rem"><span class="dim">${a}</span><b>${b}</b></div>`;
-      showModal(`<div class="m" style="color:var(--acct)">FAT GOAL</div><div class="n" style="font-size:2.75rem;margin:6px 0 2px">${r.lo} to ${r.hi}<span class="dim" style="font-size:1rem"> g per day</span></div>
-      <p><small>${g.fat > 0 ? 'Your current goal is ' + g.fat + ' g, which is ' + cur + '% of your energy. The usual range is 25 to 30%.' : 'No fat goal yet.'}</small></p>
-      <div class="m" style="margin:10px 0 2px">HOW THE NUMBER IS BUILT</div>${tr('Energy goal', g.calories.toLocaleString() + ' kcal')}${tr('Fat share, 25 to 30%', Math.round(g.calories * .25) + ' to ' + Math.round(g.calories * .3) + ' kcal')}${tr('Divided by 9 kcal per g', r.lo + ' to ' + r.hi + ' g')}${tr('Floor, 0.6 g per kg x ' + r1(kg) + ' kg', r.fl + ' g, ' + (r.ok ? 'passed' : 'raised'))}
-      <p style="margin-top:10px"><small>The numbers come from a formula, not from the AI. You choose.</small></p>
-      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn2" style="flex:1" data-act="mdl-close">${g.fat > 0 ? 'Keep ' + g.fat + ' g' : 'Not now'}</button><button class="btn" style="flex:1" data-act="fat-use" data-lo="${Math.max(r.lo, r.fl)}" data-hi="${Math.max(r.hi, r.fl)}">Use ${Math.max(r.lo, r.fl)} to ${Math.max(r.hi, r.fl)} g</button></div>`);
-      break;
-    }
-    case 'fat-use': {
-      const lo = +el.dataset.lo, hi = +el.dataset.hi; settings.goals.fat = Math.round((lo + hi) / 2); settings.goals.fatLo = lo; settings.goals.fatHi = hi; saveSettings(); closeModal(); render(); break;
-    }
-    case 'goal-in': {
-      const f = el.dataset.f, v = parseFloat(String(el.value).replace(',', '.'));
-      if (v > 0) settings.goals[f] = f === 'weight' ? rnd(fw(v)) : v;
-      else if (f === 'steps') settings.goals[f] = 10000;
-      else if (f === 'sleep') settings.goals[f] = 8;
-      else delete settings.goals[f];
-      if (f === 'fat') { delete settings.goals.fatLo; delete settings.goals.fatHi; }
-      saveSettings(); break;
-    }
-    case 'cancel-workout':
-      if (confirm('Cancel this workout? Everything you logged in it will be deleted.')) {
-        active = null; LSset('mx.active', null); timer = null; saveTimer(); toast('Workout cancelled'); go('home', {}, true);
-      }
-      break;
     case 'food-ai': {
       const txt = mealParse(($('#fd-name').value || '').trim()).clean, msg = $('#fd-aimsg'), btn = $('#fd-ai');
       const say = m => { if (msg) msg.innerHTML = '<small>' + esc(m) + '</small>'; };
@@ -365,10 +250,6 @@ async function act(a, el = { dataset: {} }) {
       btn.disabled = false; btn.textContent = 'AI';
       break;
     }
-    case 'ai-key-in': settings.ai.key = el.value.trim(); saveSettings(); toast(settings.ai.key ? 'Key saved on this phone' : 'Key removed'); break;
-    case 'ai-model-in': settings.ai.model = el.value.trim() || 'gemini-3.1-flash-lite'; saveSettings(); break;
-    case 'meal-set': { mealSel = el.dataset.m; { const mb = $('#fd-mealbtn'); if (mb) mb.innerHTML = 'Meal: ' + esc(mealSel === 'auto' ? 'Auto' : (MEALS.find(m => m[0] === mealSel) || ['', 'Auto'])[1]) + (($('#fd-mealbox') || {}).hidden ? ' \u25BE' : ' \u25B4'); } document.querySelectorAll('#fd-meals button').forEach(b => { const on = b.dataset.m === mealSel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); break; }
-    case 'foods-toggle': foodsOpen = !foodsOpen; $('#fd-fold').innerHTML = foodsFold(); break;
     case 'food-pick': {
       const f = myfoods.find(x => x.id === el.dataset.id); if (!f) break;
       $('#fd-name').value = f.name; revealNums(); $('#fd-kcal').value = f.kcal; $('#fd-p').value = f.p; $('#fd-c').value = f.c; $('#fd-f').value = f.f || 0; $('#fd-fi').value = f.fi || 0;
@@ -416,101 +297,10 @@ async function act(a, el = { dataset: {} }) {
       }
       toast('Added to ' + (MEALS.find(x => x[0] === mk) || [0, 'today'])[1].toLowerCase()); mealSel = 'auto'; render(); break;
     }
-    case 'food-del': {
-      const k = fuelK(); markFoodDel(el.dataset.id); food[k] = dayFood(k).filter(e => e.id !== el.dataset.id);
-      if (!food[k].length) delete food[k];
-      saveFood(); render(); break;
-    }
-    case 'summary-done': {
-      const sx = sessions.find(x => x.id === el.dataset.id), tb = $('#fb-text');
-      if (sx && tb) {
-        const note = (tb.value || '').trim(), tags = [...document.querySelectorAll('#fb-box .ntg.on')].map(b => b.textContent);
-        if (note !== (sx.note || '')) { sx.note = note; sx.updatedAt = Date.now(); saveSessions(); }
-        feedback = feedback.filter(f => f.sid !== sx.id);
-        if (note || tags.length) { feedback.push({ t: Date.now(), sid: sx.id, note, tags, ver: VERSION }); toast('Note saved'); }
-        saveFeedback();
-      }
-      go('home', {}, true); break;
-    }
-    case 'note-in': { const s = sessions.find(x => x.id === el.dataset.id); if (s) { s.note = el.value; s.updatedAt = Date.now(); saveSessions(); } break; }
-    case 'hist-mode': hist.mode = el.dataset.m; if (LOGM.includes(hist.mode)) hist.logm = hist.mode; render(); break;
-    case 'cal-nav': { const d = new Date(hist.y, hist.m + (+el.dataset.n), 1); hist.y = d.getFullYear(); hist.m = d.getMonth(); render(); break; }
-    case 'wk-sel': hist.sel = el.dataset.k; render(); break;
-    case 'open-day': go('day', { k: el.dataset.k }); break;
-    case 'day-nav': { const k = kAdd(view.params.k, +el.dataset.n); if (k <= todayKey()) go('day', { k }, true); break; }
-    case 'tags-info': showModal(`<div class="m" style="color:var(--acct)">HOW THE TAGS WORK</div><p style="margin:8px 0 12px">MET means you reached your threshold, set in Goals (now ${Math.round(TOL() * 100)}%). Below it, the tag says how much is left. Energy uses a band of plus or minus 10%. Training counts workouts this calendar week, Monday to Sunday. Filled and outline tags carry the meaning, never color alone.</p><button class="btn" data-act="mdl-close">Got it</button>`); break;
-    case 'open-session': go('summary', { id: el.dataset.id }); break;
-    case 'edit-session': {
-      const s = sessions.find(x => x.id === el.dataset.id); if (!s) break;
-      editing = clone(s); editing.exercises.forEach(x => x.sets.forEach(t => { t.done = true; }));
-      open = 0; go('workout', { edit: true }); break;
-    }
-    case 'delete-session':
-      if (confirm('Delete this workout permanently?')) { sessions = sessions.filter(s => s.id !== el.dataset.id); saveSessions(); go('history', {}, true); }
-      break;
-    case 'ex-sel': hist.ex = el.value; render(); break;
     case 'metric': hist.metric = el.dataset.m; render(); break;
     case 'range': hist.range = +el.dataset.r; render(); break;
-    case 'scale-set': settings.scale = parseFloat(el.dataset.v); saveSettings(); applyTheme(); render(); break;
-    case 'ring-info': toast(el.dataset.t); break;
-    case 'nu-no': settings.nu = todayKey(); saveSettings(); render(); break;
-    case 'nu-usual': {
-      let src = null; Object.keys(food).some(k => (src = dayFood(k).find(e => e.id === el.dataset.id)));
-      if (!src) break; const k = todayKey(); food[k] = food[k] || [];
-      food[k].push({ id: uid(), t: Date.now(), m: el.dataset.m, name: src.name, kcal: src.kcal || 0, p: src.p || 0, c: src.c || 0, f: src.f || 0, fi: src.fi || 0 });
-      saveFood(); toast('Added ' + src.name); render(); break;
-    }
-    case 'nu-add': {
-      const f = myfoods.find(x => x.id === el.dataset.id); if (!f) break;
-      const k = fuelK(); food[k] = food[k] || []; food[k].push({ id: uid(), t: tOnDay(k), m: el.dataset.m, name: f.name, kcal: Math.round(f.kcal || 0), p: f.p || 0, c: f.c || 0, f: f.f || 0, fi: f.fi || 0 });
-      f.n = (f.n || 0) + 1; f.last = Date.now(); saveMy(); saveFood(); toast('Added ' + f.name); render(); break;
-    }
-    case 'cs-set': settings.cs = el.dataset.v; saveSettings(); applyTheme(); render(); break;
-    case 'look-set': settings.look = el.dataset.v; saveSettings(); applyTheme(); render(); if (el.dataset.w === 'board') act('w-looks', el); break;
-    case 'theme-set': settings.theme = el.dataset.v; saveSettings(); applyTheme(); render(); break;
-    case 'score-in': settings.score = Object.assign({}, settings.score || {}, { [el.dataset.k]: el.checked }); saveSettings(); break;
-    case 'goal-step': {
-      const f = el.dataset.f, lw = Object.keys(daily).sort().map(k => daily[k].weight).filter(v => v != null).pop(), cur = settings.goals[f] || (f === 'weight' ? (lw || 70) - parseFloat(el.dataset.d) : 0), min = (f === 'steps' || f === 'sleep') ? 1 : 0;
-      if (f === 'weight') {
-        const d = parseFloat(el.dataset.d), cd = settings.goals.weight ? dw(settings.goals.weight) : dw(lw || 70) - d, nd = Math.max(0, Math.round((cd + d) * 10) / 10);
-        if (nd > 0) settings.goals.weight = rnd(fw(nd)); else delete settings.goals.weight;
-        saveSettings(); const inp = $('#gi-weight'); if (inp) inp.value = nd > 0 ? nd : ''; break;
-      }
-      const nv = Math.max(min, Math.round((cur + parseFloat(el.dataset.d)) * 100) / 100);
-      if (nv > 0) settings.goals[f] = nv; else delete settings.goals[f];
-      saveSettings(); const inp = $('#gi-' + f); if (inp) inp.value = nv > 0 ? nv : ''; break;
-    }
-    case 'sound-in': settings.sound = el.checked; saveSettings(); if (el.checked) { unlockAudio(); beep(1); } break;
-    case 'vib-in': settings.vibrate = el.checked; saveSettings(); if (el.checked) buzz(100); break;
     case 'export': exportData(); break;
-    case 'import-btn': $('#imp').click(); break;
-    case 'import-in': if (el.files && el.files[0]) importData(el.files[0]); break;
-    case 'goal-tog': {
-      settings.profile = settings.profile || {}; const cur = settings.profile.goal || '', v = el.dataset.v; let n;
-      if (v === 'maintain') n = 'maintain'; else if (cur === '' || cur === 'maintain') n = v; else if (cur === v) n = ''; else if (cur === 'recomp') n = v === 'lose' ? 'gain' : 'lose'; else n = 'recomp';
-      settings.profile.goal = n; saveSettings(); render(); break;
-    }
-    case 'prof-ok': { settings.profile = settings.profile || {}; settings.profile.ok = el.checked; saveSettings(); break; }
-    case 'hidecal-in': settings.hideCal = el.checked; saveSettings(); applyCal(); render(); break;
     case 'ai-agree': { settings.aiOk = true; saveSettings(); closeModal(); const nx = el.dataset.next; if (nx) act(nx, el); break; }
-    case 'backup-later': settings.lastBackup = Date.now() - 4 * 864e5; saveSettings(); render(); break;
-    case 'prof-in': { settings.profile = settings.profile || {}; const v = parseFloat(String(el.value).replace(',', '.')); { const f = el.dataset.f; settings.profile[f] = isNaN(v) || v < 0 ? 0 : f === 'h' ? r1(fl(v)) : f === 'w' ? rnd(fw(v)) : v; } saveSettings(); break; }
-    case 'prof-set': { settings.profile = settings.profile || {}; settings.profile[el.dataset.f] = el.dataset.v; saveSettings(); render(); break; }
-    case 'rec-go': {
-      const r = recCalc(), msg = $('#rec-msg');
-      if (r.err) { msg.innerHTML = '<small style="color:var(--rest)">' + esc(r.err) + '</small>'; break; }
-      settings.rec = { vals: r.vals, why: '', note: r.note, at: Date.now() }; saveSettings(); $('#rec-box').innerHTML = recBlock();
-      if (settings.ai.key && !settings.aiOk) { askAi('rec-go'); break; }
-      if (settings.ai.key) {
-        const b = $('#rec-btn'); b.disabled = true; b.textContent = 'Writing the reason...';
-        const why = await aiWhy(r); b.disabled = false; b.textContent = 'Get recommendations';
-        if (why) { settings.rec.why = why; saveSettings(); }
-      }
-      if ($('#rec-box')) $('#rec-box').innerHTML = recBlock();
-      break;
-    }
-    case 'rec-use': { if (settings.rec) { settings.goals[el.dataset.k] = settings.rec.vals[el.dataset.k]; saveSettings(); toast('Target updated'); $('#rec-box').innerHTML = recBlock(); } break; }
-    case 'rec-all': { if (settings.rec) { Object.assign(settings.goals, settings.rec.vals); saveSettings(); toast('All targets updated'); $('#rec-box').innerHTML = recBlock(); } break; }
     case 'relogin': showModal(`<div class="m" style="color:var(--acct)">SIGN IN AGAIN</div><p style="margin:8px 0 12px">Your data on this phone is safe. Enter your password to start syncing again.</p><input id="rl-pass" type="password" autocomplete="current-password" placeholder="Password" class="big"><div class="row" style="gap:8px;margin-top:12px;flex-wrap:nowrap"><button class="btn ghost" style="flex:1" data-act="mdl-close">Cancel</button><button class="btn" style="flex:1.4" data-act="relogin-go">Sign in</button></div>`); setTimeout(() => { const i = $('#rl-pass'); if (i) i.focus(); }, 50); break;
     case 'relogin-go': {
       const pw = ($('#rl-pass') || {}).value || ''; if (!pw) { toast('Enter your password'); break; }
@@ -536,14 +326,9 @@ async function act(a, el = { dataset: {} }) {
     case 'nx-alarm': NX.askAlarm().then(render); break;
     case 'mdl-close': closeModal(); break;
     case 'whatsnew-ok': try { localStorage.setItem('mx.seenVer', VERSION); localStorage.removeItem('mx.fromVer'); } catch (e) {} closeModal(); break;
-    case 'reset':
-      if (confirm('Delete ALL your data on this phone and your cloud copy? Export a backup first.') && confirm('Really delete everything? This cannot be undone.')) wipeAll();
-      break;
-    case 'reload': location.reload(); break;
   }
 }
 
-function updGo(i, j) { const x = cur().exercises[i], t = x && x.sets[j], g = $('#r1go-t-' + i); if (!t || !g) return; g.textContent = logTxt(x, j); }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
   const a = e.target.closest('[data-act]');
@@ -563,7 +348,12 @@ document.addEventListener('input', e => {
   else if (e.target.id === 'nt-q') act('nq-in', e.target);
   else if (e.target.id === 'tol-r') act('tol-in', e.target);
 });
-window.addEventListener('mxsync', () => { const e = $('#sync-st'); if (e && window.MXSYNC) e.textContent = MXSYNC.label(); });
+/* the sign-in ended: say it once per opening, on the home page only, never during a workout */
+let toldLogin = false;
+window.addEventListener('mxsync', () => {
+  if (toldLogin || !window.MXSYNC || MXSYNC.status().state !== 'login' || !skUp() || active || SX.top || SX.open || SX.busy() || SX.typing() || $('#mdl')) return; toldLogin = true;
+  SX.sheet('<h2>Sync is paused</h2><p>Your sign-in ended. What you log stays on this phone, and goes up once you sign in again.</p><button class="act" data-do="relogin">Sign in</button><button class="lnk" data-a="sheet-x">Not now</button>');
+});
 document.addEventListener('pointerdown', unlockAudio);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); tick(); autoSupps('daily'); } });
 

@@ -13,13 +13,6 @@ const incD = ex => UW() === 'kg' ? getInc(ex) : ((settings.incLb || {})[ex.name]
 let meas = LSget('mx.meas', {});                                            // {mondayKey: {waist, chest, ...} in cm}
 const saveMeas = () => LSset('mx.meas', meas);
 const fday = k => kDate(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const wkTitle = o => o === 0 ? 'THIS WEEK' : o === -1 ? 'LAST WEEK' : -o + ' WEEKS AGO';
-function weekNav(key) {
-  const mon = kAdd(mondayOf(todayKey()), 7 * hist[key]);
-  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-bottom:12px"><button class="mini" style="width:44px;height:44px;flex:none" data-act="wk-nav" data-k="${key}" data-n="-1" aria-label="Previous week">&lsaquo;</button>
-  <div style="text-align:center"><div class="n" style="font-size:1.5rem">${fday(mon)} to ${fday(kAdd(mon, 6))}</div><span class="m">${wkTitle(hist[key])}</span></div>
-  <button class="mini" style="width:44px;height:44px;flex:none" data-act="wk-nav" data-k="${key}" data-n="1" aria-label="Next week" ${hist[key] >= 0 ? 'disabled' : ''}>&rsaquo;</button></div>`;
-}
 
 /* muscles */
 const MUSCLES = ['Chest', 'Back', 'Quads', 'Hamstrings', 'Glutes', 'Delts', 'Biceps', 'Triceps', 'Calves', 'Core', 'Shins'];
@@ -52,19 +45,6 @@ function weekSets(mon) {
   }));
   return { out, lost: [...lost] };
 }
-function muscleView() {
-  const mon = kAdd(mondayOf(todayKey()), 7 * hist.mw), { out, lost } = weekSets(mon), n = sessions.filter(s => inWeek(s, mon)).length, tot = DAYS.length;
-  const rows = MUSCLES.filter(m => out[m] > 0 || MAIN7.includes(m)), sc = Math.max(24, ...rows.map(m => (out[m] || 0) * 1.1));
-  const body = rows.map(m => {
-    const v = out[m] || 0, tag = v === 0 ? 'NONE' : v < 10 ? 'LOW' : v <= 20 ? 'IN RANGE' : 'HIGH', tg = v < 10 ? r1(10 - v) + ' TO GO' : v > 20 ? r1(v - 20) + ' OVER' : '';
-    return `<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="brow"><span style="font-weight:600">${m}</span><span style="display:flex;align-items:center;gap:7px"><b>${r1(v)}</b> <small>sets</small> ${otag(tag === 'NONE' ? 'NONE' : tag, tag === 'IN RANGE')}</span></div>
-    <div style="position:relative;height:10px;border-radius:99px;background:var(--bar);margin:9px 0 3px" role="img" aria-label="${m}: ${r1(v)} hard sets, ${tag.toLowerCase()}${tg ? ', ' + tg.toLowerCase() : ''}"><i style="position:absolute;left:${10 / sc * 100}%;width:${10 / sc * 100}%;top:-2px;bottom:-2px;border:1.5px solid var(--dim);border-radius:6px"></i><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, v / sc * 100).toFixed(1)}%;background:var(--acc);border-radius:99px"></i></div>
-    <div class="mono dim" style="font-size:max(12px,0.5938rem);position:relative;height:11px"><span style="position:absolute;left:${10 / sc * 100}%;transform:translateX(-50%)">10</span><span style="position:absolute;left:${20 / sc * 100}%;transform:translateX(-50%)">20</span>${tg ? `<span style="position:absolute;right:0">${tg}</span>` : ''}</div></div>`;
-  }).join('');
-  return `${weekNav('mw')}<div class="card"><div class="row" style="justify-content:space-between"><span class="m">HARD SETS PER MUSCLE</span><span class="t" style="color:${n >= tot ? 'var(--ok)' : 'var(--dim)'}">${n} OF ${tot} DONE</span></div>${body || '<p>No workouts in this week.</p>'}
-  <p style="margin:8px 0 0"><small>The outlined box is 10 to 20 sets, a common range for muscle growth. A guide, not a rule.</small></p></div>
-  <div class="card"><p style="margin:0"><small>A hard set is a finished set. Big lifts count in full for the main muscle and half for helpers (a chest press counts half for triceps and front delts). Exercises are matched to muscles by name from a built-in list.${lost.length ? ' Not matched this week: ' + esc(lost.join(', ')) + '.' : ''}</small></p></div>`;
-}
 
 /* body measurements and photos */
 const MEAS = [['waist', 'Waist'], ['chest', 'Chest'], ['shoulders', 'Shoulders'], ['arm', 'Arm'], ['thigh', 'Thigh'], ['hips', 'Hips']];
@@ -73,37 +53,10 @@ let phKeys = [];
 const phDB = () => new Promise((res, rej) => { const r = indexedDB.open('mx-photos-' + (USER ? USER.id : 'x'), 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const phOp = (mode, fn) => phDB().then(db => new Promise((res, rej) => { const tx = db.transaction('p', mode), rq = fn(tx.objectStore('p')); tx.oncomplete = () => { db.close(); res(rq && rq.result); }; tx.onerror = () => rej(tx.error); }));
 function phLoad() { phOp('readonly', s => s.getAllKeys()).then(k => { phKeys = (k || []).map(String); if (view.name === 'trends' && hist.mode === 'body') render(); }).catch(() => {}); }
-function phFill() {
-  document.querySelectorAll('img[data-ph]').forEach(im => {
-    phOp('readonly', s => s.get(im.dataset.ph)).then(b => { if (b) { im.onload = () => URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); } }).catch(() => {});
-  });
-}
 async function phCompress(file) {
   const bmp = await createImageBitmap(file), sc = Math.min(1, 900 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
   c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('Could not read the photo')), 'image/jpeg', 0.8));
-}
-function bodyView() {
-  const mon = kAdd(mondayOf(todayKey()), 7 * hist.bw), m = meas[mon] || {}, lu = UL(), pose = hist.pose, key = mon + '|' + pose;
-  const inputs = MEAS.map(([f, l]) => `<label>${l} (${lu})<input data-act="meas-in" data-f="${f}" data-mon="${mon}" type="number" inputmode="decimal" step="any" min="0" value="${m[f] ? r1(dl(m[f])) : ''}" placeholder="0"></label>`).join('');
-  const weeks = [...Array(12)].map((_, i) => kAdd(mondayOf(todayKey()), -7 * (11 - i)));
-  const chg = MEAS.map(([f, l]) => {
-    const ks = Object.keys(meas).sort().filter(k => meas[k][f] > 0); if (!ks.length) return '';
-    const a = meas[ks[0]][f], b = meas[ks[ks.length - 1]][f], d = r1(dl(b) - dl(a));
-    return `<div class="li"><span>${l}</span><span>${r1(dl(b))} ${lu} <span class="t" style="color:var(--dim)">${ks.length < 2 ? 'FIRST ENTRY' : Math.abs(d) < 0.05 ? 'SAME' : (d > 0 ? 'UP ' : 'DOWN ') + Math.abs(d) + ' ' + lu}</span></span></div>`;
-  }).join('');
-  const ks = phKeys.filter(k => k.endsWith('|' + pose)).map(k => k.split('|')[0]).sort(), has = phKeys.includes(key);
-  const img = (k, lab) => `<div style="flex:1;min-width:0"><div class="m" style="margin-bottom:6px">${lab}</div><img data-ph="${k}|${pose}" alt="${pose} photo, week of ${fday(k)}" style="width:100%;border-radius:12px;background:var(--g2);aspect-ratio:3/4;object-fit:cover"></div>`;
-  return `${weekNav('bw')}<div class="card"><span class="m">MEASUREMENTS, ONCE A WEEK</span><div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">${inputs}</div>
-  <p style="margin:6px 0 0"><small>Same time, same spot, relaxed. Saved as you type.</small></p></div>
-  <div class="card"><span class="m">WAIST, LAST 12 WEEKS</span><div style="margin-top:8px">${spark(weeks.map(w => meas[w] && meas[w].waist > 0 ? dl(meas[w].waist) : null), 'var(--body)', 330, 90, 'Waist')}</div></div>
-  ${chg ? `<div class="card" style="padding:6px 16px"><div class="m" style="padding:10px 0 2px">CHANGE SINCE FIRST ENTRY</div>${chg}</div>` : ''}
-  <div class="card"><span class="m">PROGRESS PHOTOS</span><div class="seg" role="group" aria-label="Pose" style="margin-top:10px">${POSES.map(([v, l]) => `<button class="mini${pose === v ? ' on' : ''}" data-act="pose-set" data-v="${v}" aria-pressed="${pose === v}">${l}</button>`).join('')}</div>
-  ${has ? `<div style="max-width:220px;margin:0 auto 10px">${img(mon, 'THIS WEEK').replace('flex:1;', '')}</div>` : '<p style="margin:0 0 10px">No photo for this week yet.</p>'}
-  <div class="row"><button class="btn ghost" data-act="ph-pick">${has ? 'Replace photo' : 'Add photo'}</button>${has ? '<button class="btn ghost" data-act="ph-del" data-key="' + key + '">Remove</button>' : ''}</div>
-  <input id="ph-file" type="file" accept="image/*" data-act="ph-in" data-key="${key}" style="display:none">
-  ${ks.length >= 2 ? `<div class="m" style="margin:16px 0 8px">COMPARE, FIRST AND LATEST</div><div style="display:flex;gap:10px">${img(ks[0], 'WEEK OF ' + fday(ks[0]).toUpperCase())}${img(ks[ks.length - 1], 'WEEK OF ' + fday(ks[ks.length - 1]).toUpperCase())}</div>` : ''}
-  <p style="margin:12px 0 0"><small>Photos stay on this phone only. They are not part of the JSON backup, so keep your own copy if they matter.</small></p></div>`;
 }
 
 /* weekly review */
@@ -137,48 +90,6 @@ function reviewData() {
   R.tips = tips.slice(0, 3);
   return R;
 }
-function reviewView() {
-  const R = reviewData(), g = settings.goals, cache = settings.review && settings.review.at === todayKey() ? settings.review.text : '';
-  const row = (lab, v, goalTxt, tag, on, cls) => `<div class="li sc${cls ? ' ' + cls : ''}"><span><b>${lab}</b><small>${goalTxt}</small></span><span><b>${v}</b> <span class="otg${on ? ' fill' : ''}">${tag}</span></span></div>`;
-  const vs = (v, goal, unit, f) => { if (v == null) return ['NO DATA', '']; if (!(goal > 0)) return ['NO GOAL', '']; if (metV(v, goal)) return ['MET', 'var(--ok)']; const d = f ? f(goal - v) : Math.round(goal - v).toLocaleString() + (unit ? ' ' + unit : ''); return [d + ' TO GO', '']; };
-  const band = (v, goal) => { if (v == null) return ['NO DATA', '']; if (!(goal > 0)) return ['NO GOAL', '']; if (v >= goal * 0.9 && v <= goal * 1.1) return ['MET', 'var(--ok)']; return [v < goal ? 'LOW' : 'HIGH', '']; };
-  const [a1, c1] = vs(R.pro, g.protein, 'G'), [a2, c2] = vs(R.st, g.steps, ''), [a3, c3] = vs(R.sl, g.sleep, '', d => Math.round(d * 60) + ' MIN'), kt = band(R.kc, g.calories);
-  const wTag = R.slope == null ? 'NO TREND YET' : Math.abs(R.slope) < 0.05 ? 'FLAT' : (R.slope > 0 ? 'UP ' : 'DOWN ') + r1(Math.abs(dw(R.slope)));
-  const tk0 = todayKey(), mon0 = mondayOf(tk0), sun0 = kAdd(mon0, 6), dp = (k, o) => kDate(k).toLocaleDateString(undefined, o).toUpperCase(), wdn = k => dp(k, { weekday: 'short' }) + ' ' + kDate(k).getDate(), mo = k => dp(k, { month: 'short' });
-  const span = wdn(mon0) + (mo(mon0) === mo(sun0) ? '' : ' ' + mo(mon0)) + ' TO ' + wdn(sun0) + ' ' + mo(sun0);
-  /* Main lifts: the four most logged weighted exercises, first session against the latest, on one per-side basis. */
-  const top = (() => {
-    const cnt = {}; sessions.forEach(s => s.exercises.forEach(e => { if (e.sets && e.sets.some(t => t.done)) cnt[e.name] = (cnt[e.name] || 0) + 1; }));
-    const e1 = (s, n) => { const e = s.exercises.find(y => y.name === n); return e ? Math.max(0, ...sideConv(e, e.sets.filter(t => t.done), n).map(t => score(t.w, t.r))) : 0; };
-    const ord = sessions.slice().sort((a, b) => a.finishedAt - b.finishedAt), added = n => DAYS.some(d => d.exercises.some(e => e.name === n && /added/i.test(e.wlabel || '')));
-    return Object.keys(cnt).filter(n => cnt[n] >= 3 && !isNW(n)).sort((a, b) => cnt[b] - cnt[a]).slice(0, 4).map(n => {
-      const ss = ord.filter(s => e1(s, n) > 0); if (!ss.length) return null;
-      const a = e1(ss[0], n), b = e1(ss[ss.length - 1], n);
-      return { n: n + (exOpt(n).ps ? ', each' : added(n) ? ', added' : ''), b, pc: Math.round((b - a) / a * 100) };
-    }).filter(Boolean);
-  })();
-  const lifts = top.map((l, i) => `<div class="li"><span>${l.pc > 0 ? '<span class="rvm2" role="img" aria-label="Up"></span>' : ''}${esc(l.n)}</span><span style="white-space:nowrap"><b>${r1(dw(l.b))}${i ? '' : ' ' + UW()}</b> <span class="dim">${l.pc > 0 ? '+' : ''}${l.pc}%</span></span></div>`).join('');
-  const up = top.filter(l => l.pc > 0).length;
-  const find = [R.tr + ' of ' + R.tot + ' sessions' + (R.sun ? '' : ' so far'), !top.length ? '' : up === top.length ? 'est. 1RM up on every main lift' : up ? 'est. 1RM up on ' + up + ' of ' + top.length + ' main lifts' : 'est. 1RM not up yet', g.protein > 0 && R.pro != null && a1 !== 'MET' ? 'protein short on average' : '', R.slope == null ? '' : Math.abs(R.slope) < 0.05 ? 'weight flat' : 'weight ' + (R.slope > 0 ? 'up ' : 'down ') + r1(Math.abs(dw(R.slope))) + ' ' + UW()].filter(Boolean).join(', ');
-  const kOff = R.kc != null && g.calories > 0 && kt[0] !== 'MET' ? ` <span class="kc">Energy ran ${Math.round(Math.abs(R.kc - g.calories)).toLocaleString()} kcal ${R.kc < g.calories ? 'under' : 'over'} target.</span>` : '';
-  return `<div class="wsheet"><span>SHEET W${String(nextWorkout().week).padStart(2, '0')}</span><span>${span}</span><span>REV ${dp(tk0, { weekday: 'short' })}</span></div>
-  <p style="margin:0 0 14px;font-size:1.1875rem;font-weight:700;line-height:1.3;color:var(--ink)">${esc(find)}.${kOff}</p>
-  <div class="card" style="padding:4px 14px">
-  ${row('Training', R.tr + ' of ' + R.tot, 'This week, plan ' + R.tot, R.tr >= R.tot ? 'ALL DONE' : (R.tot - R.tr) + ' TO GO', R.tr >= R.tot)}
-  ${row('Protein', R.pro == null ? '-' : Math.round(R.pro) + ' g', 'Average, goal ' + (g.protein > 0 ? g.protein + ' g' : 'not set'), a1, c1)}
-  ${row('Energy', R.kc == null ? '-' : Math.round(R.kc).toLocaleString(), 'Average, ' + (g.calories > 0 ? 'band ' + Math.round(g.calories * 0.9).toLocaleString() + '-' + Math.round(g.calories * 1.1).toLocaleString() : 'goal not set'), kt[0], kt[1], 'kc')}
-  ${row('Steps', R.st == null ? '-' : Math.round(R.st).toLocaleString(), 'Average, goal ' + (g.steps || 0).toLocaleString(), a2, c2)}
-  ${row('Sleep', R.sl == null ? '-' : sleepTxt(R.sl), 'Average, goal ' + g.sleep + ' h', a3, c3)}
-  ${row('Body weight', R.w0 == null ? '-' : r1(dw(R.w0)), '7-day average', wTag)}</div>
-  ${lifts ? `<div class="dl"><b></b><span class="m">STRENGTH, EST. 1RM VS FIRST SESSION</span><b></b></div><div class="card" style="padding:4px 14px">${lifts}</div>` : ''}
-  <button class="mini" style="min-height:44px;margin:0 0 12px" data-act="tags-info" aria-label="How the tags work">&#9432; How the tags work</button>
-  <div class="card"><div class="row" style="justify-content:space-between"><span class="m">SUGGESTION${R.tips.length > 1 ? 'S' : ''}</span><span class="m">FROM YOUR NUMBERS</span></div>
-  ${R.tips.length ? R.tips.map((t, i) => `<p style="margin:8px 0 0;color:var(--ink2)">${R.tips.length > 1 ? i + 1 + '. ' : ''}${esc(t.t)}</p>${t.apply ? `<button class="btn ghost" data-act="rv-apply" data-d="${t.apply}" style="margin-top:8px">${t.apply < 0 ? 'Lower' : 'Raise'} calorie goal by 150</button>` : ''}`).join('') : '<p style="margin:8px 0 0;color:var(--ink2)">Everything is on track. Keep going.</p>'}
-  <p style="margin:12px 0 0"><small>Nothing changes by itself. You decide. These are general tips, not medical advice.</small></p></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><span class="m">COACH NOTE</span><span class="t" style="color:var(--acct)">AI</span></div>
-  ${cache ? `<p style="margin:10px 0">${esc(cache)}</p>` : `<p style="margin:10px 0"><small>${settings.ai.key ? 'Writes a short note about your week using your Gemini key. Only the averages above are sent.' : 'Add a Gemini key in Me to get a written note.'}</small></p>`}
-  <button class="btn ghost" data-act="rv-ai" id="rv-ai" ${settings.ai.key ? '' : 'disabled'}>${cache ? 'Write it again' : 'Write my coach note'}</button></div>`;
-}
 async function reviewAi() {
   const R = reviewData(), g = settings.goals, p = settings.profile || {}, b = $('#rv-ai'); if (b) { b.disabled = true; b.textContent = 'Writing...'; }
   const f = (n, v, u) => v == null ? n + ': no data' : n + ': ' + v + u;
@@ -201,22 +112,9 @@ function deloadSuggest() {
   const drops = names.filter(n => { const a = best(-1, n), b = best(-2, n); return a > 0 && b > 0 && a < b * 0.97; });
   return { drops };
 }
-function deloadCard() {
-  if (deloadOn()) return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">DELOAD WEEK</span><span class="t" style="color:var(--ok)">ON</span></div><p style="margin:8px 0">Your next workouts use half the sets, with the same weights. Back to normal next Monday.</p><button class="mini" data-act="deload-off">Turn off</button></div>`;
-  const d = deloadSuggest(); if (!d) return '';
-  return `<div class="cut" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">DELOAD WEEK SUGGESTED</span><span class="t" style="color:var(--rest)">4 HARD WEEKS</span></div>
-  <p style="margin:8px 0">You trained hard for 4 weeks in a row.${d.drops.length ? ' These lifts went down last week: ' + esc(d.drops.slice(0, 4).join(', ')) + '.' : ''} A lighter week helps you recover and come back stronger. It uses half the sets with the same weights.</p>
-  <div class="row"><button class="btn" data-act="deload-yes">Start deload week</button><button class="btn ghost" data-act="deload-no">Not now</button></div></div>`;
-}
 
 /* warm-up and how hard */
-function warmRow(ex, t, i, j) {
-  return `<div class="set warm ${t.done ? 'done' : ''} ${ex.noWeight ? 'nw' : ''}"><span class="sn" title="Warm-up">W${j + 1}</span>
-  ${ex.noWeight ? '' : stepper('ww', i, j, dw(t.w))}${stepper('wr', i, j, t.r)}<button class="dn" data-act="wdone" data-i="${i}" data-j="${j}">${t.done ? 'DONE' : 'Done'}</button></div>`;
-}
 const rpeOn = () => settings.rpe === true;   // off unless turned on in Me: 15 of 450 sets ever used it
-const RPE_W = { 6: ' EASY', 8: ' HARD', 10: ' MAX' };
-const rpeRow = (i, j, t) => `<div class="rpe" role="group" aria-label="How hard was set ${j + 1}"><span class="m">HOW HARD</span>${[6, 7, 8, 9, 10].map(v => `<button data-act="rpe" data-i="${i}" data-j="${j}" data-v="${v}" class="${t.rpe === v ? 'on' : ''}" aria-pressed="${t.rpe === v}">${v}</button>`).join('')}</div>`;
 
 /* barcode */
 let scanStream = null, scanTimer = null;

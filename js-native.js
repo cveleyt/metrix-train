@@ -101,15 +101,6 @@ const NX = (() => {
     showModal(`<div class="m" style="color:var(--acct)">PHONE APP</div><div class="n" style="font-size:2.125rem;margin:8px 0;text-transform:uppercase">New Android app</div><p>Version ${v} is ready. You have ${esc(N.st.version)}. Download it, open the file and tap Install. Your data stays.</p><button class="btn" data-act="nx-apk">Download</button><button class="btn ghost" style="margin-top:8px" data-act="mdl-close">Later</button><p style="margin:10px 0 0"><small>It also stays in Me, under Phone app.</small></p>`);
   };
   N.open = () => call('openSettings', { page: 'health' }).catch(() => toast('Could not open Health Connect'));
-  const row = (l, s, act, ok) => `<button class="li" data-act="${act}"><span><b>${l}</b><br><small class="dim">${s}</small></span><span><span class="otg${ok ? ' fill' : ''}">${ok ? 'ON' : 'TURN ON'}</span>${CHEV}</span></button>`;
-  N.rows = () => {
-    if (!on) return '';
-    const s = N.st || {}, part = !!s.steps !== !!s.sleep;
-    const nv = N.newApk();
-    return grp('PHONE APP', (nv ? `<button class="li" data-act="nx-apk"><span><b>New Android app ${nv}</b><br><small class="dim">You have ${esc(s.version)}</small></span><span><span class="otg">DOWNLOAD</span>${CHEV}</span></button>` : '') + (s.health === false ? '<div class="li"><span><b>Steps and sleep</b><br><small class="dim">Health Connect is not on this phone</small></span></div>'
-      : row('Steps and sleep', part ? 'Only ' + (s.steps ? 'steps are' : 'sleep is') + ' allowed' : s.steps ? lastTxt() : 'From Health Connect, last 7 days', 'nx-health', s.steps && s.sleep))
-      + row('Rest alarm', 'On the lock screen', 'nx-alarm', s.alarm));
-  };
 
   /* files and barcode */
   N.share = async (blob, name, mime) => {

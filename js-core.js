@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.51.1';
+const VERSION = '3.52.0';
 const CHANGELOG = [
+  { v: '3.52.0', items: ['One design now: Stack, for everyone. Your data stays','Typing: the field moves above the keyboard on every page','Small phones and large text: plates and dumbbells no longer lie on the weight, You stays on the screen','A quick Log tap saves the weight you slid to','A message when sync needs you to sign in again'] },
   { v: '3.51.1', items: ['Fixed: in Stack, the text box went out of sight when the keyboard opened in the Android app. What you type is now always visible', 'Fixed: the widget editor could not be scrolled with a finger on its choices, so colors and the second value were out of reach', 'Each widget can have its own color again, also when one color is picked for the whole app'] },
   { v: '3.51.0', items: ['New: your console. Tap the E in Stack: a 3D body with every muscle, and around it everything about you. Turn it, tap a muscle to see its sets this week and give it more or less, or tap Something hurts and today changes with you', 'The console also holds Program, Progress, Body and Goal. Type or say a change in the line at the bottom. Undo is always there', 'New: Supplements has its own card in the stack. Pills in a box for morning and night, tap one to take it, or take all with one button. The shake is on the same page', 'Fewer pages: Settings, Food and me, My week and Summary now hold what was spread over many. Nothing you logged changed', 'New Android app 1.2.0 with the heartbeat dumbbell icon. The app offers you the download'] },
   { v: '3.50.0', items: ['Shake: scoop your supplements into a shaker and see what is inside, before the gym and after it. Open it in Stack from Food or Supplements. Mixes you use often are one tap, and the whey counts in your protein', 'Fixed: in Stack, the buttons Update, Log out, Export and Share usage did nothing', 'Fixed: Caffeine today stayed at 0. It now counts what the label says', 'New icon: the dumbbell with a heartbeat', 'Only for the owner, for testing: one ring behind your weights beats quietly, with a made-up heart rate'] },
@@ -101,7 +102,6 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const rnd = x => Math.round(x * 100) / 100;
-const clone = o => JSON.parse(JSON.stringify(o));
 const fd = t => new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 function fdur(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
@@ -163,7 +163,7 @@ function reloadData() {
 window.mxReloadData = () => {
   reloadData();
   const ae = document.activeElement, typing = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
-  if (typing || wDrag || skUp() && SX.busy()) { window.mxNeedRender = true; return; }
+  if (typing || skUp() && SX.busy()) { window.mxNeedRender = true; return; }
   try { applyTheme(); render(); } catch (e) {}
 };
 document.addEventListener('focusout', () => setTimeout(() => {
@@ -233,7 +233,10 @@ async function checkNew() {
   if (Date.now() - newAt < 12e5) return; newAt = Date.now();
   try {
     const r = await fetch('./js-core.js?fresh=' + newAt, { cache: 'no-store', headers: { Range: 'bytes=0-1023' } }), m = r.ok && (await r.text()).match(/VERSION = '(\d+\.\d+\.\d+)'/); if (!m) { newAt = 0; return; }
-    newVer = newer(m[1], VERSION) ? m[1] : ''; if (newVer && typeof SX !== 'undefined' && SX.ready && SX.top && SX.top.id === 'you') SX.re();
+    newVer = newer(m[1], VERSION) ? m[1] : '';
+    /* the sign in page never runs on an old copy kept by the browser: it takes the new one by itself, once */
+    if (newVer && !isAuthed() && !firstIn && !sessionStorage.getItem('mx.up') && !($('#lg-u') || {}).value) { sessionStorage.setItem('mx.up', '1'); act('update-yes'); return; }
+    if (newVer && typeof SX !== 'undefined' && SX.ready && SX.top && SX.top.id === 'you') SX.re();
   } catch (e) { newAt = 0; }
 }
 /* Dumbbells go up in 2 or 2.5 kg, depending on the gym: one choice for all of them (settings.bellInc, unset is 2.5).
@@ -245,9 +248,6 @@ function setBell(v) {
   const inc = Object.assign({}, settings.inc); Object.keys(inc).forEach(n => { if (isBell(n) && (inc[n] === 2 || inc[n] === 2.5)) delete inc[n]; }); settings.inc = inc; settings.bellInc = v; saveSettings();
   if (active) { active.exercises.forEach(x => x.sets.concat(x.warm || []).forEach(t => { if (!t.done) t.w = bellW(x.name, t.w); })); persist(); }
 }
-const restTxt = r => ((r[0] >= 120 && r[0] % 60 === 0 && r[1] % 60 === 0)
-  ? (r[0] / 60) + '-' + (r[1] / 60) + ' min' : (r[0] === r[1] ? r[0] + 's' : r[0] + '-' + r[1] + 's'));
-const fmtSets = (ex, sets) => sets.map(t => (ex.noWeight ? t.r : r1(dw(t.w)) + 'x' + t.r)).join(', ');
 
 /* ---------- progression ---------- */
 /* Workouts can be done in any order. Next is the first one not done yet in the current week,
@@ -347,14 +347,6 @@ function setW(c, i, j, nw) {
   sets[j].w = nw;
   for (let k = j + 1; k < sets.length; k++) if (!sets[k].done && sets[k].w === old) sets[k].w = nw;
 }
-function syncInputs(i) {
-  const c = cur(); if (!c) return;
-  document.querySelectorAll('input[data-i="' + i + '"]').forEach(el => {
-    if (el.dataset.act !== 'w-in' && el.dataset.act !== 'r-in') return;
-    const t = c.exercises[i].sets[+el.dataset.j];
-    if (t) el.value = (el.dataset.act === 'w-in' ? dw(t.w) : t.r) || '';
-  });
-}
 
 /* ---------- rest timer ---------- */
 const tel = t => ((t.acc || 0) + (t.state === 'run' && t.start ? (Date.now() - t.start) / 1000 : 0));
@@ -406,7 +398,7 @@ function alertUser(left) {
 function tick() {
   const c = cur(), el = $('#elapsed');
   if (el && c) el.textContent = fdur(Date.now() - c.startedAt);
-  restRow(); if (hzOn()) hzTick(); if (skOn()) skTick();
+  restRow(); skTick();
   if (!timer) return;
   const st = timer.state || 'run', s = tel(timer);
   if (st === 'run') {
@@ -448,25 +440,17 @@ async function wake() {
 }
 
 /* ---------- theme ---------- */
-/* Carbon, Dusk and Horizon are dark looks: they ignore the Light and System themes, which come back with Classic. */
-const LOOKS = { classic: ['Classic', 'Solid colors, one per widget'], carbon: ['Carbon', 'Near black, one accent color per widget'], dusk: ['Dusk', 'Evening sky with see-through cards'], horizon: ['Horizon', 'Blue that moves with your day and your sets'], stack: ['Stack', 'Your widgets over one stack, and weights you hold'] };
-const lookOf = () => LOOKS[settings.look] ? settings.look : 'classic', lookOn = () => lookOf() !== 'classic';
+/* One design since 3.52.0: Stack, always dark. The older looks are in the history of the repo, commit 432a802 (3.51.1). settings.look, theme, cs and home of those looks
+   stay in the data untouched and are not read. */
 function applyTheme() {
-  const t = lookOn() ? 'dark' : settings.theme || 'system', r = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
-  document.documentElement.dataset.theme = r; document.documentElement.dataset.cs = settings.cs || '';
-  if (lookOn()) document.documentElement.dataset.look = lookOf(); else delete document.documentElement.dataset.look;
-  document.documentElement.style.zoom = '';
-  document.documentElement.style.fontSize = ({ 0.82: 14, 0.9: 15, 1: 16 }[settings.scale || 0.9] || 15) + 'px';
-  if (typeof NX !== 'undefined') NX.bars(r === 'light');
-  const tc = $('#tc'); if (tc) tc.content = { carbon: '#08090b', dusk: '#262463', stack: '#0d0d0c' }[lookOf()] || (r === 'light' ? '#f1f2f7' : '#07080c');
-  hzTheme();
+  const R = document.documentElement; R.dataset.theme = 'dark'; R.dataset.look = 'stack'; R.style.zoom = '';
+  R.style.fontSize = ({ 0.82: 14, 0.9: 15, 1: 16 }[settings.scale || 0.9] || 15) + 'px';
+  if (typeof NX !== 'undefined') NX.bars(false);
 }
-try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if ((settings.theme || 'system') === 'system') applyTheme(); }); } catch (e) {}
 
 /* ---------- navigation ---------- */
 function go(name, params, replace) {
   { const sm = document.querySelector('#mdl.sheet'); if (sm) closeModal(); }
-  if (name !== 'home') { wEd = false; }
   if (skHere()) { view = { name: 'home', params: {} }; SX.route(name, params || {}); return; }
   view = { name, params: params || {} };
   const st = { name: view.name, params: view.params };
@@ -475,6 +459,4 @@ function go(name, params, replace) {
   render();
 }
 window.addEventListener('popstate', e => { if (skUp()) { SX.pop(); return; } view = e.state || { name: 'home', params: {} }; render(); });
-const ALIAS = { history: 'trends', progress: 'trends', settings: 'me' };
-const tabOf = n => ({ exsheet: 'trends', workout: 'train', summary: 'train', info: 'train', session: 'trends', day: 'trends', goals: 'me', profile: 'me', usage: 'me', prog: 'me', progday: 'me', nutai: 'me', datasync: 'me' }[n] || n);
 

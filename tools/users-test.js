@@ -44,10 +44,10 @@ function cloud(m, u, hd, b) {
     sessions.push({ id: 's' + t, dayKey: DAYS[0].key, name: t, week: 1, startedAt: Date.now() - 9e5, finishedAt: Date.now(), exercises: [] }); saveSessions();
     daily[todayKey()] = { steps: t === 'AAA' ? 1111 : 2222 }; saveDaily(); notes[t] = { note: t }; saveNotes(); settings.mark = t; saveSettings();
   }, t);
-  const st = () => p.evaluate(() => ({ mem: JSON.stringify([sessions, daily, food, notes, settings]), days: DAYS.map(d => d.name).join(), guide: views.info(), name: USER.name }));
+  const st = () => p.evaluate(() => ({ mem: JSON.stringify([sessions, daily, food, notes, settings]), days: DAYS.map(d => d.name).join(), guide: SX.PG.guide.h(), name: USER.name }));
   const dump = u => JSON.stringify(Object.values(db[u] || {}).map(t => [...t.values()]));
 
-  await form('guest1', 'temp-pass'); await p.waitForSelector('#newpw'); await pick('first-pass', 'first-pass'); await p.waitForSelector('#tabs button'); await p.waitForTimeout(1500);
+  await form('guest1', 'temp-pass'); await p.waitForSelector('#newpw'); await pick('first-pass', 'first-pass'); await p.waitForFunction(() => typeof SX === 'object' && SX.ready); await p.waitForTimeout(1500);
   ok(await p.evaluate(() => !/came from/i.test(document.body.innerText)), 'a new tester does not get old release notes'); await sync(); await out();
   await p.evaluate(() => localStorage.clear()); acc.guest1.pw = 'temp-pass'; acc.guest1.meta = {}; delete db.guest1;
   await form('elie', 'owner-pass'); await sync(); ok(true, 'owner signs in as before, no password step'); await put('AAA'); await sync(); await out();
@@ -62,7 +62,7 @@ function cloud(m, u, hd, b) {
   await Promise.all([p.waitForNavigation(), pick('my-own-pass', 'my-own-pass')]); await sync();
   let s = await st();
   ok(!/AAA|"steps":1111\b/.test(s.mem), 'tester sees nothing of the owner'); ok(s.days === 'Day one,Day two', 'tester has their own program'); ok(!/knee|groin/i.test(s.guide), 'owner pain notes are not shown');
-  await p.evaluate(() => go('me')); await p.click('[data-act=rest-all][data-v="60"]');
+  await p.evaluate(() => SX.go('timer')); await p.waitForTimeout(600); await p.click('[data-seg=rall][data-v="60"]'); await p.waitForTimeout(200); if (await p.locator('#sheet [data-do=yes]').count()) await p.click('#sheet [data-do=yes]');
   ok(await p.evaluate(() => DAYS.every(d => d.exercises.every(e => e.rest[0] === 60)) && settings.prog.days[1].exercises[0].rest[1] === 90), 'one tap sets the rest of every exercise'); await p.screenshot({ path: '/tmp/users_me.png', fullPage: true });
   await put('BBB'); await sync(); await out();
   await form('guest1', 'temp-pass'); ok(await alertHas('wrong username'), 'temporary password no longer works');
