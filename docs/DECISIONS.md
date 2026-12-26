@@ -121,3 +121,5 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.51.0 | Merged pages: Settings, Food and me, My week, Summary. Old page ids redirect (`OLD`) | KEPT | Friends found the app a bit confusing |
 | 3.51.0 | Android app 1.2.0: new icon, orange notification color | KEPT | User chose the logo |
 | 3.51.1 | Stack: text box stays above the keyboard, widget editor scrolls and shows Color and the second value first, own widget colors beside an app color | KEPT | User report from the phone |
+| 3.52.0 | One design: Stack only. Classic, Carbon, Dusk, Horizon and light mode retired (last in commit 432a802) | KEPT | User decision |
+| 3.52.0 | Audit fixes: keyboard, small screens, large text, quick Log tap, sync sign in message | KEPT | User asked for an audit; tools/tap-test.js |

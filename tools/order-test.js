@@ -19,9 +19,9 @@ const VV = fs.readFileSync(path.join(__dirname, '..', 'js-core.js'), 'utf8').mat
   eq('jumped to a new week', await next([...W(5, ['lowerA', 'upper']), ...W(6, ['lowerA'])]), '6 upper');
   eq('full week in order', await next(W(5, all)), '6 lowerA');
   await next(W(5, ['lowerA', 'upper']));
-  await p.evaluate(() => { active = null; go('train'); }); await p.click('[data-act=train-pick][data-k=pull]'); await p.waitForTimeout(150);
+  await p.evaluate(() => { active = null; SX.DO.start('pull'); }); await p.waitForTimeout(900);
   await p.screenshot({ path: '/tmp/order_pick.png' });
-  await p.click('.hero2 [data-act=start]'); await p.waitForTimeout(200);
+  await p.click('#log'); await p.waitForTimeout(200);
   eq('Start on a picked day starts that day', await p.evaluate(() => active.week + ' ' + active.dayKey), '5 pull');
   await p.evaluate(() => { active = null; LSset('mx.active', null); go('home'); act('start', { dataset: {} }); });
   eq('Start with nothing picked', await p.evaluate(() => active.week + ' ' + active.dayKey), '5 lowerB');

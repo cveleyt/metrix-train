@@ -22,15 +22,6 @@ function tidyDay(k) { const d = daily[k]; if (d && !Object.keys(d).length) delet
 const suppList = () => settings.supps || [];
 
 /* ---------- today cards ---------- */
-function checkinCard() {
-  const c = dayD(todayKey()).ci, n = c ? CI.filter(([f]) => c[f]).length : 0;
-  if (n === 4) {
-    return `<button class="card" data-act="ci-open" style="display:block;width:100%;margin-top:12px;text-align:left" aria-label="Edit today's check-in"><div class="row" style="justify-content:space-between"><span class="m">CHECK-IN</span><span class="t" style="color:var(--acct)">DONE</span></div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px">${CI.map(([f, l, w]) => `<div><div class="m" style="font-size:max(12px,0.5625rem)">${l.split(' ').pop()}</div><div class="n" style="font-size:1.25rem">${c[f]}<span style="font-size:max(12px,0.6875rem);color:var(--dim)"> ${w[c[f] - 1]}</span></div></div>`).join('')}</div></button>`;
-  }
-  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">CHECK-IN</span><span class="t" style="color:var(--acct)">${n ? n + ' OF 4' : '30 SECONDS'}</span></div>
-  <p style="margin:8px 0 12px">How do you feel today? Four taps. It helps the coach and your weekly review.</p><button class="btn" data-act="ci-open">${n ? 'Continue check-in' : 'Start check-in'}</button></div>`;
-}
 let suppDet = {};
 function stackCard() {
   const l = suppList(), t = dayD(todayKey()).supp || {}, n = l.filter(s => t[s.id]).length;
@@ -41,22 +32,7 @@ function stackCard() {
   ${caffToday() ? `<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)"><span class="m">CAFFEINE TODAY</span><span><span class="n" style="font-size:1.375rem">${Math.round(caffToday())}</span><span class="dim"> of 400 mg suggested limit</span> <span class="t" style="color:${caffToday() > 400 ? 'var(--acct)' : 'var(--dim)'}">${caffToday() > 400 ? 'OVER' : 'OK'}</span></span></div>` : ''}
   <button class="mini" data-act="supp-edit" data-i="-1" style="margin:4px 0 8px">+ Add supplement</button></div>`;
 }
-function sleepCard() {
-  const k = todayKey(), d = dayD(k), g = settings.goals.sleep, ds = lastDays(7), v = ds.map(x => dayD(x).sleep || 0), have = v.filter(x => x > 0);
-  const avg = have.length ? have.reduce((a, b) => a + b, 0) / have.length : 0;
-  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><span class="m">SLEEP, LAST NIGHT</span><span class="t" style="color:var(--dim)">${d.sleep == null ? 'NOT LOGGED' : metV(d.sleep, g) ? 'MET' : 'SHORT ' + Math.round((g - d.sleep) * 60) + ' MIN'}</span></div>
-  <div class="n" style="font-size:2.25rem;margin:6px 0 10px">${d.sleep == null ? '-' : sleepTxt(d.sleep)}</div>
-  <div class="ins" style="grid-template-columns:1fr 1fr"><label>Bed time<input data-act="sl-in" data-f="bed" type="time" value="${d.bed || ''}"></label><label>Wake time<input data-act="sl-in" data-f="wake" type="time" value="${d.wake || ''}"></label></div>
-  <div style="margin-top:12px">${miniBars(v.map(x => x || null), 'var(--rest)', 330, 56, g, 'Sleep last 7 nights')}</div><small>${have.length ? 'Last 7 nights, average ' + sleepTxt(avg) : 'Enter bed and wake times and the hours fill in by themselves.'}</small></div>`;
-}
 /* ---------- streaks ---------- */
-function dayHas(k) { const d = dayD(k); return !!(dayInfo(k).logged || d.ci || (d.supp && Object.keys(d.supp).length)); }
-function streakDays(test) {
-  let k = todayKey(), n = 0;
-  if (!test(k)) k = kAdd(k, -1);
-  while (test(k) && n < 3650) { n++; k = kAdd(k, -1); }
-  return n;
-}
 function streakWeeks() {
   const have = new Set(sessions.map(s => mondayOf(dkey(s.finishedAt))));
   let m = mondayOf(todayKey()), n = 0;
@@ -64,23 +40,7 @@ function streakWeeks() {
   while (have.has(m) && n < 520) { n++; m = kAdd(m, -7); }
   return n;
 }
-function streakCard() {
-  const b = streakWeeks();
-  return `<div class="row" style="justify-content:space-between;margin-top:12px;padding:0 4px"><span class="m">TRAINING STREAK</span><span><span class="n" style="font-size:1.5rem">${b}</span><span class="dim" style="font-size:max(12px,0.75rem)"> week${b === 1 ? '' : 's'} in a row</span></span></div>`;
-}
-let dailyOpen = false;
-function dailyCard() {
-  const d = dayD(todayKey()), c = d.ci ? CI.filter(([f]) => d.ci[f]).length : 0, l = suppList(), t = d.supp || {}, n = l.filter(s => t[s.id]).length;
-  const sum = ['Check-in ' + c + ' of 4', l.length ? 'Stack ' + n + ' of ' + l.length : 'No supplements', 'Sleep ' + (d.sleep == null ? 'not logged' : sleepTxt(d.sleep))].join('  /  ');
-  return `<div class="card" style="margin-top:12px;padding:12px 14px"><button data-act="daily-toggle" aria-expanded="${dailyOpen}" style="display:block;width:100%;text-align:left"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><b>Daily</b> <small>${dailyOpen ? '' : 'tap to open'}</small></span><span aria-hidden="true">${dailyOpen ? '&#9652;' : '&#9662;'}</span></div>${dailyOpen ? '' : `<small style="display:block;margin-top:6px;line-height:1.5">${sum}</small>`}</button></div>${dailyOpen ? checkinCard() + stackCard() + sleepCard() : ''}`;
-}
 /* ---------- modals ---------- */
-function ciModal() {
-  const c = dayD(todayKey()).ci || {};
-  showModal(`<div class="m" style="color:var(--acct)">CHECK-IN</div><div class="n" style="font-size:2rem;margin:6px 0 4px">How are you?</div><div class="dim" style="font-size:max(12px,0.7812rem)">Tap what applies. Skip any you do not want to answer.</div>
-  ${CI.map(([f, l, w]) => `<div class="m" style="margin:12px 0 6px">${l}</div><div class="cis" role="group" aria-label="${l}" data-f="${f}">${w.map((x, i) => `<button type="button" class="cib${c[f] === i + 1 ? ' on' : ''}" data-act="ci-pick" data-f="${f}" data-v="${i + 1}" aria-pressed="${c[f] === i + 1}"><b>${i + 1}</b><span>${x}</span></button>`).join('')}</div>`).join('')}
-  <div class="mrow" style="margin-top:16px"><button class="btn ghost" data-act="mdl-close">Not now</button><button class="btn" data-act="ci-save">Save</button></div>`);
-}
 let spDraft = null;
 function suppModal(i, dr) {
   const s = dr || (i >= 0 ? suppList()[i] : { name: '', dose: '', when: 'Morning' });
@@ -138,9 +98,6 @@ async function suppLook(i) {
 function dailyAct(a, el) {
   const k = todayKey();
   switch (a) {
-    case 'daily-toggle': dailyOpen = !dailyOpen; render(); return true;
-    case 'ci-open': ciModal(); return true;
-    case 'ci-pick': { const f = el.dataset.f; el.parentNode.querySelectorAll('.cib').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); el.classList.add('on'); el.setAttribute('aria-pressed', 'true'); return true; }
     case 'ci-save': {
       const ci = Object.assign({}, dayD(k).ci || {});
       document.querySelectorAll('#mdl .cis').forEach(g => { const b = g.querySelector('.cib.on'); if (b) ci[g.dataset.f] = +b.dataset.v; });

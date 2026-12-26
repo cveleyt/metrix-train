@@ -6,15 +6,19 @@
    Everything moves with springs in one loop, and the background is one canvas per place. Both stop when nothing moves.
    Approved sample: the reactive sample, 2026-12-25. Colors: black page, one color per workout. */
 'use strict';
-const skOn = () => lookOf() === 'stack';
-const skHere = () => skOn() && isAuthed();          // Stack draws the app
+const skHere = () => isAuthed();          // Stack draws the app
 const skUp = () => skHere() && SX.ready;            // and its layer is on the screen
 const SX = { parts: [], host: null, ready: false, route: (n, p) => { SX.want = [n, p]; skPaint(); } };
 /* the open exercise belongs to the workout list (js-core.js). Stack has its own word "open", for the open slab */
 const sxOpen = v => { if (v != null) open = v; return open; };
 const sxAct = (a, d) => act(a, { dataset: Object.assign({}, d), closest: () => null, classList: { toggle() {}, contains: () => false }, setAttribute() {} });
+/* middle of the last three times, else about 3.3 minutes a set */
+function lkMins(d) {
+  const t = sortedDesc().filter(s => s.dayKey === d.key).map(s => (s.finishedAt - s.startedAt) / 6e4).filter(m => m >= 15 && m <= 180).slice(0, 3).sort((a, b) => a - b);
+  return Math.round((t.length ? t[t.length >> 1] : d.exercises.reduce((a, e) => a + e.sets, 0) * 3.3) / 5) * 5;
+}
 function skPaint() {
-  const on = skOn() && isAuthed(); if (SX.host) SX.host.hidden = !on; document.documentElement.classList.toggle('sx-on', on); if (!on) return;
+  const on = isAuthed(); if (SX.host) SX.host.hidden = !on; document.documentElement.classList.toggle('sx-on', on); if (!on) return;
   if (!SX.host) { SX.parts.forEach(f => f()); return; }
   if (SX.ready) SX.paint();
 }
@@ -157,12 +161,15 @@ const plate = (p, s) => p === 1 ? '1 ' + s : `${p} ${s}s`;
 const MB = id => `<button class="x mb" data-pg="${id}" aria-label="Everything in here"><svg viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h14"/></svg></button>`, lk = l => `<div class="lk">${l.map(([t, g]) => `<button data-pg="${g}">${t}</button>`).join('')}</div>`;
 const barTop = (t, r) => `<div class="bar" data-grab><button class="x" data-a="close" aria-label="Close">${X}</button><span>${t}</span>${r}</div>`;
 let done0 = null;
+/* narrow phones and large text: the buttons get tighter first, then the day gets smaller. Nothing leaves the screen */
+const shrink = (e, w) => { e.style.transform = ''; const q = e.scrollWidth; e.style.transform = w > 0 && q > w ? `scale(${(w / q).toFixed(3)})` : ''; };
+const topFit = () => { const t = $('#top'), h = t.firstChild; t.classList.remove('tight'); h.style.transform = ''; if (h.scrollWidth > h.clientWidth + 1) { t.classList.add('tight'); shrink(h, h.clientWidth); } };
 function words() {
   const p = prot(), g = pGoal(), left = Math.round(g - p), lw = lastWk(), kg1 = lw ? r1(dw(daily[lw].weight)) + ' ' + UW() : '', wk = wkOf(), l0 = LIFTS[0], on = live(), n = nSets(), rd = restDay(), dn = st.sess, late = new Date().getHours() >= 17;
   const wn = { train: 'Train', food: 'Food', supp: 'Supplements' }, S = (id, a, b) => { el[id].querySelector('.strip').innerHTML = `<span>${a}</span><b>${b}</b>`; };
   const Hh = (id, t, s, x) => { el[id].querySelector('.hero').innerHTML = `<div class="big">${t}</div><div class="sub">${s}</div>${x || ''}`; };
   const name = esc(D0().n), pl = plan()[today0()], food1 = !g ? p + ' g' : left > 0 && !pMet() ? left + ' g to go' : p + ' g, met';
-  $('#top h1').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  $('#top h1').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long' }); topFit();
   S('train', wn.train, st.done ? name + ', done' : on ? plate(n, 'set') + ' in' : name); S('food', wn.food, food1); const sp = SX.suppWords ? SX.suppWords() : ['', '', '']; S('supp', wn.supp, sp[0]);
   const why = dayK === pl ? `It is what your plan has for ${DN[today0()]}.` : pick && pl ? `You swapped it in for ${esc((dayOf(pl) || {}).name)}.` : rd ? 'Today is a rest day, so only if you want to.' : 'It is the next one that is not done this week.';
   const first = l0.none ? 'Add exercises in Program.' : `First up, ${esc(mid(l0.id))}${l0.first ? ', for the first time.' : `, ${fs(l0, l0.last[0])} last time.`}`;
@@ -197,7 +204,7 @@ function drawPlates() {
   st.meals.forEach((m, i) => {
     const b = document.createElement('button'), mh = hs[i] * f; b.className = 'meal'; b.dataset.v = i; b.m = m;
     b.style.height = mh + 'px'; const base = -y; y += mh + 4;
-    b.innerHTML = `<span>${esc(m.n)}</span><span>${m.src === 'est' ? '<small>estimate</small> ' : ''}${m.p} g</span>`; if (mh < 20) b.style.fontSize = '13px';
+    b.innerHTML = `<span>${esc(m.n)}</span><span>${m.src === 'est' ? '<small>estimate</small> ' : ''}${m.p} g</span>`; if (mh < 48) b.classList.add('sm'); if (mh < 20) b.style.fontSize = '13px';
     a.append(b);
     b.base = base; const paint = () => { b.style.transform = `translate3d(0,${base + sp.v}px,0)`; };
     const sp = new Spring(0, 320, 20, paint); paint();
@@ -227,7 +234,7 @@ const paintStack = () => {
 const sideKg = v => L().ps ? v : Math.max(0, (v - L().bar) / 2);
 const kgText = () => {
   const v = kgAt(st.w), K = kind(), l = L(), x = l.nw ? heat(rep, l.best[1]) : heat(v, l.best[0]); el.train.style.setProperty('--glow', `rgb(${x[0]})`); el.train.style.setProperty('--e', clamp(x[1], .15, 1.1).toFixed(2));
-  const b = $('#kg b'); b.textContent = l.nw ? rep : K === 'body' ? v ? '+' + v : 'Body' : v; b.classList.toggle('long', b.textContent.length > 3); $('#kg span').innerHTML = l.nw ? l.side ? 'reps a side' : 'reps' : K === 'body' ? v ? UW() + ' added' : 'no weight' : esc(l.unit) + (K !== 'bar' ? '' : l.ps ? `<br>${r1(v * 2 + l.bar)} in all` : l.bar ? ' with the bar' : ''); if (K === 'bar') $('#barb').firstChild.textContent = l.bar ? `${l.bar} ${UW()} bar` : 'No bar counted'; logText();
+  const b = $('#kg b'); b.textContent = l.nw ? rep : K === 'body' ? v ? '+' + v : 'Body' : v; b.classList.toggle('long', b.textContent.length > 3); $('#kg span').innerHTML = l.nw ? l.side ? 'reps a side' : 'reps' : K === 'body' ? v ? UW() + ' added' : 'no weight' : esc(l.unit) + (K !== 'bar' ? '' : l.ps ? `<br>${r1(v * 2 + l.bar)} in all` : l.bar ? ' with the bar' : ''); shrink(b, K === 'stack' ? W / 2 - 74 : 0); if (K === 'bar') $('#barb').firstChild.textContent = l.bar ? `${l.bar} ${UW()} bar` : 'No bar counted'; logText();
 };
 const pinS = new Spring(0, 420, 32, paintStack), scroll = new Spring(0, 200, 28, paintStack), lift = new Spring(0, 260, 15, paintStack);
 pinS.eps0 = scroll.eps0 = .004;
@@ -237,7 +244,7 @@ function follow(i) { let t = scroll.to; if (i < t + 2) t = i - 2; if (i > t + n 
 function sizeStage() {
   if (st.done) return;
   const isOpen = open === 'train', isHero = order[0] === 'train' && !open;
-  const full = el.train.querySelector('.full'), top = isOpen || !isHero ? 58 + full.querySelector('.pad').offsetHeight + 4 : heroEnd('train') + 8, bottom = 190;
+  const full = el.train.querySelector('.full'), top = isOpen || !isHero ? 58 + full.querySelector('.pad').offsetHeight + 4 : heroEnd('train') + 8, bottom = Math.max(190, $('.dock').offsetHeight - 1);
   const h = isOpen || !isHero ? H - top - bottom : H - top;
   const oh = H - (58 + full.querySelector('.pad').offsetHeight + 4) - bottom;
   stage.className = 'k-' + kind() + (L().nw ? ' nw' : '') + (typeOf(L().id) === 'smith' ? ' smith' : ''); $('#gear').innerHTML = gearIc(typeOf(L().id)); $('#gear').setAttribute('aria-label', `Done with: ${TN[typeOf(L().id)]}. Change it for today`); $('#gear').hidden = !!L().none; tankN = tankMax(); head = isHero ? 34 : 44; n = clamp(Math.floor((oh - 44) / 32), 5, 13); pitch = (oh - 44) / n;
@@ -293,6 +300,7 @@ function restText(force) {
 let logAt = 0;
 function logSet() {
   if (Date.now() - logAt < 300) return; const m = mode(); if (m === 'none') return toast('Add an exercise first'); if (m === 'next') { st.ex = wlNext(C, st.ex); loadSet(true); lift.set(-60); lift.go(0); return; } if (m === 'finish') return finish(); logAt = Date.now();
+  if (!dragW && springs.has(pinS)) pinS.set(Math.round(pinS.to));   // still sliding to its weight: that weight counts, not one on the way
   keepSet(); if (!active) start(); const l = L(), ex = st.ex, x = active.exercises[ex], j = curJ(); if (j < 0) return; const t = x.sets[j], had = x.sets.filter(q => q.done), nw = l.nw, b = bestSet(x.name, active.id);
   if (l.kind === 'body') zeroOk = { i: ex, j, t: Date.now() }; quiet = 1; sxAct('done', { i: ex, j }); quiet = 0; if (!t.done) return; const nx = wlAfter(active, ex).n;
   const pr = beats(t, b, nw) && !had.some(q => !beats(t, q, nw)), set = [nw ? 0 : r1(dw(t.w)), t.r], nj = x.sets.findIndex(q => !q.done), lj = l.last[nj];
@@ -338,19 +346,22 @@ function paintGear() {
     let same = 0; while (same < discs.length && same < want.length && discs[same].d === want[same]) same++;
     discs.splice(same).forEach(o => { o.e.style.transform = `translate3d(${W + 40}px,-50%,0)`; setTimeout(() => o.e.remove(), 260); });
     want.slice(same).forEach(d => { const e = document.createElement('div'); e.className = 'disc'; e.textContent = d[0]; e.style.transform = `translate3d(${W}px,-50%,0)`; B.append(e); e.offsetWidth; discs.push({ d, e }); });
-    const c = heat(kg, 1)[0], hi = lum(c) > .185 ? '#14100f' : '#fff'; let x = 60;
-    discs.forEach(o => { const s = o.e.style; s.width = o.d[2] + 'px'; s.height = Hm * o.d[1] + 'px'; s.transform = `translate3d(${x}px,-50%,0)`; s.setProperty('--hc', `rgb(${c})`); s.setProperty('--hi', hi); x += o.d[2] + 2; });
-    kgY = Math.max(0, cy - 118); $('#kg').style.transform = `translate3d(0,${kgY}px,0)`;
+    const c = heat(kg, 1)[0], hi = lum(c) > .185 ? '#14100f' : '#fff'; let x = 60, hit = 0;
+    /* many plates on a narrow phone: they move left, get thinner and the number goes up, so the two never lie on each other */
+    const room = W - 26 - $('#kg').offsetWidth - 8, over = Math.max(0, x + discs.reduce((a, o) => a + o.d[2] + 2, 0) - room), sh = Math.min(26, over), thin = discs.reduce((a, o) => a + o.d[2] - 25, 0), f = thin > 0 ? Math.max(0, 1 - (over - sh) / thin) : 1, wd = o => 25 + (o.d[2] - 25) * f;
+    B.style.transform = `translate3d(${-sh}px,${cy + up}px,0)`;
+    discs.forEach(o => { const s = o.e.style; s.width = wd(o) + 'px'; s.height = Hm * o.d[1] + 'px'; s.transform = `translate3d(${x}px,-50%,0)`; s.setProperty('--hc', `rgb(${c})`); s.setProperty('--hi', hi); x += wd(o) + 2; if (x - sh > room) hit = Math.max(hit, Hm * o.d[1] / 2); });
+    kgY = Math.max(0, cy - Math.max(118, hit + $('#kg').offsetHeight + 4)); $('#kg').style.transform = `translate3d(0,${kgY}px,0)`;
   } else if (K === 'bell') {
     const B = $('#bells'), sp = W * .33, v = pinS.v, y = h - 46, f0 = Math.floor(v) - 2;
     if (B.children.length < 7) B.insertAdjacentHTML('beforeend', '<div class="bell"><i></i><i></i><u></u><i></i><i></i><b></b></div>'.repeat(6));
     B.firstChild.style.transform = `translate3d(0,${y}px,0)`;
     for (let k = 0; k < 6; k++) {
       const n = f0 + k, e = B.children[k + 1], a = Math.abs(n - v), f = Math.max(0, 1 - a); if (n < 0 || n > 400) { e.style.opacity = 0; continue; } e.style.opacity = 1;
-      const kg = kgAt(n), s = clamp(42 + kg * (UW() === 'lb' ? .6 : 1.35), 44, 104), on = Math.round(v) === n, sc = .56 + .5 * f;
+      const kg = kgAt(n), s = clamp(42 + kg * (UW() === 'lb' ? .6 : 1.35), 44, 104), on = Math.round(v) === n, room = h > 300 ? 9 : (y - 90) / (s * 1.06), fit = Math.min(1, room), sc = .56 + (1.06 * Math.max(fit, .45) - .56) * f;   // short screens: the dumbbell stays under its number
       e.style.setProperty('--s', s + 'px'); e.classList.toggle('on', on); e.style.zIndex = on ? 3 : 1;
       const c = heat(kg, L().best[0])[0]; e.style.setProperty('--hc', on ? `rgb(${c})` : 'var(--off)');
-      e.style.transform = `translate3d(${W / 2 - 70 + (n - v) * sp}px,${y - s / 2 * sc - 60 - f * 26 + (on ? up : 0)}px,0) scale(${sc})`; e.lastChild.textContent = on ? '' : kg;
+      e.style.transform = `translate3d(${W / 2 - 70 + (n - v) * sp}px,${y - s / 2 * sc - 60 - f * Math.min(26, h * .1) * (fit < 1 ? .3 : 1) + (on ? up : 0)}px,0) scale(${sc})`; e.lastChild.textContent = on ? '' : kg;
     }
     kgY = h > 300 ? 40 : 2; $('#kg').style.transform = `translate3d(0,${kgY}px,0)`;
   } else {
@@ -805,7 +816,9 @@ function boot() {
   measure(); sync(); readBoard(); order = [...IDS]; words(); IDS.forEach(i => Y[i].set(H + 60)); if (!st.done) { el.train.className = 'slab train is-hero'; sizeStage(); loadSet(true); } T.set(0); T.far = 0; const f = front(); order = [f, ...IDS.filter(i => i !== f && !(i === 'train' && st.done))]; if (f !== 'train' && st.done) order.push('train'); words(); arrange(true); Y[f].set(H); SX.tint(1); buildW('wind'); arrange(); setTimeout(wind, calm ? 0 : 260);
   host.style.visibility = ''; SX.ready = true; SX.beat(); stir(1); if (SX.want) { const w = SX.want; SX.want = null; SX.route(...w); } else if (active) SX.route('workout', {});
 }
-let rw = 0; addEventListener('resize', () => { if (!SX.ready || host.hidden) return; if (phone.classList.contains('asking')) boxY.set(askY()); if (phone.clientWidth === rw && (phone.classList.contains('asking') || SX.typing())) return; rw = phone.clientWidth; measure(); arrange(true); if (!st.done && open !== 'train') sizeStage(); buildW(); if (editing) panel(); stir(1); });
+/* the keyboard opened: a field on a page or in a sheet moves to where it can be seen */
+const seeField = () => { const a = root.activeElement; if (!a || !SX.typing()) return; const s = a.closest('.pb,#sheet'); if (!s) return; const r = a.getBoundingClientRect(), q = s.getBoundingClientRect(), f = s.querySelector('.fd2'), bot = Math.min(q.bottom, phone.clientHeight) - (f ? f.offsetHeight : 0), top = Math.max(q.top, 0); if (r.top < top + 8 || r.bottom > bot - 8) s.scrollTop += r.top + r.height / 2 - (top + bot) / 2; };
+let rw = 0; addEventListener('resize', () => { if (!SX.ready || host.hidden) return; seeField(); setTimeout(seeField, 260); if (phone.classList.contains('asking')) boxY.set(askY()); if (phone.clientWidth === rw && (phone.classList.contains('asking') || SX.typing())) return; rw = phone.clientWidth; measure(); arrange(true); if (!st.done && open !== 'train') sizeStage(); buildW(); if (editing) panel(); stir(1); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && SX.ready && !host.hidden) stir(1); });
 Object.assign(SX, { water: () => {}, lean: 0, bdK, drawWater: l => W4.forEach(r => { if (l.includes(r.o.s)) r.draw(); }), WD, SHAPES, shapesOf, el, arrange, fresh4: () => fresh4(), isOpen: () => open, wc0: onC, lumOf: h => lum(hx(h)), repaint: () => { discs.splice(0).forEach(o => o.e.remove()); pool.forEach(e => { e.k = ''; }); wcol(); SX.tint(1); buildW(); if (!st.done) { paintStack(); kgText(); } }, HUES, wcol, root, $, $$, phone, buzz, clamp, X, calm, Spring, sheet, toast, mix, colorOf, KN, low, mid, show, shut, ask, useDay, words, place, sync, drawEx, loadSet, planSheet, editSheet, saveEx, swapTo, start, editOn, restText, restNow, mmss, arrange, prot, nSets, kgAt, FD, fs, finger, plan, savePlan, planned, wkDone, today0, restDay, DN, hmm, num, react, front, wkOf, lastWk, liftLine, boards, guard, paintBoards: () => { readBoard(); buildW(); }, plateOf, liftOf, L, classify, bdE: v => { bdE = v; } });
 for (const [k, f, w] of [['st', () => st], ['H', () => H], ['W', () => W], ['open', () => open], ['dayK', () => dayK], ['LIFTS', () => LIFTS], ['C', () => C], ['ex', () => ex0, v => { st.ex = v; }], ['pick', () => pick, v => { pick = v; dr = null; }]]) Object.defineProperty(SX, k, { get: f, set: w || (() => {}) });

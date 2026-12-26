@@ -2,6 +2,13 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
+## One design and an audit (3.52.0, 2026-12-26)
+- His decision: Stack is the only design, for testers and new users too. Everything about looks, themes and the old screens below is history. Way back: commit 432a802 (3.51.1). Nobody's data was changed for it.
+- Gone with the old looks: the Low, OK, High protein buttons (their past days still count) and light mode.
+- Audit with `tools/tap-test.js`: fields behind the keyboard, plates over the weight on short screens, the You button on narrow screens, large system text, a missing sign in message when sync stops, a fast Log tap that saved a weight on the way. Fixed; not confirmed on his phone.
+- Left alone: a message covers the top bar for two seconds after a set; long hints are shortened, tap to read; leaked password protection is off in Supabase.
+- `home-test.js`, `looks-test.js`, `list-test.js` in `tools/` only fit old versions. He can remove them.
+
 ## Console, Supplements, fewer pages (3.51.0, 2026-12-26)
 - Approved on samples, released with his word. Not tried on a phone: speed and heat of the 3D body, the drag, the voice line, the pill box with tilt.
 - The code map is in CLAUDE.md (Console, Supplements). Undo in the console works by snapshot. The program before a big change is kept in `settings.progOld`.

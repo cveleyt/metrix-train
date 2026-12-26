@@ -54,6 +54,6 @@ function whatsNew() {
   if (goScan) openScan();
   whatsNew();
   setInterval(tick, 500);
-  setTimeout(checkNew, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
+  setTimeout(checkNew, isAuthed() ? 4000 : 300); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
