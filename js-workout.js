@@ -20,7 +20,7 @@ function resetSets(x) {
   const ex = exOf(x), prev = prevFor(ex, active && active.id), n = x.sets.length;
   x.sets = [...Array(n)].map((_, k) => {
     const p = prev ? (prev.sets[k] || prev.sets[prev.sets.length - 1]) : null;
-    return { w: ex.noWeight ? 0 : (p ? p.w : 0), r: p ? p.r : (ex.lo || 8), done: false };
+    return { w: ex.noWeight ? 0 : (p ? bellW(x.name, p.w) : 0), r: p ? p.r : (ex.lo || 8), done: false };
   });
 }
 /* Set rows for editing a finished workout. */

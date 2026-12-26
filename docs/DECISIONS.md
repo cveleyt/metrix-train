@@ -108,3 +108,5 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.48.0 | Stack home: the water in Tile and Tube widgets stays level when the phone tilts. Listens only while home is in sight | KEPT | User idea after trying the sample |
 | 3.48.0 | Stack: equipment button moved from the weight area to the exercise name, left of Change, as a picture without words | KEPT | User: move it next to Change. With words it does not fit beside long names on a narrow phone |
 | 3.48.0 | Stack home: two values in one widget, new designs, twelve colors, percent or left to go, swipe sideways for the next design | KEPT | User wants more choice and more to do on the home screen |
+| 3.49.0 | Dumbbell step 2 or 2.5 kg for the whole gym, in the equipment list when dumbbell is picked. A step set for one exercise still wins. Prefilled weights move to the nearest one the gym has, logged ones never change | KEPT | User: his gym has 40, 42, 44. Wants it minimal, no new button on the page |
+| 3.49.0 | Stack: Update button at the top of You, shown only when a newer version is out, one tap | KEPT | User could not find the update button |

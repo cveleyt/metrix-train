@@ -22,6 +22,10 @@ async function flow(b) {
   const board = await ev(() => JSON.stringify(settings.home || null)), say = async q => { await ev(q => { SX.allOff(); if (SX.open) SX.shut(); SX.tell(q); }, q); await T(450); };
   eq('home: four widgets, all of the stack in sight', await ev(() => [SX.$$('#w .wd').length, SX.$$('.slab').filter(s => s.getBoundingClientRect().top < innerHeight - 60).length]), [4, 4]);
   await T(3200); await ev(() => { window.rafs = 0; }); await T(1200); eq('nothing runs while idle on home', await ev(() => window.rafs), 0);
+  /* a newer version on the site: one Update button, only then */
+  let site = VV; await p.route(/js-core\.js\?fresh=/, r => site ? r.fulfill({ body: `const VERSION = '${site}';` }) : r.abort());
+  const upd = async v => { site = v; await ev(async () => { newAt = 0; await checkNew(); SX.go('you'); }); await T(500); const t = await ev(() => SX.$$('.upd').map(q => q.textContent)); await ev(() => SX.allOff()); await T(500); return t; };
+  eq('same version: no Update button', await upd(VV), []); eq('newer version: Update', await upd('99.10.0'), ['Update to 99.10.0']); eq('older one on the site, or offline: quiet', [await upd('1.0.0'), await upd('')], [[], []]);
 
   // the box
   const D0 = await day(); await say('77.6'); eq('weight', (await day()).weight, 77.6); await undo(); eq('undo weight', (await day()).weight, D0.weight);

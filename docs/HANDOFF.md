@@ -2,6 +2,10 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
+## Dumbbell step (3.49.0, 2026-12-26)
+- 2 or 2.5 kg for all dumbbells, in the equipment list.
+- Update button at the top of You (E) in Stack, only when the site has a newer version (`checkNew` in js-core.js). Not confirmed on his phone.
+
 ## Skip sets, colors and home widgets (3.47.0 and 3.48.0, 2026-12-26, one pull request)
 - Live since 2026-12-26 after he tapped Put it all live on the sample. Also in it: water that follows the tilt, the equipment button beside Change, calmer rings (`CALM` in js-stack.js).
 - Colors are for trying out: once he settles on some, make them the default and decide if the button stays.

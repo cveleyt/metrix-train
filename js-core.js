@@ -2,8 +2,9 @@
    The app is split into several classic scripts that share one global scope; load order matters (see index.html). */
 /* Core: version, users, helpers, state, progression, rest timer, theme, navigation. */
 'use strict';
-const VERSION = '3.48.0';
+const VERSION = '3.49.0';
 const CHANGELOG = [
+  { v: '3.49.0', items: ['Stack: dumbbells can go up in 2 kg or 2.5 kg, whichever your gym has. Tap the equipment button in a dumbbell exercise. You choose once, for all of them, and the next weights follow it', 'Stack: when a new version is out, an Update button shows at the top of your page (the E). One tap gets it'] },
   { v: '3.48.0', items: ['Stack home: new widget designs (Tile, Dots, Stairs, Moon) and all twelve colors. Swipe a widget sideways to change its design', 'Two widgets in one: Edit, then Add a second one. Steps on the outer ring and sleep on the inner one, or any two you like, as rings, tubes or two tiles', 'The rings behind everything are calmer: softer steps, no bounce, and a thin wave when you touch', 'The water in a widget stays level when you tilt the phone', 'In a workout, the equipment button is now a small picture at the top, next to Change', 'The number on a widget can be the value, the percent of your target, or what is left to go', 'Only for the owner, for testing: the drop button next to Edit recolors the whole app, or each page on its own', 'Only for the owner, for testing: a heartbeat widget with a made-up number, marked as a demo'] },
   { v: '3.47.0', items: ['Stack: not doing every set today? After your first logged set, tap Finish here above the Log button. The sets left are skipped and the next exercise comes up', 'Hold a set button to skip only that set. Tap a skipped set to bring it back', 'Skipped sets are never counted as done, and your history says how many you skipped'] },
   { v: '3.46.0', items: ['Stack: bodyweight exercises are simpler. Slide up and a tank fills with the weight you add, reps are on the same ruler as everywhere. The belt and the tally marks are gone', 'Stack: a small button under the sets changes the equipment for this workout: machine, cable, barbell, Smith machine, dumbbell or bodyweight. Each type keeps its own weights and bests'] },
@@ -222,7 +223,25 @@ const loadOf = (x, t) => x.ps ? 2 * t.w + (x.bar != null ? x.bar : barOf(x.name)
 const volume = s => s.exercises.reduce((v, x) => v + x.sets.reduce((a, t) => a + (t.done ? loadOf(x, t) * t.r : 0), 0), 0);
 const score = (w, r) => (w > 0 ? w * (1 + r / 30) : r);   // estimated 1RM, or reps for bodyweight work
 const sortedDesc = () => sessions.slice().sort((a, b) => b.finishedAt - a.finishedAt);
-const getInc = ex => settings.inc[ex.name] || 2.5;
+/* Is a newer version on the site? Reads only the first lines of js-core.js, at most every 20 minutes, and stays silent offline. newVer is '' or its number */
+let newVer = '', newAt = 0;
+const newer = (a, b) => { const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) if (+x[i] !== +y[i]) return +x[i] > +y[i]; return false; };
+async function checkNew() {
+  if (Date.now() - newAt < 12e5) return; newAt = Date.now();
+  try {
+    const r = await fetch('./js-core.js?fresh=' + newAt, { cache: 'no-store', headers: { Range: 'bytes=0-1023' } }), m = r.ok && (await r.text()).match(/VERSION = '(\d+\.\d+\.\d+)'/); if (!m) { newAt = 0; return; }
+    newVer = newer(m[1], VERSION) ? m[1] : ''; if (newVer && typeof SX !== 'undefined' && SX.ready && SX.top && SX.top.id === 'you') SX.re();
+  } catch (e) { newAt = 0; }
+}
+/* Dumbbells go up in 2 or 2.5 kg, depending on the gym: one choice for all of them (settings.bellInc, unset is 2.5).
+   A step set for one exercise still wins. bellW puts a weight on the gym's rack, so 42.5 becomes 42 in a gym with steps of 2 */
+const isBell = n => ((settings.exKind || {})[n] || gearOf(String(n || ''))) === 'bell';
+const getInc = ex => settings.inc[ex.name] || (settings.bellInc && isBell(ex.name) ? settings.bellInc : 2.5);
+const bellW = (n, w) => { const s = settings.bellInc; return !s || !(w > 0) || UW() !== 'kg' || settings.inc[n] || !isBell(n) ? w : Math.max(s, rnd(Math.ceil(w / s - .5) * s)); };
+function setBell(v) {
+  const inc = Object.assign({}, settings.inc); Object.keys(inc).forEach(n => { if (isBell(n) && (inc[n] === 2 || inc[n] === 2.5)) delete inc[n]; }); settings.inc = inc; settings.bellInc = v; saveSettings();
+  if (active) { active.exercises.forEach(x => x.sets.concat(x.warm || []).forEach(t => { if (!t.done) t.w = bellW(x.name, t.w); })); persist(); }
+}
 const restTxt = r => ((r[0] >= 120 && r[0] % 60 === 0 && r[1] % 60 === 0)
   ? (r[0] / 60) + '-' + (r[1] / 60) + ' min' : (r[0] === r[1] ? r[0] + 's' : r[0] + '-' + r[1] + 's'));
 const fmtSets = (ex, sets) => sets.map(t => (ex.noWeight ? t.r : r1(dw(t.w)) + 'x' + t.r)).join(', ');
@@ -264,7 +283,7 @@ function suggest(ex, prev) {
   const allTop = prev.same && ps.length >= ex.sets && ps.every(t => t.r >= ex.hi);
   if (allTop) {
     if (ex.noWeight) return { tag: 'TOP OF RANGE', text: `Every set reached ${ex.hi} reps. Make it harder: slower tempo or more resistance.` };
-    const nw = UW() === 'kg' ? rnd(topW + getInc(ex)) : rnd(fw(r1(dw(topW)) + incD(ex)));
+    const nw = UW() === 'kg' ? Math.max(bellW(ex.name, topW + getInc(ex)), topW) : rnd(fw(r1(dw(topW)) + incD(ex)));
     return { tag: 'ADD WEIGHT', text: `Every set reached ${ex.hi} reps last time. Try ${r1(dw(nw))} ${UW()} and build reps back up.`, apply: nw };
   }
   const src = prev.same ? '' : ` Last numbers are from ${(dayOf(prev.s.dayKey) || {}).name || 'another day'}, where the rep range may differ.`;
@@ -280,7 +299,7 @@ function newSession(sel) {
       const prev = prevFor(ex);
       const sets = [...Array(deloadOn() ? Math.max(1, Math.ceil(ex.sets / 2)) : ex.sets)].map((_, i) => {
         const p = prev ? (prev.sets[i] || prev.sets[prev.sets.length - 1]) : null;
-        return { w: ex.noWeight ? 0 : (p ? p.w : 0), r: p ? p.r : ex.lo, done: false };
+        return { w: ex.noWeight ? 0 : (p ? bellW(ex.name, p.w) : 0), r: p ? p.r : ex.lo, done: false };
       });
       return { slotId: ex.id, name: ex.name, pair: ex.pair, sets };
     })
