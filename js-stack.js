@@ -187,7 +187,7 @@ function words() {
   if (st.done && done0 !== key) tr.innerHTML = barTop(name, MB('train')) + `<div class="pad"><div class="big">${num(dw(volume(dn)))} ${UW()} moved.</div><ul class="done-list">${LIFTS.map((l, i) => st.log[i].length ? `<li><button data-pg="ex:${esc(l.id)}"><span>${esc(l.n)}</span><span>${st.log[i].map(s => fs(l, s)).join(', ')}</span></button></li>` : '').join('')}</ul>${lk([['Summary', 'ses:' + dn.id], ['Edit', 'edits:' + dn.id]])}<button class="lnk2" data-a="plan">Train again today</button></div>`;
   else if (!st.done && !$('#log')) {
     tr.innerHTML = barTop('<button class="day" data-a="plan" id="cnt"></button>', `<div class="hr">${MB('train')}<button class="fin" data-a="finish">Finish</button></div>`) + `<div class="pad"><div class="nm"><button class="name" data-a="list"></button><button class="kind" data-pg="opt">Change</button></div><div class="pair" role="group" aria-label="Superset"></div><div class="sets"></div><div class="hardq"></div></div>
-    <div class="dock"><div id="reps" role="group" aria-label="Reps">${Array.from({ length: 50 }, (_, i) => `<button data-a="rep" data-v="${i + 1}" tabindex="-1" aria-label="${i + 1} reps">${i + 1}</button>`).join('')}</div><button class="cap" data-a="cap"></button><div class="lgr"><button id="log" data-a="log"><i></i><span></span><em aria-hidden="true"></em></button><button id="mic" data-do="talk" aria-label="Something is different today"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button></div></div>`;
+    <div class="dock"><div id="reps" role="group" aria-label="Reps">${Array.from({ length: 50 }, (_, i) => `<button data-a="rep" data-v="${i + 1}" tabindex="-1" aria-label="${i + 1} reps">${i + 1}</button>`).join('')}</div><div class="cpr"><button class="cap" data-a="cap"></button><button id="endx" data-a="endx" hidden>Finish here</button></div><div class="lgr"><button id="log" data-a="log"><i></i><span></span><em aria-hidden="true"></em></button><button id="mic" data-do="talk" aria-label="Something is different today"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button></div></div>`;
     $('#reps').addEventListener('scroll', repScroll, { passive: true });
   }
   done0 = key; stage.style.display = st.done ? 'none' : '';
@@ -297,11 +297,11 @@ root.addEventListener('wheel', e => { if (e.target.closest('#reps')) repUser = t
 const mode = () => { if (L().none) return 'none'; if (curJ() >= 0 && !L().skip) return 'log'; return wlNext(C, st.ex) >= 0 ? 'next' : active && nSets() ? 'finish' : 'log'; };
 function drawEx() {
   if (st.done || !$('#log')) return; const l = L(), x = curX(), j = curJ(), s = x ? x.sets : [];
-  $('#cnt').innerHTML = `${esc(D0().n)}, ${st.ex + 1} of ${LIFTS.length}${X}`; $('.kind').setAttribute('aria-label', `Change ${l.n}: swap, skip, sets, rest, type`); $('.name').classList.toggle('lg', l.n.length > 13); $('.sets').classList.toggle('sm', s.length + l.warm.length > 4);
+  $('#cnt').innerHTML = `${esc(D0().n)}, ${st.ex + 1} of ${LIFTS.length}${X}`; $('.kind').setAttribute('aria-label', `Change ${l.n}: swap, skip, sets, rest, type`); $('.name').classList.toggle('lg', l.n.length > 13); $('.sets').classList.toggle('sm', s.length + l.warm.length + (x && x.cut || []).length > 4); $('#endx').hidden = !active || l.skip || j < 0 || !s.some(t => t.done);
   $('.name').innerHTML = `<span>${esc(l.n).replace(/-/g, '\u2011')}</span>${X}`; $('.name').setAttribute('aria-label', `${l.n}. All exercises of this workout`);
   const pm = wlMate(C, st.ex), pr2 = pm < 0 ? [] : [Math.min(st.ex, pm), Math.max(st.ex, pm)]; $('.pair').classList.toggle('on', pm >= 0);
   $('.pair').innerHTML = pr2.map(i => { const q = LIFTS[i], n = st.log[i].length; return `<button data-a="pick" data-v="${i}" aria-pressed="${i === st.ex}"><span>${esc(q.n)}</span><i>${q.skip ? 'Skipped' : n >= q.s ? 'Done' : n + ' of ' + q.s}</i></button>`; }).join('');
-  $('.sets').innerHTML = l.warm.map((q, i) => `<button class="wm${q.done ? ' done' : ''}" data-a="warm" data-v="${i}" aria-label="Warm-up ${i + 1}, ${fs(l, [r1(dw(q.w)), q.r])}${q.done ? ', done' : ''}">W ${l.nw ? q.r : r1(dw(q.w)) + '×' + q.r}</button>`).join('') + (l.skip ? '<button data-a="unskip">Skipped. Undo</button>' : s.map((t, i) => t.done ? `<button class="done" data-a="undo" data-v="${i}" aria-label="Set ${i + 1}, ${fs(l, [l.nw ? 0 : r1(dw(t.w)), t.r])}, logged. Tap to open it again">${fs(l, [l.nw ? 0 : r1(dw(t.w)), t.r])}</button>` : `<span class="${i === j ? 'now' : ''}">Set ${i + 1}</span>`).join('') + (j < 0 && !l.none ? '<button data-a="more" aria-label="One more set">+ 1</button>' : ''));
+  $('.sets').innerHTML = l.warm.map((q, i) => `<button class="wm${q.done ? ' done' : ''}" data-a="warm" data-v="${i}" aria-label="Warm-up ${i + 1}, ${fs(l, [r1(dw(q.w)), q.r])}${q.done ? ', done' : ''}">W ${l.nw ? q.r : r1(dw(q.w)) + '×' + q.r}</button>`).join('') + (l.skip ? '<button data-a="unskip">Skipped. Undo</button>' : (x ? cutRow(x) : []).map((q, p) => { if (q.k != null) return `<button class="cut" data-a="uncut" data-v="${q.k}" aria-label="Set ${p + 1}, skipped. Tap to bring it back">Skipped</button>`; const i = q.j, t = s[i]; return t.done ? `<button class="done" data-a="undo" data-v="${i}" aria-label="Set ${p + 1}, ${fs(l, [l.nw ? 0 : r1(dw(t.w)), t.r])}, logged. Tap to open it again">${fs(l, [l.nw ? 0 : r1(dw(t.w)), t.r])}</button>` : `<button class="todo${i === j ? ' now' : ''}" data-a="held" data-v="${i}" aria-label="Set ${p + 1}. Hold to skip it">Set ${p + 1}</button>`; }).join('') + (j < 0 && !l.none && !(x.cut || []).length ? '<button data-a="more" aria-label="One more set">+ 1</button>' : ''));
   const lj = s.reduce((m, t, i) => t.done ? i : m, -1), hq = $('.hardq'); hq.innerHTML = active && rpeOn() && lj >= 0 ? `<span>How hard was set ${lj + 1}?</span>${[6, 7, 8, 9, 10].map(v => `<button data-a="hard" data-v="${v}" data-j="${lj}" aria-pressed="${s[lj].rpe === v}">${v}</button>`).join('')}` : '';
   kgText(); restText();
 }
@@ -400,6 +400,17 @@ function gearUp(e, d) {
   if (d.m < 5) { buzz(6); return go(st.w + (K === 'bar' ? x > W / 2 ? 1 : -1 : Math.round((x - W / 2) / (W * .33)))); }
   go(pinS.v - (K === 'bell' && e.timeStamp - d.lt < 60 ? clamp(d.vx * 2.2, -8, 8) : 0));
 }
+
+/* ---------- hold a set to skip it ---------- */
+let press = null; const pressOff = () => { if (press) { clearTimeout(press.t); press.b.classList.remove('hold'); press = null; } };
+el.train.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.sets .todo'); if (!b || open !== 'train' || L().skip) return; pressOff(); b.classList.add('hold');
+  press = { b, x: e.clientX, y: e.clientY, t: setTimeout(() => { const j = +b.dataset.v; pressOff(); heldAt = Date.now(); buzz([24, 40, 12]); skipSet(j); }, HOLD) };
+});
+addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) pressOff(); }); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, pressOff));
+let heldAt = 0;
+const moved = i => { sync(); loadSet(true); if (st.ex !== i) { lift.set(-60); lift.go(0); } };
+function skipSet(j) { if (!active) start(); else keepSet(); const i = st.ex, p = cutRow(curX()).findIndex(q => q.j === j) + 1, un = wlCut(i, j); if (!un) return; ex0 = sxOpen(); moved(i); toast(`Set ${p} skipped`, () => { un(); ex0 = sxOpen(); moved(i); }); }
 
 /* ---------- food in the hand ---------- */
 let held = null;
@@ -548,7 +559,8 @@ phone.addEventListener('click', e => {
   if (e.target.closest('#me')) return SX.go('you'); if (!b) return; const a = b.dataset.a, v = +b.dataset.v, k = b.dataset.k; if (b.closest('.slab') && !open && a !== 'plan') return;
   const F = {
     close: shut, log: logSet, finish: () => finish(), 'fin-ok': () => finish(1), rep: () => { repUser = false; setRep(v); buzz(6); keepSoon(); }, cap: () => { const q = restNow().k; if (q === 'idle') sxAct('tstart'); else if (q === 'pause') sxAct('tresume'); else if (q === 'run') SX.rest(); else if (q !== 'over') SX.tip(); },
-    undo: () => { quiet = 0; sxAct('wl-un', { i: st.ex, j: v }); }, more: () => { sxAct('addset', { i: st.ex }); loadSet(true); }, warm: () => { if (!active) start(); sxAct('wdone', { i: st.ex, j: v }); }, unskip: () => sxAct('skip-undo', { i: st.ex }), hard: () => sxAct('rpe', { i: st.ex, j: b.dataset.j, v }),
+    undo: () => { quiet = 0; sxAct('wl-un', { i: st.ex, j: v }); }, more: () => { sxAct('addset', { i: st.ex }); loadSet(true); }, warm: () => { if (!active) start(); sxAct('wdone', { i: st.ex, j: v }); }, held: () => { if (Date.now() - heldAt > 700) toast('Hold a set to skip it'); }, uncut: () => { const i = st.ex; wlUncut(i, v); ex0 = sxOpen(); moved(i); buzz(14); }, endx: () => { keepSet(); buzz(14); const i = st.ex, n = wlLeft(curX()), un = wlCutRest(i); ex0 = sxOpen(); moved(i); toast(nCut(n), () => { un(); ex0 = sxOpen(); moved(st.ex === i ? -1 : i); }); },
+    unskip: () => sxAct('skip-undo', { i: st.ex }), hard: () => sxAct('rpe', { i: st.ex, j: b.dataset.j, v }),
     list: () => sheet(`<h2>${esc(D0().n)}</h2>${LIFTS.map((l, i) => `<button class="li" data-a="pick" data-v="${i}"><span>${esc(l.n)}<small>${KN[l.kind]}${wlMate(C, i) >= 0 ? ', superset with ' + esc(mid(LIFTS[wlMate(C, i)].id)) : ''}</small></span><span>${l.skip ? 'Skipped' : st.log[i].length >= l.s ? 'Done' : st.log[i].length + ' of ' + l.s}</span></button>`).join('')}<button class="lnk" data-do="addx2">Add an exercise</button><button class="lnk" data-do="color">Color of ${esc(D0().n)}</button>`),
     pick: () => { sheet(); keepSet(); st.ex = v; loadSet(true); lift.set(-60); lift.go(0); }, idea: () => { say.value = ''; say.blur(); ask(false); SX.tell(b.textContent); },
     plan: () => { swap = null; planSheet(); }, 'week-ed': () => { swap = swap == null ? -1 : null; planSheet(); }, 'go-on': () => { sheet(); show('train'); },

@@ -165,6 +165,21 @@ function wlEdit(x, fn) {
   fn(c); fix(); persist(); render(); wlJump();
   return () => { if (active !== c) return; Object.keys(x).forEach(k => delete x[k]); Object.assign(x, JSON.parse(was)); c.exercises = arr; open = o; fix(); persist(); render(); };
 }
+/* Skipped sets leave x.sets, so everything that counts sets is right by itself. They wait in x.cut {at: place in the row, w, r} and can come back. */
+function cutRow(x) { const cut = x.cut || [], out = [], n = x.sets.length + cut.length; let j = 0; for (let p = 0; p < n; p++) { const k = cut.findIndex(q => q.at === p); if (k >= 0) out.push({ k }); else if (j < x.sets.length) out.push({ j: j++ }); } cut.forEach((q, k) => { if (q.at >= n) out.push({ k }); }); return out; }
+function cutSet(x, j) { const at = cutRow(x).findIndex(q => q.j === j), t = x.sets.splice(j, 1)[0], f = timer && timer.ref; x.cut = (x.cut || []).concat({ at, w: t.w, r: t.r }); if (f && active.exercises[f.i] === x && f.j > j) f.j--; }
+const wlLeft = x => x.sets.filter(t => !t.done).length, nCut = n => n + (n === 1 ? ' set' : ' sets') + ' skipped';
+/* skip one set. The last one left of an exercise with nothing logged skips the exercise */
+function wlCut(i, j) {
+  const c = active, x = c.exercises[i], j0 = timer && timer.ref ? timer.ref.j : 0; if (!x.sets[j] || x.sets[j].done) return null;
+  const un = wlEdit(x, () => { if (x.sets.length < 2) x.skipped = true; else cutSet(x, j); if (!wlOp(x)) { const n = wlNext(c, i); if (n >= 0) open = n; } }); return () => { if (timer && timer.ref) timer.ref.j = j0; un(); };
+}
+/* the exercise ends here: the sets you logged stay, the rest is skipped */
+function wlCutRest(i) { const c = active, x = c.exercises[i]; return wlEdit(x, () => { for (let j = x.sets.length; j--;) { if (!x.sets[j].done) cutSet(x, j); } const n = wlNext(c, i); if (n >= 0) open = n; }); }
+function wlUncut(i, k) {
+  const x = active.exercises[i], row = cutRow(x), p = row.findIndex(q => q.k === k); if (p < 0) return; const j = row.slice(0, p).filter(q => q.j != null).length, q = x.cut[k], f = timer && timer.ref;
+  wlEdit(x, () => { x.sets.splice(j, 0, { w: q.w, r: q.r, done: false }); x.cut = x.cut.filter(z => z !== q); if (!x.cut.length) delete x.cut; if (f && active.exercises[f.i] === x && f.j >= j) f.j++; open = i; });
+}
 function wlSwap(i, name, nw) {
   const x = active.exercises[i], dn = x.sets.filter(t => t.done).length, left = x.sets.length - dn;
   return wlEdit(x, c => {
@@ -185,7 +200,7 @@ function listAct(a, el, i, j) {
     case 'wl-unpair': closeModal(); wToast('Superset taken apart', wlPairDo(i, -1)); break;
     case 'wl-un': { const t = x.sets[j], at = t.at; t.done = false; delete t.at; persist(); render(); wToast('Set ' + (j + 1) + ' is open again', () => { t.done = true; if (at) t.at = at; persist(); render(); }); break; }
     case 'wl-later': { closeModal(); if (wlNext(c, i) === i) { toast('This is the last one'); break; } const un = wlEdit(x, () => { const m = wlMate(c, i), g = m < 0 ? [x] : [c.exercises[Math.min(i, m)], c.exercises[Math.max(i, m)]]; let n = wlNext(c, i); if (n === m && m >= 0) n = c.exercises.findIndex((e, k) => k > m && !g.includes(e) && wlOp(e)); if (n < 0) n = c.exercises.findIndex(e => !g.includes(e) && wlOp(e)); n = c.exercises[n] || x; c.exercises = c.exercises.filter(e => !g.includes(e)).concat(g); open = c.exercises.indexOf(n); }); wToast(wlMate(c, c.exercises.indexOf(x)) < 0 ? 'Moved to the end' : 'Both moved to the end', un); break; }
-    case 'wl-skip': { closeModal(); const part = x.sets.some(t => t.done), un = wlEdit(x, () => { if (part) x.sets = x.sets.filter(t => t.done); else x.skipped = true; const n = wlNext(c, i); if (n >= 0) open = n; }); wToast(x.name + (part ? ', rest skipped' : ' skipped'), un); break; }
+    case 'wl-skip': { closeModal(); const part = x.sets.some(t => t.done), n0 = wlLeft(x), un = part ? wlCutRest(i) : wlEdit(x, () => { x.skipped = true; const n = wlNext(c, i); if (n >= 0) open = n; }); wToast(part ? nCut(n0) : x.name + ' skipped', un); break; }
     case 'wl-swap': { const n = D.n, b = $('#wl-nw'), nw = D.new ? !!(b && b.checked) : wlNW(n); closeModal(); wToast('Swapped to ' + n, wlSwap(i, n, nw)); break; }
   }
   return true;

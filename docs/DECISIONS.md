@@ -101,3 +101,4 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.45.0 | Testers sign in with their own program from the database and choose their own password, one rest time for the whole plan, long workout names fit | KEPT | User wants a first test user, kept apart from his data |
 | 3.46.0 | Stack, bodyweight: a tank that fills with the added weight (reps when there is no weight), normal sets and reps. Replaces the dip belt with chain and the tally marks (DROPPED) | KEPT | User: the belt is too much, sets should be normal |
 | 3.46.0 | Stack: equipment button in the workout, for the current workout only, each type with its own history | KEPT | User idea, approved on a sample |
+| 3.47.0 | Skip sets in Stack: Finish here after the first logged set, hold a set to skip only that one, tap to bring it back. Skipped is shown as skipped, never as done | KEPT | User: not obliged to finish the 3 sets |
