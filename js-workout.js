@@ -14,7 +14,7 @@ function setRow(ex, t, i, j) {
 function exOf(x) {
   const b = slot[x.slotId] || { name: x.name, sets: x.sets.length, lo: x.extra ? 8 : 0, hi: x.extra ? 12 : 0, rest: [90, 120], cue: '', noWeight: isNW(x.name) };
   if (!x.orig && x.nw == null && !x.rt) return b;
-  return Object.assign({}, b, { name: x.name, id: x.orig || x.nw != null ? null : b.id, rest: x.rt ? [x.rt, x.rt] : b.rest, noWeight: x.nw != null ? x.nw : b.noWeight, side: x.orig ? false : b.side, cue: x.orig ? '' : b.cue, note: x.orig ? 'replaced for today' : b.note });
+  return Object.assign({}, b, { name: x.name, id: x.orig || x.nw != null ? null : b.id, rest: x.rt ? [x.rt, x.rt] : b.rest, noWeight: x.nw != null ? x.nw : b.noWeight, side: x.orig ? false : b.side, wlabel: x.orig ? undefined : b.wlabel, cue: x.orig ? '' : b.cue, note: x.orig ? 'replaced for today' : b.note });
 }
 function resetSets(x) {
   const ex = exOf(x), prev = prevFor(ex, active && active.id), n = x.sets.length;
