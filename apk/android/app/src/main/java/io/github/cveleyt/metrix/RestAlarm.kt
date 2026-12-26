@@ -132,7 +132,7 @@ object RestAlarm {
     internal fun build(c: Context, r: Rest, on: Boolean, sound: Boolean, live: Boolean): Notification {
         val title = if (r.title.isEmpty()) (if (on) "Rest is over" else "Rest") else (if (on) "Now: " else "Next: ") + r.title
         val n = NotificationCompat.Builder(c, if (sound) loud(c) else quiet(c))
-            .setSmallIcon(R.drawable.ic_stat).setColor(0xFF3BE3C8.toInt())
+            .setSmallIcon(R.drawable.ic_stat).setColor(0xFFFF8A4C.toInt())
             .setContentTitle(title).setContentText(r.text.ifEmpty { r.after }.ifEmpty { null })
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setContentIntent(openApp(c))
             .setCategory(if (on) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STOPWATCH)

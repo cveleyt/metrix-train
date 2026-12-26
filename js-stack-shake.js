@@ -14,6 +14,7 @@ const KNOWN = [[/whey|casein|protein|isolate/i, '#e3b98a'], [/creatine/i, '#f4f3
 let T = {}, day = '', sh = 'pre', sel = null, ing = null, ask = null, D = null; const mixes = { pre: [], post: [] };
 const PRE = /before|during/i, isTub = s => /workout/i.test(s.when || '') || /scoop/i.test(s.dose || '') || !!s.sc || KNOWN.some(k => k[0].test(s.name || '')) || ['pre', 'post'].some(k => ((settings.shake || {})[k] || []).some(x => x[0] === s.id));
 function tubs() { let i = 0; T = {}; suppList().forEach(s => { if (!isTub(s)) return; const k = KNOWN.find(q => q[0].test(s.name || '')), t = tubOf(s); T[s.id] = { s, id: s.id, name: s.name || 'Tub', c: k ? k[1] : MORE[i++ % MORE.length], g: t.g, w: t.g || t.f.reduce((a, f) => a + (f.u === 'mg' ? f.v / 1000 : 0), 0) || 5, n: clamp(t.n, .1, MAXN), f: t.f }; }); }
+SX.isTub = isTub; SX.shTurn = k => turn(k);
 const usual = k => { const u = (settings.shake || {})[k]; return u ? u.filter(x => T[x[0]]) : Object.values(T).filter(t => (k === 'pre' ? PRE : /after/i).test(t.s.when || '')).map(t => [t.id, t.n]); };
 const taken = k => ((daily[TK()] || {}).shk || {})[k || sh], mix = () => mixes[sh], lay = id => mix().find(m => m.id === id), grams = m => T[m.id].w * m.n;
 /* every tub adds to the same total, so beta-alanine from two tubs is one number */
@@ -42,9 +43,9 @@ function untake() {
 
 /* ---------- The page ---------- */
 let R = null, cv, cx, W, H, cup, dpr = 1, q$ = s => R.querySelector(s);
-PG.shake = { t: 'Shake', f: 'you', a: 'shake shaker scoop', h: () => { load(); return `<div class="shk"><div class="kgl" aria-hidden="true"><i></i><i></i><i></i></div><p class="kln" role="status"></p><button class="kem">Empty</button><section class="kin" aria-label="Inside this shake"></section><div class="klb"></div><div class="kst"></div><div class="ksh" role="group" aria-label="Your tubs"></div><button class="kgo"></button><canvas class="kcv" aria-hidden="true"></canvas></div>`; },
+PG.shake = { t: 'Shake', f: 'supp', a: 'shake shaker scoop', h: () => { load(); return `<div class="shk"><div class="kgl" aria-hidden="true"><i></i><i></i><i></i></div><p class="kln" role="status"></p><button class="kem">Empty</button><section class="kin" aria-label="Inside this shake"></section><div class="klb"></div><div class="kst"></div><div class="ksh" role="group" aria-label="Your tubs"></div><button class="kgo"></button><canvas class="kcv" aria-hidden="true"></canvas></div>`; },
   on: q => {
-    const h = q.e.querySelector('.ph0'); if (!h.querySelector('.ktb')) { h.insertAdjacentHTML('beforeend', '<div class="ktb" role="group" aria-label="Which shake"><button data-sh="pre">Before gym</button><button data-sh="post">After gym</button></div>'); h.querySelector('.ktb').addEventListener('click', e => { const b = e.target.closest('[data-sh]'); if (b) turn(b.dataset.sh); }); sh = taken('pre') || sessions.some(s => dkey(s.finishedAt) === TK()) ? taken('post') && !taken('pre') ? 'pre' : 'post' : 'pre'; sel = ing = null; }
+    if (SX.suppTabs(q)) { sh = taken('pre') || sessions.some(s => dkey(s.finishedAt) === TK()) ? taken('post') && !taken('pre') ? 'pre' : 'post' : 'pre'; if (SX.shTab) sh = SX.shTab; SX.shTab = null; sel = ing = null; }
     R = q.b.querySelector('.shk'); cv = q$('.kcv'); cx = cv.getContext('2d'); R.addEventListener('pointerdown', down); R.addEventListener('click', tap); new ResizeObserver(() => { if (R && R.isConnected) size(); }).observe(R);
     bits = []; scoops = []; V = []; M.anim = null; M.tto = M.tilt = 0; taken() ? full1() : empty1(); shelf(); size(1); paint(); document.fonts.ready.then(() => R && draw());
   }, off: () => { if (raf) cancelAnimationFrame(raf); raf = 0; R = null; d = null; scoops = []; bits = []; M.anim = null; } };
@@ -139,7 +140,7 @@ function place() { if (!R || !cup) return; let y = cup.b - 5; V.forEach(v => { c
 const nm = id => esc(T[id].name), wt = L => L.every(m => T[m.id].g) ? `${r1(L.reduce((a, m) => a + T[m.id].g * m.n, 0))} g of powder` : `${L.length} ${L.length > 1 ? 'things' : 'thing'} inside`;
 function paint() {
   if (!R) return; const t = sum(), keys = order(t), five = keys.filter(k => TOP5.includes(k)), show = five.length ? five : keys.slice(0, 4), rest = keys.length - show.length, dn = taken(), L = mix(), caf = caffAll();
-  TOP().e.querySelectorAll('.ktb button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sh === sh)); q$('.kem').hidden = !L.length || !!dn;
+  SX.tabOn(sh); q$('.kem').hidden = !L.length || !!dn;
   q$('.kln').classList.toggle('w', !!dn); q$('.kln').textContent = dn ? `Taken at ${new Date(dn.t).toTimeString().slice(0, 5)}.${dn.f && t.Protein ? ` ${fmt(t.Protein.v, t.Protein.u)} protein is in Food.` : ''}` : L.length ? wt(L) : 'Nothing in it yet.';
   q$('.kin').innerHTML = show.map(k => `<button data-k="${esc(k)}" class="${ing === k ? 'on' : ''}"><b>${fmt(t[k].v, t[k].u)}</b><span>${esc(k.toLowerCase())}</span>${k === 'Caffeine' && caf > 400 ? '<i class="tg">OVER 400 TODAY</i>' : ''}</button>`).join('') + (rest > 0 ? `<button class="more" data-do="shall">${rest} more inside</button>` : '');
   const lb = q$('.klb'); [...lb.children].forEach(e => { if (!L.some(m => m.id === e.dataset.l)) e.remove(); });
@@ -208,5 +209,5 @@ Object.assign(DO, {
     const me = N = {}, here = () => N === me && !!$('#shw'); sheet(`<h2>${esc(n)}</h2><p id="shw" role="status">Searching for the label...</p>`); const r = await suppAsk(n, '1 full level scoop'); if (!here()) return; const f = r && r.facts.map(factOf).filter(Boolean);
     if (!f || !f.length) return sheet(`<h2>${esc(n)}</h2><p>Could not find it. Check the name, or type the amounts yourself.</p><button class="act" data-do="shnew">Try another name</button><button class="lnk" data-do="shtype">Type the numbers myself</button>`); label(made(n, r.facts, r.src, r.g), 1); }); }
 });
-SX.shakeT = { get V() { return V; }, get busy() { return !!raf; }, sum };
+SX.shakeT = { due: k => { load(); return usual(k).length > 0 && !taken(k); }, get V() { return V; }, get busy() { return !!raf; }, sum };
 });

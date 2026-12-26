@@ -160,10 +160,13 @@ SX.fixToday = (q, force) => {
   let { got, off } = read(q); if (!got.length && !off.length) { if (!force) return false; if (settings.ai.key && settings.aiOk) { toast('One moment...'); readAi(q).then(a => a.length ? take(a, []) : toast('I did not get that. Try "my knee hurts" or "30 minutes"')); } else toast('I did not get that. Try "my knee hurts" or "30 minutes"'); return true; }
   if (!force && got.length && got.every(g => g.t === 'energy' && g.sl) && /slept/.test(q)) return false; return take(got, off);
 };
+const fresh0 = () => { C.F = active && active.fx && doneCount(active) === active.fx.n ? cloneJ(active.fx.F) : []; C.keep = new Set(); C.was = {}; };
+function merge(got, off) {
+  C.F = C.F.filter(f => !(f.t === 'pain' && off.includes(f.v))); got.forEach(g => { if (g.t === 'pain' && g.lv < 3) { const w = fx().find(x => x.q === g.v && x.f); if (w && w.f === 'Worse' && (kDate(TK()) - kDate(w.k)) / 864e5 < 15) g.lv++; } if (g.t === 'strong') C.F = C.F.filter(f => f.t !== 'energy'); if (g.t === 'energy') C.F = C.F.filter(f => f.t !== 'strong'); C.F = C.F.filter(f => !(f.t === g.t && (f.v === g.v || /gear|time|energy|sick/.test(f.t)))); C.F.push(g); });
+}
 function take(got, off) {
   if (SX.st.done && !got.some(g => g.t === 'red')) { toast('Today is finished'); return true; }
-  const inP = TOP().id === 'fix'; if (!inP) { C.F = active && active.fx && doneCount(active) === active.fx.n ? cloneJ(active.fx.F) : []; C.keep = new Set(); C.was = {}; }
-  C.F = C.F.filter(f => !(f.t === 'pain' && off.includes(f.v))); got.forEach(g => { if (g.t === 'pain' && g.lv < 3) { const w = fx().find(x => x.q === g.v && x.f); if (w && w.f === 'Worse' && (kDate(TK()) - kDate(w.k)) / 864e5 < 15) g.lv++; } if (g.t === 'strong') C.F = C.F.filter(f => f.t !== 'energy'); if (g.t === 'energy') C.F = C.F.filter(f => f.t !== 'strong'); C.F = C.F.filter(f => !(f.t === g.t && (f.v === g.v || /gear|time|energy|sick/.test(f.t)))); C.F.push(g); });
+  const inP = TOP().id === 'fix'; if (!inP) fresh0(); merge(got, off);
   if (!C.F.length) { if (inP) back(); if (active && active.fx) normal(); else toast('Good. Your workout stays as planned'); return true; }
   if (inP) re(); else go('fix'); buzz([10, 30, 10]); return true;
 }
@@ -176,5 +179,7 @@ SX.askKind = async n => {
   if (settings.ai.key && settings.aiOk) { const r = (await aiText('Which equipment is the gym exercise ' + JSON.stringify(n) + ' normally done with? Answer with one word: machine, barbell, dumbbell or bodyweight. Cables count as machine.')).toLowerCase(), k = /machine|cable/.test(r) ? 'stack' : /barbell/.test(r) ? 'bar' : /dumbbell/.test(r) ? 'bell' : /body/.test(r) ? 'body' : ''; if (k) { settings.exKind = Object.assign({}, settings.exKind, { [n]: k }); saveSettings(); SX.barNew(n); render(); return; } }
   sheet(`<h2>What is ${esc(low(n))} done with?</h2><div class="cs">${Object.entries(SX.KN).map(([k, t]) => `<button data-do="kind:${k}:${esc(n)}">${t}</button>`).join('')}</div>`);
 };
+/* for the console: the same rules, asked from the body */
+SX.hurt = { plan: f => { fresh0(); merge([f], []); return C.P = plan(C.F, now(), C.keep); }, use: () => DO.fxok() };
 SX.read = read; SX.planFor = (F, k) => plan(F, listOf(newSession({ week: 1, dayKey: k }).exercises), new Set());
 });

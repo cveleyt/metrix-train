@@ -2,10 +2,12 @@
 
 Read `CLAUDE.md` first (owner rules, code map, tests, how to ship), then this file.
 
-## Next release (approved, being built)
-- The console (hub around the 3D body, replaces You, Body and Weeks), the page Supplements with a pill box, and the slabs Train, Food, Supplements. Samples and a started patch are in the project files (console/v5, pills, build/three-slabs.patch).
-- The Android icon needs a new APK, goes out with it. Then a shared test user.
+## Console, Supplements, fewer pages (3.51.0, 2026-12-26)
+- Approved on samples, released with his word. Not tried on a phone: speed and heat of the 3D body, the drag, the voice line, the pill box with tilt.
+- The code map is in CLAUDE.md (Console, Supplements). Undo in the console works by snapshot. The program before a big change is kept in `settings.progOld`.
+- Next: friends try it with the shared demo user (three things to do, no help), then fix what stops them. Colors: he still has to pick a default.
 - `HB` in js-stack.js is the beating ring (third one, training page, `SX.demoHeart` only). It stops 20 seconds after the last touch.
+- Demo user for friends: account and data only in Supabase (`docs/TESTERS.md`, Demo user).
 
 ## Shake (3.50.0, 2026-12-26)
 - Released first, on its own, because he was on his way to the gym.

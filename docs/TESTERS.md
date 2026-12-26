@@ -9,3 +9,8 @@ This repo is public: no tester names, programs or passwords in it. All of that l
 Without a program the app refuses the sign in, so a tester never lands on the owner's plan.
 Forgotten password: the owner sets a new temporary one in Supabase and removes `pw_set` from `raw_user_meta_data`.
 Test: `tools/users-test.js`.
+
+## Demo user
+One shared account with made-up data, so friends can see the app full. The account, its program and its data live only in Supabase; it has `pw_set` already, so nobody is asked for a new password.
+In the Supabase SQL editor: `select private.demo_fill();` adds the days since the last fill, up to yesterday. `select private.demo_fill(true);` wipes the demo account first and starts over (phones that are signed in should log out and in again).
+Never put real numbers in it.

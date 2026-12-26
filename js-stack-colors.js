@@ -1,16 +1,16 @@
 /* Stack, colors: one color for the whole app, or one for each page. Kept in settings.sxc:
-   {all, home, train, food, body, week: hex, s: {all or a page: 'dark' | 'deep' | 'full'}}. Nothing picked: the usual colors.
+   {all, home, train, food, supp: hex, s: {all or a page: 'dark' | 'deep' | 'full'}}. Nothing picked: the usual colors.
    theme(id) turns the pick into what a page needs: a, b, k (rings), h (accent), tx (text), light (dark text on a full color). */
 SX.parts.push(() => {
-const { $, $$, phone, mix, buzz, root, el } = SX, IDP = ['home', 'train', 'food', 'body', 'week'], NAMES = { all: 'Whole app', home: 'Home', train: 'Train', food: 'Food', body: 'Body', week: 'Weeks' };
+const { $, $$, phone, mix, buzz, root, el } = SX, IDP = ['home', 'train', 'food', 'supp'], NAMES = { all: 'Whole app', home: 'Home', train: 'Train', food: 'Food', supp: 'Supplements' };
 const INK = '#161513', NIGHT = '#0c0c0b', cfg = () => settings.sxc || {}, hueOf = id => cfg()[id] || cfg().all || null, HX = /^#[0-9a-f]{6}$/i;
 const strOf = id => { const s = cfg().s || {}, v = s[id] || s.all || 'deep'; return id === 'home' && v === 'full' ? 'deep' : v; };
 /* one color for everything still needs edges between the pages: each one is a shade of it */
-const STEP = { home: -.17, train: .07, food: 0, body: -.07, week: -.13 }, DEEPER = { train: 0, food: .1, body: .2, week: .3, home: 0 };
+const STEP = { home: -.17, train: .07, food: 0, supp: -.09 }, DEEPER = { train: 0, food: .1, supp: .22, home: 0 };
 const cr = (a, b) => { const x = SX.lumOf(a), y = SX.lumOf(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 let memo = {}, memoK = '';
 const theme = SX.theme = id => {
-  if (id === 'pg' || id === 'you') id = 'home'; const key = JSON.stringify(cfg()); if (key !== memoK) { memo = {}; memoK = key; } if (id in memo) return memo[id];
+  if (/^(pg|you|body|week)$/.test(id)) id = 'home'; const key = JSON.stringify(cfg()); if (key !== memoK) { memo = {}; memoK = key; } if (id in memo) return memo[id];
   const h = hueOf(id); if (!h || !HX.test(h)) return memo[id] = null; const s = strOf(id), uni = !cfg()[id];
   if (s === 'full') { let a = uni ? mix(h, '#000000', DEEPER[id]) : h; const light = cr(INK, a) > cr('#ffffff', a); while (light && cr(INK, a) < 4.8) a = mix(a, '#ffffff', .06); while (!light && cr('#ffffff', a) < 4.8) a = mix(a, '#000000', .06); return memo[id] = { a, b: mix(a, light ? '#ffffff' : '#000000', light ? .28 : .16), k: mix(a, light ? '#ffffff' : '#000000', light ? .6 : .4), h: light ? INK : '#ffffff', on: light ? '#ffffff' : INK, tx: light ? INK : '#ffffff', light, full: 1 }; }
   let p = s === 'dark' ? .11 + (uni ? STEP[id] * .35 : 0) : id === 'home' ? .17 : .34 + (uni ? STEP[id] : 0), h2 = h; const step = s === 'dark' ? .1 : .13; while (p > .05 && cr('#ffffff', mix(NIGHT, h, p + step)) < 5) p -= .02; while (cr(INK, h2) < 5 || cr(h2, mix(NIGHT, h, p)) < 3.1) h2 = mix(h2, '#ffffff', .1);
@@ -26,7 +26,7 @@ function vars(id) {
 let was = '';
 SX.tint = force => {
   const key = JSON.stringify([cfg(), SX.wc0()]); if (key === was && !force) return; was = key;
-  ['train', 'food', 'body', 'week'].forEach(id => { const e = el[id], t = theme(id); put(e, vars(id)); e.dataset.t = t ? t.light ? 'l' : 'd' : ''; });
+  ['train', 'food', 'supp'].forEach(id => { const e = el[id], t = theme(id); put(e, vars(id)); e.dataset.t = t ? t.light ? 'l' : 'd' : ''; });
   const h = theme('home'); phone.style.background = h ? h.a : ''; ['#top', '#w', '#edit', '#ideas'].forEach(q => put($(q), { '--navy': h ? mix(h.a, '#ffffff', .1) : null, '--night': h ? h.a : null })); const v = $('#veil'); if (v) v.style.background = h ? mix(h.a, '#000000', .3) + 'f5' : '';
   if (SX.pgTint) SX.pgTint(); for (const k in SX.FD) { SX.FD[k].cold = 0; SX.FD[k].poke(1); }
 };
@@ -37,7 +37,7 @@ SX.pgLook = (e, f) => { const t = theme(f); e.className = e.className.replace(/\
 const pan = document.createElement('section'); pan.id = 'cols'; pan.setAttribute('aria-label', 'Colors'); $('#sheet').before(pan); let sel = 'all';
 const LEVEL = [['dark', 'Dark'], ['deep', 'Deep'], ['full', 'Full']];
 function draw() {
-  const c = cfg(), x = pan.querySelector('.sl'), y = x ? x.scrollLeft : 0, now = sel === 'all' ? c.all : c[sel] || c.all, own = sel === 'train' && !hueOf('train') ? SX.wc0() : null, chip = id => { const t = id === 'all' ? c.all && { a: c.all, tx: SX.lumOf(c.all) > .2 ? INK : '#fff' } : theme(id), d = { all: '#e3e0d8', home: '#0d0d0c', train: '#171614', food: '#f1eee6', body: '#33302c', week: '#24221f' }[id], a = t ? t.a : d; return `<button data-p="${id}" aria-pressed="${id === sel}" style="background:${a};color:${t ? t.tx : SX.lumOf(a) > .2 ? INK : '#ffffff'}">${NAMES[id]}</button>`; };
+  const c = cfg(), x = pan.querySelector('.sl'), y = x ? x.scrollLeft : 0, now = sel === 'all' ? c.all : c[sel] || c.all, own = sel === 'train' && !hueOf('train') ? SX.wc0() : null, chip = id => { const t = id === 'all' ? c.all && { a: c.all, tx: SX.lumOf(c.all) > .2 ? INK : '#fff' } : theme(id), d = { all: '#e3e0d8', home: '#0d0d0c', train: '#171614', food: '#f1eee6', supp: '#33302c' }[id], a = t ? t.a : d; return `<button data-p="${id}" aria-pressed="${id === sel}" style="background:${a};color:${t ? t.tx : SX.lumOf(a) > .2 ? INK : '#ffffff'}">${NAMES[id]}</button>`; };
   const lv = (c.s || {})[sel] || (c.s || {}).all || 'deep', any = now && !SX.HUES.some(q => q[1] === now);
   pan.innerHTML = `<div class="hd"><b>Colors</b><button data-p="mix" class="g">Surprise me</button><button data-p="off">Done</button></div><div class="sl hcp">${['all', ...IDP].map(chip).join('')}</div>
   <div class="hcg">${SX.HUES.map(([n, h]) => `<button data-h="${h}" aria-label="${n}" aria-pressed="${h === now}" class="${h === now ? 'on' : ''}" style="--c:${h}"></button>`).join('')}<label class="${any ? 'on' : ''}" style="--c:${any ? now : 'transparent'}"><input type="color" value="${now || '#ff8a4c'}" aria-label="Any other color"><span>${any ? '' : 'Any'}</span></label></div>

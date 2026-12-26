@@ -115,3 +115,8 @@ Statuses: KEPT, CHANGED, DROPPED, PARKED (idea, not now), ON HOLD (waiting on so
 | 3.50.0 | One quiet ring beats on the training page with a demo heart rate, owner only, still when idle | KEPT | User: only the second or third ring, minimal, background noise |
 | 3.50.0 | New icon: orange dumbbell with a heartbeat handle. Name stays. The Android icon follows with the next APK | KEPT | User chose it |
 | 3.50.0 | Stack: Update, Log out, Export and Share usage did nothing, because `act` was called without an element | KEPT | Bug found while testing the update in the middle of a workout |
+| 3.51.0 | Stack: the console, a 3D body with everything about the user around it (sets per muscle, what hurts, program, progress, measurements, goal, a line for changes). Replaces You, Body and Weeks | KEPT | User idea: one personal hub, "very smart and very simple" |
+| 3.51.0 | The 3D body is real anatomy (Z-Anatomy, CC BY-SA 4.0, credit in Settings), loaded only when the console first opens | KEPT | User: the earlier body felt cheap and pixelized |
+| 3.51.0 | Stack: third slab Supplements, one page with the pill box and the shake | KEPT | User idea, approved on a sample |
+| 3.51.0 | Merged pages: Settings, Food and me, My week, Summary. Old page ids redirect (`OLD`) | KEPT | Friends found the app a bit confusing |
+| 3.51.0 | Android app 1.2.0: new icon, orange notification color | KEPT | User chose the logo |
