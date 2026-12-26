@@ -9,18 +9,18 @@ const out = [], eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.string
   p.on('pageerror', e => eq('page error', e.message, '')); await p.route(/supabase|googleapis|openfood/, r => r.abort());
   await p.addInitScript(`if (!localStorage.getItem('mx.settings')) { ${seed('dark')}; const s = JSON.parse(localStorage.getItem('mx.settings')); s.look = 'stack'; localStorage.setItem('mx.settings', JSON.stringify(s)); localStorage.setItem('mx.seenVer', '${VV}'); }`);
   await p.goto('http://localhost:8123/index.html'); await p.waitForTimeout(1200);
-  const ev = (f, a) => p.evaluate(f, a), T = n => p.waitForTimeout(n), all = () => ev(() => ['train', 'food', 'body', 'week'].map(id => getComputedStyle(SX.el[id]).backgroundColor));
+  const ev = (f, a) => p.evaluate(f, a), T = n => p.waitForTimeout(n), all = () => ev(() => ['train', 'food', 'supp'].map(id => getComputedStyle(SX.el[id]).backgroundColor));
   const board = async l => { await ev(l => { settings.top = { two: false, gym: l, rest: l }; saveSettings(); SX.paintBoards(); SX.fresh4(); }, l); await T(900); };
 
   /* ---------- colors ---------- */
   const before = await all(); eq('nothing picked: nothing written', await ev(() => [settings.sxc || null, SX.theme('train'), SX.el.food.style.background]), [null, null, '']);
   await p.click('#palb'); await T(500); await p.click('#cols [data-h="#62d5cb"]'); await T(200); const one = await all();
-  eq('whole app: four shades of one color', [new Set(one).size, one.some((q, i) => q === before[i])], [4, false]);
+  eq('whole app: three shades of one color', [new Set(one).size, one.some((q, i) => q === before[i])], [3, false]);
   await p.click('#cols [data-p=food]'); await T(900); eq('a page chip opens its page', await ev(() => SX.isOpen()), 'food');
-  await p.click('#cols [data-h="#b9a0ff"]'); await T(200); const two = await all(); eq('one page alone', two.map((q, i) => q !== one[i]), [false, true, false, false]);
+  await p.click('#cols [data-h="#b9a0ff"]'); await T(200); const two = await all(); eq('one page alone', two.map((q, i) => q !== one[i]), [false, true, false]);
   await p.click('#cols [data-l=full]'); await T(200); eq('full: dark text', await ev(() => [SX.theme('food').light, getComputedStyle(SX.el.food).color]), [true, 'rgb(22, 21, 19)']);
   await p.click('#cols [data-p=orig]'); await T(200); eq('Original on a page: back to the app color', await all(), one);
-  await p.click('#cols [data-p=mix]'); await T(200); eq('Surprise me: five different colors', await ev(() => new Set(['home', 'train', 'food', 'body', 'week'].map(k => settings.sxc[k])).size), 5);
+  await p.click('#cols [data-p=mix]'); await T(200); eq('Surprise me: four different colors', await ev(() => new Set(['home', 'train', 'food', 'supp'].map(k => settings.sxc[k])).size), 4);
   eq('saved on the phone', await ev(() => JSON.parse(localStorage.getItem('mx.settings')).sxc.train === settings.sxc.train), true);
   await p.click('#cols [data-p=all]'); await p.click('#cols [data-p=orig]'); await T(200); eq('Original: exactly as before', [await all(), await ev(() => settings.sxc)], [before, {}]);
   await p.click('#cols [data-p=off]'); await T(500); eq('closed', await ev(() => SX.phone.classList.contains('pal')), false);
@@ -28,8 +28,8 @@ const out = [], eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.string
   eq('text can be read on every color', await ev(() => {
     const bad = [], keep = settings.sxc, cr = (a, b) => { const x = SX.lumOf(a), y = SX.lumOf(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
     for (const h of [...SX.HUES.map(q => q[1]), '#000000', '#ffffff', '#ff0000', '#0000ff', '#00ff00', '#808080', '#7a3cff']) for (const s of ['dark', 'deep', 'full']) for (const uni of [1, 0]) {
-      settings.sxc = uni ? { all: h, s: { all: s } } : { home: h, train: h, food: h, body: h, week: h, s: { all: s } };
-      for (const id of ['home', 'train', 'food', 'body', 'week']) { const t = SX.theme(id); [['text', t.tx, t.a, 4.5], ['text on rings', t.tx, t.b, 4.5], ['on accent', t.on, t.h, 4.5], ['accent', t.h, t.a, 3]].forEach(([n, x, y, m]) => { if (cr(x, y) < m) bad.push([h, s, uni, id, n, cr(x, y).toFixed(1)].join(' ')); }); }
+      settings.sxc = uni ? { all: h, s: { all: s } } : { home: h, train: h, food: h, supp: h, s: { all: s } };
+      for (const id of ['home', 'train', 'food', 'supp']) { const t = SX.theme(id); [['text', t.tx, t.a, 4.5], ['text on rings', t.tx, t.b, 4.5], ['on accent', t.on, t.h, 4.5], ['accent', t.h, t.a, 3]].forEach(([n, x, y, m]) => { if (cr(x, y) < m) bad.push([h, s, uni, id, n, cr(x, y).toFixed(1)].join(' ')); }); }
     }
     settings.sxc = keep; return bad.slice(0, 12);
   }), []);

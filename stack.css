@@ -324,3 +324,5 @@ h3+.rw,.big+.rw,.sub+.rw{border-top:0}
 @media(max-width:375px){.bxl svg{display:none}}
 /* the console lies over the slabs and under the pages */
 #conh{position:absolute;inset:0;z-index:22;pointer-events:none}.cn #conh{pointer-events:auto}
+/* my week: a day, then what is trained on it */
+.wd7{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid var(--l);padding:7px 0}.wd7>b{line-height:1.15}.wd7 small{display:block;font-size:13px;font-weight:600;opacity:.75}.wd7 .sg{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.wd7 .sg::-webkit-scrollbar{display:none}.wd7 .sg button{flex:none;padding:0 14px;white-space:nowrap}

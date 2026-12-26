@@ -168,6 +168,12 @@ const CASES = [
     const o = await settle(A, B, cloud);
     eq('shakes', o.daily[TODAY], { shk: { pre: { t: 1, m: [['pw', 1]] }, post: { t: 1, m: [['wh', 1]] } } });
   }],
+  ['Same day: a pill taken in the morning on one device, one in the evening on the other', async (A, B, cloud) => {
+    const pill = (dv, id, t) => dv.p.evaluate(([id, t]) => { const d = ensureDay(todayKey()); d.supp = Object.assign({}, d.supp, { [id]: 1 }); d.pt = Object.assign({}, d.pt, { [id]: t }); d.pl = Object.assign({}, d.pl, { [id]: 2 }); saveDaily(); }, [id, t]);
+    await pill(A, 'd3', '08:10'); await pill(B, 'mg', '21:30');
+    const o = await settle(A, B, cloud);
+    eq('pills', o.daily[TODAY], { supp: { d3: 1, mg: 1 }, pt: { d3: '08:10', mg: '21:30' }, pl: { d3: 2, mg: 2 } });
+  }],
   ['Same day: quick protein answers for different meals on each device', async (A, B, cloud) => {
     const pq = (dv, m, v) => dv.p.evaluate(([m, v]) => { const d = ensureDay(todayKey()); d.pq = Object.assign({}, d.pq, { [m]: v }); saveDaily(); }, [m, v]);
     await pq(A, 'b', 2); await pq(B, 'l', 3);
