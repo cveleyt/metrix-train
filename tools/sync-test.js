@@ -162,6 +162,12 @@ const CASES = [
     const o = await settle(A, B, cloud);
     eq('ticks', o.daily[TODAY], { supp: { creatine: 1, whey: 1 } });
   }],
+  ['Same day: the shake before the gym on one device, the one after on the other', async (A, B, cloud) => {
+    const shk = (dv, k, id) => dv.p.evaluate(([k, id]) => { const d = ensureDay(todayKey()); d.shk = Object.assign({}, d.shk, { [k]: { t: 1, m: [[id, 1]] } }); saveDaily(); }, [k, id]);
+    await shk(A, 'pre', 'pw'); await shk(B, 'post', 'wh');
+    const o = await settle(A, B, cloud);
+    eq('shakes', o.daily[TODAY], { shk: { pre: { t: 1, m: [['pw', 1]] }, post: { t: 1, m: [['wh', 1]] } } });
+  }],
   ['Same day: quick protein answers for different meals on each device', async (A, B, cloud) => {
     const pq = (dv, m, v) => dv.p.evaluate(([m, v]) => { const d = ensureDay(todayKey()); d.pq = Object.assign({}, d.pq, { [m]: v }); saveDaily(); }, [m, v]);
     await pq(A, 'b', 2); await pq(B, 'l', 3);

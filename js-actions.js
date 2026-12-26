@@ -65,7 +65,7 @@ function importData(file) {
   fr.readAsText(file);
 }
 
-async function act(a, el) {
+async function act(a, el = { dataset: {} }) {
   const i = +el.dataset.i, j = +el.dataset.j;
   track('a:' + a);
   if (dailyAct(a, el) || usageAct(a, el) || progAct(a, el) || homeAct(a, el) || widgetAct(a, el) || listAct(a, el, i, j)) return;

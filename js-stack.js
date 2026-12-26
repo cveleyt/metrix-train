@@ -774,7 +774,7 @@ class Field {
   size() { const k = Math.min(2, devicePixelRatio || 1), w = Math.round(W * k), h = Math.round(H * k); if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; } this.g.setTransform(k, 0, 0, k, 0, 0); }
   poke(jump) { if (!this.live()) return; if (jump || calm || this.cold !== 1) { this.cold = 1; const a = AIM[this.id](); this.t.forEach(q => Object.assign(q, { x: a.x, y: a.y, vx: 0, vy: 0 })); this.p = { v: a.p, s: 0 }; this.a = a; this.draw(); return; } if (!this.raf) { this.at = performance.now(); this.raf = requestAnimationFrame(t => this.step(t)); } }
   tick() { if (this.raf || !this.live() || !this.cold) return; this.a = AIM[this.id](); this.draw(); }
-  shock(x, y) { if (calm || !this.live()) return; this.hit = { x, y, r: 0 }; this.poke(); }
+  shock(x, y) { if (calm || !this.live()) return; if (this.id === 'train' && HB.on()) HB.hard(); this.hit = { x, y, r: 0 }; this.poke(); }
   step(now) {
     this.raf = 0; if (!this.live()) { this.cold = 0; this.hit = null; return; }
     const dt = clamp((now - this.at) / 1000, .004, .034), a = this.a = AIM[this.id](); this.at = now; let e = 0;
@@ -787,10 +787,22 @@ class Field {
     this.size(); const g = this.g, id = this.id === 'pg' ? SX.top.f : this.id, V = Field.v || (Field.v = {}), v = n => V[n] || (V[n] = getComputedStyle(host).getPropertyValue(n).trim());
     const th = SX.theme(id === 'pg' ? 'home' : id), A = th ? th.a : id === 'train' ? PAL.a : id === 'food' ? v('--ice') : id === 'body' ? v('--violet') : id === 'week' ? v('--navy') : v('--night'), B = th ? th.b : id === 'train' ? PAL.b : id === 'food' ? v('--ice2') : id === 'body' ? v('--violet2') : id === 'week' ? v('--navy2') : v('--night2'), K = th ? th.k : id === 'train' ? mix(PAL.a, onC(), PAL.k) : mix(A, onC(), id === 'food' ? .6 : id === 'home' ? .27 : .36);
     const p = this.p.v, a = this.a, hot = clamp((p - .55) / .45, 0, 1), R = (48 + p * 44) * (.2 + .8 * a.rest); g.fillStyle = A; g.fillRect(0, 0, W, H);
-    for (let i = 5; i >= 0; i--) { const q = this.t[i]; g.beginPath(); g.arc(q.x, q.y, Math.max(2, (i + 1) * R), 0, 7); g.fillStyle = mix(A, mix(B, K, hot * (1 - i / 7)), CALM * Math.pow((6 - i) / 6, 1.45)); g.fill(); }
+    for (let i = 5; i >= 0; i--) { const q = this.t[i]; g.beginPath(); const b = this.id === 'train' && i === 2 ? HB.of(0) : 0; g.arc(q.x, q.y, Math.max(2, (i + 1) * R * (1 + b * .022)), 0, 7); g.fillStyle = mix(A, mix(B, K, clamp(hot * (1 - i / 7) + b * .1, 0, 1)), Math.min(.95, (CALM + b * .09) * Math.pow((6 - i) / 6, 1.45))); g.fill(); }
     if (this.hit && this.hit.r > 0) { const q = this.hit; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); const f = 1 - q.r / (H * 1.3); g.lineWidth = Math.max(1, 34 * f); g.globalAlpha = .42 * f; g.strokeStyle = K; g.stroke(); g.globalAlpha = 1; }
   }
 }
+/* One ring beats, the third one from the middle, and only just: it grows by two hundredths and gets a touch lighter. Nothing glows and the other rings hold still.
+   Only the training page, only with a heart rate. After a set it is fast and slows down as you recover. It holds still 20 seconds after the last touch, and comes back for the last 10 seconds of a rest. */
+const HB = { on: () => SX.demoHeart && SX.beatOn !== false && !calm, bpm: 72, t0: 0, seen: 0, id: 0, amp: 0, last: 0,
+  knock(t) { if (t < 0) return 0; const T = 60 / this.bpm, d = Math.min(.29, T * .36), h = (x, w) => x < 0 ? Math.exp(-((x / .05) ** 2)) : Math.exp(-((x / w) ** 2)); return h(t - .07, .15) + .55 * h(t - .07 - d, .19); },
+  /* how much ring i is swollen now: this beat, and what is left of the one before */
+  of(i) { if (!this.amp) return 0; const t = (performance.now() - this.t0) / 1000 - i * .06; return this.amp * (t < 0 ? this.knock(t + 60 / this.bpm) : this.knock(t)); },
+  want() { const q = restNow(), n = performance.now(); return FD.train.live() && this.on() && (n - this.seen < 20000 || (q.k === 'run' && q.left <= 10)); },
+  wake() { this.seen = performance.now(); this.start(); },
+  start() { if (!this.id && this.want()) { const n = performance.now(); if (this.last) this.bpm = 72 + (this.bpm - 72) * Math.exp(-(n - this.last) / 28000); this.t0 = this.last = n; this.id = requestAnimationFrame(t => this.go(t)); } },
+  go(n) { this.id = 0; const w = this.want(), dt = Math.min(.1, (n - this.last) / 1000); if (dt < .028) { this.id = requestAnimationFrame(t => this.go(t)); return; } this.last = n; this.amp += ((w ? dragW ? 1.35 : 1 : 0) - this.amp) * Math.min(1, dt * 5); const goal = dragW ? 92 + 40 * FD.train.p.v : 72; this.bpm += (goal - this.bpm) * Math.min(1, dt / (goal > this.bpm ? 1.2 : 28)); if ((n - this.t0) / 1000 >= 60 / this.bpm) this.t0 = n; if (!w && this.amp < .02) { this.amp = 0; FD.train.tick(); return; } if (!FD.train.raf && FD.train.live()) FD.train.draw(); this.id = requestAnimationFrame(t => this.go(t)); },
+  hard() { this.bpm = 148; this.t0 = performance.now(); this.wake(); } }; SX.HB = HB;
+el.train.addEventListener('pointerdown', () => HB.wake(), true); addEventListener('pointermove', () => { if (dragW) HB.wake(); });
 const FD = { home: new Field('home', phone), train: new Field('train', el.train), food: new Field('food', el.food), body: new Field('body', el.body), week: new Field('week', el.week), pg: new Field('pg', document.createElement('div')) }, stir = j => { for (const k in FD) FD[k].poke(j); };
 
 /* ---------- the phone's back button: one entry in the history stands for everything that is open ---------- */
@@ -816,7 +828,7 @@ function paint() {
 }
 SX.paint = paint; SX.typing = () => { const a = root.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)); };
 SX.busy = () => SX.typing() || !!(dragW || held || pan || g);
-let secs = ''; SX.tick = () => { if (SX.late && !SX.busy()) { SX.late = 0; paint(); } if (open === 'train') restText(); else if (timer && !open && W4.some(r => r.o.d === 'rest')) { MODS.delete('rest|'); W4.forEach(r => { if (r.o.d === 'rest') r.val.set(mod(r.o).v()); }); } const d = tk(); if (secs && secs !== d) { pick = null; dr = null; paint(); } secs = d; };
+let secs = ''; SX.tick = () => { if (SX.late && !SX.busy()) { SX.late = 0; paint(); } if (open === 'train') { restText(); HB.start(); } else if (timer && !open && W4.some(r => r.o.d === 'rest')) { MODS.delete('rest|'); W4.forEach(r => { if (r.o.d === 'rest') r.val.set(mod(r.o).v()); }); } const d = tk(); if (secs && secs !== d) { pick = null; dr = null; paint(); } secs = d; };
 SX.toast = (m, un) => { if (quiet && /^Set \d+ logged/.test(m)) return; if (/tap Finish|^Set \d+ logged/.test(m)) return; toast(m, un); };
 
 function measure() { H = phone.clientHeight; W = phone.clientWidth; }

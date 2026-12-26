@@ -94,15 +94,34 @@ function suppModal(i, dr) {
   <div id="sp-facts-box" ${facts ? '' : 'hidden'}><label>What one dose gives you, one per line<textarea id="sp-facts" class="big" placeholder="Caffeine 300 mg">${esc(facts)}</textarea></label><p id="sp-src" style="margin:0 0 6px"><small>${esc(s.src || '')}</small></p></div>
   <div class="mrow"><button class="btn ghost" data-act="mdl-close">Cancel</button><button class="btn" data-act="supp-save" data-i="${i}">Save</button></div>${i >= 0 ? `<button class="mini" data-act="supp-del" data-i="${i}" style="margin-top:10px">Remove this supplement</button>` : ''}`);
 }
-const suppMg = (s, re) => { const m = (s.facts || []).map(x => String(x).match(re)).find(Boolean); return m ? parseFloat(m[1]) : 0; };
-const CAFF = /caffeine\D{0,12}(\d+(?:\.\d+)?)\s*mg/i;
-const caffToday = () => { const t = dayD(todayKey()).supp || {}; return suppList().filter(s => t[s.id]).reduce((a, s) => a + suppMg(s, CAFF), 0); };
+/* One line of a label: "Caffeine 300 mg" or "300 mg Caffeine" (the AI writes both). Weights come back in mg, IU and kcal stay as they are. Null when it is not an amount */
+const FNAME = [[/^(?:l-?\s*)?citrulline$/i, 'Citrulline'], [/^beta[\s-]*alanine$/i, 'Beta-alanine'], [/^caffeine(?: anhydrous)?$/i, 'Caffeine'], [/^creatine(?: monohydrate)?$/i, 'Creatine'], [/^(?:whey |total )?proteins?$/i, 'Protein'], [/^(?:total )?carb(?:s|ohydrates?)$/i, 'Carbs'], [/^(?:total )?fats?$/i, 'Fat'], [/^(?:dietary )?fib(?:er|re)$/i, 'Fiber'], [/^(?:energy|calories)$/i, 'Energy']];
+function factOf(x) {
+  const U = '(mg|mcg|\u00b5g|\u03bcg|ug|g|iu|kcal)', n = '(\\d[\\d,]*(?:\\.\\d+)?)', t = String(x).trim(), a = t.match(new RegExp('^' + n + '\\s*' + U + '\\s+(?:of\\s+)?(.+)$', 'i')), b = a ? [0, a[3], a[1], a[2]] : t.match(new RegExp('^(.+?)[\\s:(]+' + n + '\\s*' + U + '\\b', 'i')); if (!b) return null;
+  const v = parseFloat(/^\d{1,3}(,\d{3})+(\.|$)/.test(b[2]) ? b[2].replace(/,/g, '') : b[2].replace(',', '.')), u = b[3].toLowerCase(), k = b[1].replace(/[\s:]+$/, ''), f = FNAME.find(q => q[0].test(k)); if (!(v >= 0)) return null;
+  return { n: f ? f[1] : k.replace(/^L-/i, '').replace(/^./, c => c.toUpperCase()), v: u === 'g' ? v * 1000 : u === 'mg' || u === 'iu' || u === 'kcal' ? v : v / 1000, u: u === 'iu' ? 'IU' : u === 'kcal' ? 'kcal' : 'mg' };
+}
+/* a dose or label edited by hand wins over what the shake page kept */
+function suppFix(o, s) { const x = Object.assign({}, o, s); if (o && (x.dose !== o.dose || JSON.stringify(x.facts) !== JSON.stringify(o.facts))) { delete x.sc; if (x.src !== o.src) delete x.ok; } return x; }
+const scoopT = n => `${r1(n)} ${n > 1 ? 'scoops' : 'scoop'}`;
+/* A supplement as a tub: g grams in one scoop (0 when not known), n scoops in the usual dose, f what ONE scoop holds.
+   supp.sc keeps this once the shake page has set it; before that it is worked out from the dose text and the facts, which are for the whole dose */
+function tubOf(s) {
+  if (s.sc) return { g: s.sc.g || 0, n: s.sc.n || 1, f: (s.sc.f || []).map(([n, v, u]) => ({ n, v, u })) };
+  const d = String(s.dose || '').toLowerCase().replace(/,/g, '.'), m = d.match(/(\d+(?:\.\d+)?)\s*%/), k = d.match(/(\d+)\s*\/\s*(\d+)\s*(?:of a |a )?scoop/), c = d.match(/(\d+(?:\.\d+)?)\s*(?:\w+\s+)?scoops?/), w = d.match(/(\d+(?:\.\d+)?)\s*g\b/), z = String(s.src || '').match(/(?:serving(?: size)?|scoop)\D{0,12}(\d+(?:\.\d+)?)\s*g\b/i);
+  const n = (m && /scoop/.test(d) ? m[1] / 100 : k ? k[1] / k[2] : c ? +c[1] : /half/.test(d) ? .5 : 1) || 1, f = (s.facts || []).map(factOf).filter(Boolean); return { g: w ? w[1] / n : z ? +z[1] : 0, n, f: f.map(q => ({ n: q.n, v: q.v / n, u: q.u })) };
+}
+/* and back: the lines for the whole dose, which every look shows */
+const factsOf = c => c.f.map(([n, v, u]) => { const x = v * (c.n || 1); return `${n} ${u !== 'mg' ? r1(x) + ' ' + u : x >= 10000 ? r1(x / 1000) + ' g' : x >= 1 || !x ? r1(x) + ' mg' : r1(x * 1000) + ' mcg'}`; });
+/* scoops really taken today when it went into a shake, else the usual dose. `only` leaves some out */
+const caffToday = only => { const d = dayD(todayKey()), t = d.supp || {}, K = Object.values(d.shk || {}); return suppList().filter(s => t[s.id] && (!only || only(s.id))).reduce((a, s) => { const b = tubOf(s), n = K.reduce((q, k) => q + (k.m || []).filter(m => m[0] === s.id).reduce((z, m) => z + m[1], 0), 0) || b.n; return a + b.f.filter(f => f.n === 'Caffeine' && f.u === 'mg').reduce((z, f) => z + f.v, 0) * n; }, 0); };
 /* what one dose holds, from the label. Null when the AI cannot find the product */
 async function suppAsk(name, dose) {
-  const prompt = 'Find the supplement facts label for this product: "' + name + '". The person takes this much per dose: "' + (dose || '1 serving') + '". Work out the TOTAL active amounts in that dose (for example caffeine, creatine, citrulline, beta-alanine, taurine, vitamins). Reply in exactly this format and nothing else. Lines 1 to 8: "Ingredient amount unit" one per line, totals for the whole dose, numbers only with mg, g, mcg or IU. Last line: "SOURCE: " then one short sentence naming the label or serving size you used. If you cannot find the product, reply only "UNKNOWN". Never use em dashes.';
+  const prompt = 'Find the supplement facts label for this product: "' + name + '". The person takes this much per dose: "' + (dose || '1 serving') + '". Work out the TOTAL active amounts in that dose (for example caffeine, creatine, citrulline, beta-alanine, taurine, vitamins). Reply in exactly this format and nothing else. Lines 1 to 8: "Ingredient amount unit" one per line, totals for the whole dose, numbers only with mg, g, mcg, IU or kcal. For a protein powder list protein, carbs, fat and energy (kcal) first. If the label says what one scoop weighs, add one line: "SCOOP: 9.5 g". Last line: "SOURCE: " then one short sentence naming the label or serving size you used. If you cannot find the product, reply only "UNKNOWN". Never use em dashes.';
   const t = await aiText(prompt, true); if (!t || /^UNKNOWN/i.test(t)) return null;
   const lines = t.split('\n').map(x => x.replace(/^[-*\s]+/, '').trim()).filter(Boolean), src = lines.find(x => /^SOURCE:/i.test(x)) || '';
-  return { facts: lines.filter(x => !/^SOURCE:/i.test(x)), src: src.replace(/^SOURCE:\s*/i, 'Based on: ') + ' Estimate, compare with your tub.' };
+  const g = (lines.find(x => /^SCOOP:/i.test(x)) || '').match(/(\d+(?:[.,]\d+)?)\s*g\b/i);
+  return { g: g ? parseFloat(g[1].replace(',', '.')) : 0, facts: lines.filter(x => !/^(SOURCE|SCOOP):/i.test(x)), src: src.replace(/^SOURCE:\s*/i, 'Based on: ') + ' Estimate, compare with your tub.' };
 }
 async function suppLook(i) {
   const name = ($('#sp-name').value || '').trim(), dose = ($('#sp-dose').value || '').trim(), msg = $('#sp-msg'), btn = $('#sp-look');
@@ -141,7 +160,7 @@ function dailyAct(a, el) {
     case 'supp-save': {
       const name = ($('#sp-name').value || '').trim(); if (!name) { toast('Give it a name'); return true; }
       const w = document.querySelector('#mdl .ntg:not(.au).on'), s = { name, dose: ($('#sp-dose').value || '').trim(), when: w ? w.textContent : 'Any time', auto: (document.querySelector('#mdl .ntg.au.on') || { dataset: {} }).dataset.v || 'manual', facts: ($('#sp-facts') ? $('#sp-facts').value : '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12), src: ($('#sp-src') ? $('#sp-src').textContent : '').trim() }, i = +el.dataset.i;
-      const l = suppList().slice(); if (i >= 0) l[i] = Object.assign({}, l[i], s); else l.push(Object.assign({ id: 's' + Date.now().toString(36) }, s));
+      const l = suppList().slice(); if (i >= 0) l[i] = suppFix(l[i], s); else l.push(Object.assign({ id: 's' + Date.now().toString(36) }, s));
       settings.supps = l; saveSettings(); closeModal(); render(); return true;
     }
     case 'supp-del': { const i = +el.dataset.i, s = suppList()[i]; if (s && confirm('Remove ' + s.name + '? Past days keep their ticks.')) { settings.supps = suppList().filter((x, n) => n !== i); saveSettings(); closeModal(); render(); } return true; }
