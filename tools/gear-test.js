@@ -25,5 +25,13 @@ const out = [], eq = (n, a, b) => { const ok = JSON.stringify(a) === JSON.string
   await ev(() => SX.allOff()); await go('push'); await type('smith'); eq('Smith finds its own history', [(await X())[0], await ev(() => SX.$('#stage').className)], [['Incline Smith Machine Press', '20x10 20x10 20x10'], 'k-bar smith']);
   for (const [t, n, k] of [['barbell', 'Incline Barbell Press', 'k-bar'], ['cable', 'Incline Cable Press', 'k-stack'], ['body', 'Incline Bodyweight Press', 'k-body'], ['dumbbell', 'Incline Dumbbell Press', 'k-bell']]) { await type(t); eq(t, await ev(() => [active.exercises[0].name, SX.$('#stage').className]), [n, k]); }
   eq('back on the program', await ev(() => active.exercises[0].orig || null), null);
+  /* the gym's dumbbell step */
+  await ev(() => { sessions.push({ id: 'b', week: 4, dayKey: 'push', name: 'Push', startedAt: Date.now() - 4e6, finishedAt: Date.now() - 3e6, exercises: [{ name: 'Incline Dumbbell Press', ps: true, sets: [{ w: 42.5, r: 9, done: true }, { w: 42.5, r: 8, done: true }] }] }); settings.inc = { 'Incline Dumbbell Press': 2.5, 'Lateral Raise Dumbbell': 1 }; });
+  await go('push'); await type('barbell'); await p.click('#gear'); await T(300); eq('no step choice for a barbell', await ev(() => SX.$$('.bst').length), 0); await ev(() => SX.$('#sheet [data-k=dumbbell]').click()); await T(700);
+  const W = () => ev(() => { const x = active.exercises.find(q => q.name === 'Incline Dumbbell Press'); return [x.sets.map(t => t.w + (t.done ? '!' : '')).join(' '), SX.L().st]; });
+  eq('steps of 2.5 at first', await W(), ['42.5 42.5 42.5', 2.5]); await p.click('#log'); await T(1000); await p.click('#gear'); await T(300); await p.click('.bst [data-k="2"]'); await T(400);
+  eq('steps of 2: the rack changes, the logged set does not', await W(), ['42.5! 42 42', 2]); eq('marked in the list', await ev(() => SX.$('.bst [aria-pressed=true]').textContent), '2 kg'); await p.screenshot({ path: '/tmp/ss_bell.png' });
+  eq('for every dumbbell, except one with its own step', await ev(() => [getInc({ name: 'Dumbbell Curl' }), getInc({ name: 'Lateral Raise Dumbbell' }), getInc({ name: 'Leg Press' })]), [2, 1, 2.5]);
+  eq('next weight is one the gym has', await ev(() => suggest({ name: 'Incline Dumbbell Press', sets: 1, hi: 8 }, { same: true, sets: [{ w: 42.5, r: 8 }] }).apply), 44);
   await b.close(); const f = out.filter(x => !x).length; console.log(f ? f + ' FAILED' : 'OK: all ' + out.length + ' gear checks', '| version', VV); process.exit(f ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

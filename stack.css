@@ -298,3 +298,5 @@ h3+.rw,.big+.rw,.sub+.rw{border-top:0}
 .tx.rw{justify-content:flex-start;width:auto;min-height:0;padding:0;border:0;gap:7px}
 .ks.ty svg{display:block;width:24px;height:24px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ks.ty button{height:auto;min-height:78px;padding-top:9px;padding-bottom:9px}
+.bst{display:flex;align-items:center;gap:6px;margin:2px 0 4px;font-size:15px;font-weight:600}.bst span{flex:1}.bst button{height:44px;padding:0 15px;border-radius:22px;font-weight:600}.bst [aria-pressed=true]{background:var(--ink);color:#fff}
+.upd{height:44px;padding:0 20px;border-radius:22px;margin-bottom:12px;font-size:16px;font-weight:700;background:var(--ac,var(--wc));color:var(--on,#161513)}

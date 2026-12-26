@@ -84,7 +84,7 @@ const low = s => { const t = String(s).replace(/\b(?!Romanian|Smith|Bulgarian|Pa
 const lastWk = () => Object.keys(daily).filter(k => daily[k].weight > 0 && k <= tk()).sort().pop();
 /* the workout Stack shows before it is started: the same object startSession makes, kept until the first set, so sliding a weight never starts one */
 function draft(k) {
-  const key = [k, sessions.length, tk(), deloadOn(), JSON.stringify(settings.goals && settings.inc)].join(); if (dr && dr.key === key) return dr.c;
+  const key = [k, sessions.length, tk(), deloadOn(), JSON.stringify(settings.goals && settings.inc), settings.bellInc].join(); if (dr && dr.key === key) return dr.c;
   dr = { key, c: bump(newSession({ week: nextWorkout().week, dayKey: k })) }; return dr.c;
 }
 /* every set reached the top of its range last time: the heaviest sets start one step up. The lighter ones stay as they were */
@@ -487,7 +487,7 @@ function typeName(n, t) {
 }
 function gearSheet() {
   const l = L(); if (l.none) return; const o = curX().orig || l.id, now = typeOf(l.id), dn = st.log[st.ex].length;
-  sheet(`<h2>Done with</h2><p>${dn ? `The ${dn === 1 ? 'set' : dn + ' sets'} you logged ${dn === 1 ? 'stays' : 'stay'} with ${TN[now].toLowerCase()}. ` : ''}For this workout only.</p><div class="ks ty">${Object.keys(TN).map(t => { const n = t === now ? l.id : typeOf(o) === t ? o : typeName(o, t), i = LIFTS.findIndex((q, k) => k !== st.ex && q.id === n), no = i >= 0 && !st.log[i].length, pv = prevFor({ name: n, id: null }), p = pv && pv.sets[0]; return `<button data-a="gear-ok" data-k="${t}" aria-pressed="${t === now}" ${no ? 'disabled' : ''}>${gearIc(t)}${TN[t]}${no ? '<small>Already in this workout</small>' : p ? `<small>Last time ${p.w ? `${t === 'body' ? '+' : ''}${r1(dw(p.w))} × ${p.r}` : p.r + ' reps'}</small>` : ''}</button>`; }).join('')}</div>`);
+  sheet(`<h2>Done with</h2><p>${dn ? `The ${dn === 1 ? 'set' : dn + ' sets'} you logged ${dn === 1 ? 'stays' : 'stay'} with ${TN[now].toLowerCase()}. ` : ''}For this workout only.</p><div class="ks ty">${Object.keys(TN).map(t => { const n = t === now ? l.id : typeOf(o) === t ? o : typeName(o, t), i = LIFTS.findIndex((q, k) => k !== st.ex && q.id === n), no = i >= 0 && !st.log[i].length, pv = prevFor({ name: n, id: null }), p = pv && pv.sets[0]; return `<button data-a="gear-ok" data-k="${t}" aria-pressed="${t === now}" ${no ? 'disabled' : ''}>${gearIc(t)}${TN[t]}${no ? '<small>Already in this workout</small>' : p ? `<small>Last time ${p.w ? `${t === 'body' ? '+' : ''}${r1(dw(p.w))} × ${p.r}` : p.r + ' reps'}</small>` : ''}</button>`; }).join('')}</div>${now === 'dumbbell' && UW() === 'kg' ? `<div class="bst" role="group" aria-label="Dumbbells go up by"><span>Dumbbells go up by</span>${[2, 2.5].map(v => `<button data-a="bell-st" data-k="${v}" aria-pressed="${incD({ name: l.id }) === v}">${v} kg</button>`).join('')}</div>` : ''}`);
 }
 function toType(t) {
   const l = L(); if (typeOf(l.id) === t) return; clearTimeout(keepT); if (!active) start(); const i = st.ex, c = active, x = c.exercises[i], o = x.orig || x.name, ex = exOf(x), n = typeOf(o) === t ? o : typeName(o, t), dn = x.sets.filter(q => q.done).length, back = c.exercises.find(y => y !== x && y.name === n && y.sets.some(q => q.done)), was = JSON.stringify(c.exercises), ref = timer && timer.ref ? Object.assign({}, timer.ref) : null;
@@ -572,7 +572,7 @@ phone.addEventListener('click', e => {
       if (swap != null) { if (swap < 0) swap = v; else { const p = plan(); [p[swap], p[v]] = [p[v], p[swap]]; swap = -1; buzz(12); savePlan(p); if (!active) { pick = null; dr = null; ex0 = 0; } render(); if (!st.done) loadSet(true); } return planSheet(); }
       const q = k || plan()[v]; sheet(); useDay(q); show('train'); toast(`${D0().n}${v === today0() ? ', as planned' : ' today'}`);
     },
-    bar: () => SX.barSheet(L().id), gear: gearSheet, 'gear-ok': () => { sheet(); toType(k); }, edit: editSheet, 'ex-k': () => { editSheet.k = k; guess(); buzz(8); }, 'ex-ok': saveEx, 'type-ok': typeOk, 'sheet-x': () => sheet(), voice: () => SX.voice(), photo: () => SX.photo(), code: () => { ask(false); SX.go('scan'); }
+    bar: () => SX.barSheet(L().id), gear: gearSheet, 'bell-st': () => { clearTimeout(keepT); keepSet(); setBell(+k); sync(); loadSet(true); gearSheet(); buzz(10); }, 'gear-ok': () => { sheet(); toType(k); }, edit: editSheet, 'ex-k': () => { editSheet.k = k; guess(); buzz(8); }, 'ex-ok': saveEx, 'type-ok': typeOk, 'sheet-x': () => sheet(), voice: () => SX.voice(), photo: () => SX.photo(), code: () => { ask(false); SX.go('scan'); }
   }; if (F[a]) F[a]();
 });
 

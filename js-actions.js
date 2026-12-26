@@ -96,7 +96,7 @@ async function act(a, el) {
       const name = ($('#ad-name').value || '').trim(), n = Math.max(1, Math.min(10, parseInt($('#ad-sets').value, 10) || 3));
       if (!name) { toast('Type the exercise name.'); break; }
       const nw = $('#ad-nw').checked || isNW(name), ex = { name, id: null, noWeight: nw, lo: 8, hi: 12 }, prev = prevFor(ex);
-      const sets = [...Array(n)].map((_, k) => { const p = prev ? (prev.sets[k] || prev.sets[prev.sets.length - 1]) : null; return { w: nw ? 0 : (p ? p.w : 0), r: p ? p.r : 10, done: false }; });
+      const sets = [...Array(n)].map((_, k) => { const p = prev ? (prev.sets[k] || prev.sets[prev.sets.length - 1]) : null; return { w: nw ? 0 : (p ? bellW(name, p.w) : 0), r: p ? p.r : 10, done: false }; });
       const c = cur(); c.exercises.push({ slotId: null, name, sets, extra: true, nw: nw || undefined });
       open = c.exercises.length - 1; closeModal(); persist(); render();
       setTimeout(() => { wlJump(); }, 0); break;
@@ -227,7 +227,7 @@ async function act(a, el) {
     case 'inc': {
       const ex = exOf(cur().exercises[i]);
       if (UW() === 'lb') { const st = [1, 2.5, 5, 10]; settings.incLb = settings.incLb || {}; settings.incLb[ex.name] = st[(st.indexOf(incD(ex)) + 1) % st.length]; }
-      else { const steps = [1, 1.25, 2.5, 5, 10]; settings.inc[ex.name] = steps[(steps.indexOf(getInc(ex)) + 1) % steps.length]; }
+      else { const steps = [1, 1.25, 2, 2.5, 5, 10]; settings.inc[ex.name] = steps[(steps.indexOf(getInc(ex)) + 1) % steps.length]; }
       saveSettings(); render(); break;
     }
     case 'tpre': startTimer(+el.dataset.s, +el.dataset.s, '', null, true); render(); break;
