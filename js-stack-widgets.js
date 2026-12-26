@@ -8,7 +8,7 @@ let bpm = 66; SX.demoHeart = owner;
 SX.WD.heart = () => ({ n: 'Heart rate', heart: 1, g: 180, v: () => bpm, f: v => String(Math.round(v)), l: 'bpm, demo', h: [], tap: () => beatHard() });
 SX.WD.heart.hide = !owner;
 const beats = new Set(); let bt = 0, nth = 0;
-const seenHome = () => !!SX.ready && !SX.host.hidden && !document.hidden && !SX.isOpen() && !SX.top && !phone.classList.contains('up'), seen = () => seenHome() && beats.size;
+const seenHome = () => !!SX.ready && !SX.host.hidden && !document.hidden && !SX.isOpen() && !(SX.con && SX.con.on) && !SX.top && !phone.classList.contains('up'), seen = () => seenHome() && beats.size;
 /* One beat starts the next, so the speed is always the number shown. Nothing runs once home is out of sight */
 function beat() {
   beats.forEach(b => { if (!b.e.isConnected) beats.delete(b); }); bt = 0; if (!seen()) return; const ms = 60000 / bpm; beats.forEach(b => b.play(ms)); bt = setTimeout(beat, ms);

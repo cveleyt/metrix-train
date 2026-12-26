@@ -183,6 +183,7 @@ function fill(q) {
   const d = PG[q.id]; flush(); rules(); const h = d.h(q.arg); if (h == null) return false; q.b.innerHTML = h; q.e.querySelector('.ph1').textContent = typeof d.t === 'function' ? d.t(q.arg) || '' : d.t; q.b.querySelectorAll('[data-rl]').forEach(paintR);
   q.b.querySelectorAll('img[data-ph]').forEach(im => phOp('readonly', s => s.get(im.dataset.ph)).then(b => { if (b) { im.onload = () => URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b); } }).catch(() => {})); if (d.on) d.on(q); return true;
 }
+SX.fill = fill;
 const go = SX.go = s => {
   const [id, a] = parse(s), d = PG[id]; if (!d) return; ask(false); sheet(); if (root.activeElement) root.activeElement.blur(); const u = TOP(); if (u.id === id && u.arg === a) return re();
   const e = document.createElement('section'); e.className = 'pg f-' + d.f; e.setAttribute('role', 'dialog'); e.dataset.size = SZ(); e.dataset.page = id; SX.pgLook(e, d.f); e.innerHTML = `<div class="bar ph0"><button class="x" data-do="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ph1"></span>${stk.length ? '<button class="x" data-do="home" aria-label="Close all pages"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '<span style="width:44px"></span>'}</div><div class="pb"></div>`;
