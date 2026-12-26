@@ -322,3 +322,5 @@ h3+.rw,.big+.rw,.sub+.rw{border-top:0}
 .bxp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.bxp button{display:flex;align-items:center;gap:6px;min-height:54px;border-radius:18px;padding:0 10px;background:var(--s);font-weight:600;text-align:left}.bxp svg{flex:none;stroke:none}
 .bxs{display:flex;align-items:center;gap:4px;background:rgba(22,21,19,.08);border-radius:16px;padding:4px}.bxs button{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;font-weight:700}.bxs [aria-pressed=true]{background:#161513;color:#fff}.bxs b{min-width:28px;text-align:center}
 @media(max-width:375px){.bxl svg{display:none}}
+/* the console lies over the slabs and under the pages */
+#conh{position:absolute;inset:0;z-index:22;pointer-events:none}.cn #conh{pointer-events:auto}

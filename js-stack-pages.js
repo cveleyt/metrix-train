@@ -325,5 +325,5 @@ SX.findPg = q => {
   b.insertAdjacentHTML('beforeend', [...hit.map(([k, d]) => [k, d.t]), ...ex.map(n => ['ex:' + n, low(n)])].slice(0, 4).map(([k, t]) => `<button class="pgf" data-pg="${esc(k)}">Open ${esc(t[0].toLowerCase() + t.slice(1))}</button>`).join(''));
 };
 window.addEventListener('mxsync', () => { if (/^(you|sync)$/.test(TOP().id) && !SX.typing()) re(); });
-Object.assign(SX, { S, RU, TG, SG, LS, TOP, row, tag, big, sec, nt, act_, two, tiles, tog, seg, rul, bars, line, find, nav, sure, names, mus, dd, met, fdk, lastN, ago, bestTxt, CH, CK, words2, flush, stk });
+Object.assign(SX, { S, RU, TG, SG, LS, TOP, row, tag, big, sec, nt, act_, two, tiles, tog, seg, rul, bars, line, find, nav, sure, names, mus, dd, met, fdk, lastN, ago, bestTxt, CH, CK, words2, flush, stk, topL });
 });
