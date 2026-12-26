@@ -32,7 +32,6 @@ const buzz = p => { try { if (settings.vibrate && navigator.vibrate) navigator.v
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), X = '<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>';
 
 /* Springs: every moving thing keeps its speed when you grab it. The loop stops when nothing moves. */
-/* Springs: every moving thing keeps its speed when you grab it. The loop stops when nothing moves. */
 const springs = new Set(); let raf = 0, tPrev = 0;
 class Spring {
   constructor(v, k, c, paint) { Object.assign(this, { v, to: v, s: 0, k, c, paint }); }

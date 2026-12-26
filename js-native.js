@@ -92,7 +92,7 @@ const NX = (() => {
       <button class="btn ghost" style="margin-top:8px" data-act="nx-open">Open Health Connect</button>`);
   }
   /* a newer Android app: a row in Me and one message per version. Raise APK with every new download/MetriX.apk */
-  const APK = '1.1.0', APKURL = 'https://github.com/cveleyt/metrix-train/raw/main/download/MetriX.apk';
+  const APK = '1.2.0', APKURL = 'https://github.com/cveleyt/metrix-train/raw/main/download/MetriX.apk';
   N.newApk = () => on && N.st && N.st.version && vnum(APK) > vnum(N.st.version) ? APK : '';
   N.getApk = () => { closeModal(); location.href = APKURL; };   // another site, so Android opens it in the browser, which can download
   N.tellApk = () => {
