@@ -12,5 +12,5 @@ Test: `tools/users-test.js`.
 
 ## Demo user
 One shared account with made-up data, so friends can see the app full. The account, its program and its data live only in Supabase; it has `pw_set` already, so nobody is asked for a new password.
-In the Supabase SQL editor: `select private.demo_fill();` adds the days that are missing, up to today. `select private.demo_fill(true);` wipes the demo account first and starts over (phones that are signed in should log out and in again).
+In the Supabase SQL editor: `select private.demo_fill();` adds the days that are missing, up to today. It never erases anything, so what friends change stays. To start over, delete the account's rows in `sessions`, `day_logs` and `kv` by hand, then run it (phones that are signed in should log out and in again).
 Never put real numbers in it.
